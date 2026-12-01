@@ -276,19 +276,22 @@
             <li
               v-for="item in history"
               :key="item.logId"
-              class="p-2.5 rounded-md border border-line bg-surface flex flex-col gap-1 text-xs min-w-0"
+              class="px-2.5 py-1.5 rounded-md border border-line bg-surface text-xs min-w-0"
             >
-              <div class="flex items-center justify-between gap-2">
-                <span :class="item.logType === 'check_in' ? 'badge-success' : 'badge-info'" class="shrink-0">
+              <!-- Two short lines: direction + name, then code (+ gate) + time -->
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span :class="item.logType === 'check_in' ? 'badge-success' : 'badge-info'" class="shrink-0 !px-1.5 !py-0">
                   {{ item.logType === 'check_in' ? $t('attendance_simulator.check_in') : $t('attendance_simulator.check_out') }}
                 </span>
-                <span class="font-mono text-ink-muted text-[11px] tnum">{{ f.timeWithSeconds(item.time) }}</span>
+                <p class="font-semibold text-ink truncate" :title="item.name">{{ item.name }}</p>
               </div>
-              <p class="font-semibold text-ink truncate" :title="item.name">{{ item.name }}</p>
-              <p class="text-[11px] text-ink-subtle truncate">
-                <span class="font-mono">{{ item.code }}</span>
-                <span v-if="scope === 'all'"> · {{ gateLabel(item.gate) }}</span>
-              </p>
+              <div class="flex items-center justify-between gap-2 text-[11px] leading-4 mt-0.5">
+                <span class="text-ink-subtle truncate">
+                  <span class="font-mono">{{ item.code }}</span>
+                  <span v-if="scope === 'all'"> · {{ gateLabel(item.gate) }}</span>
+                </span>
+                <span class="font-mono text-ink-muted tnum shrink-0">{{ f.timeWithSeconds(item.time) }}</span>
+              </div>
             </li>
           </ul>
 
