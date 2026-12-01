@@ -109,7 +109,7 @@
 
         <!-- Request Leave -->
         <NuxtLink
-          to="/parent/leaves"
+          to="/parent/leave"
           class="panel p-4 flex items-center justify-between gap-3 group hover:border-purple-400 dark:hover:border-purple-500 hover:shadow-md transition-all cursor-pointer"
         >
           <div class="flex items-center gap-3.5 min-w-0">
