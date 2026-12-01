@@ -1,6 +1,6 @@
 import { ref, onMounted } from 'vue';
 import type { Socket } from 'socket.io-client';
-import { io } from 'socket.io-client';
+import { createApiSocket } from '../infrastructure/websocket/socketClient';
 import { useAuthStore } from '../application/stores/auth';
 
 let socketInstance: Socket | null = null;
@@ -106,11 +106,7 @@ export const usePushNotifications = () => {
     const auth = useAuthStore();
 
     if (!socketInstance) {
-      const backendUrl = typeof window !== 'undefined' && window.location.hostname === 'localhost'
-        ? 'http://localhost:5000'
-        : (typeof window !== 'undefined' ? window.location.origin : '');
-
-      socketInstance = io(backendUrl);
+      socketInstance = createApiSocket();
 
       socketInstance.on('connect', () => {
         if (auth.user?.userId) {

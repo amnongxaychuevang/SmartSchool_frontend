@@ -88,8 +88,7 @@
 <script setup lang="ts">
 import { ref, onMounted, onBeforeUnmount } from 'vue';
 import type { Socket } from 'socket.io-client';
-import { io } from 'socket.io-client';
-import { socketBaseUrl } from '../../infrastructure/websocket/socketClient';
+import { createApiSocket } from '../../infrastructure/websocket/socketClient';
 import LoadingSpinner from '../LoadingSpinner.vue';
 import { useApiClient } from '../../infrastructure/api/apiClient';
 
@@ -287,7 +286,7 @@ function centerOnBus() {
 }
 
 function setupSocket() {
-  socketInstance = io(socketBaseUrl());
+  socketInstance = createApiSocket();
 
   socketInstance.on('connect', () => {
     if (props.routeId) {

@@ -1,8 +1,7 @@
 import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
 import type { Socket } from 'socket.io-client';
-import { io } from 'socket.io-client';
-import { socketBaseUrl } from '../../infrastructure/websocket/socketClient';
+import { createApiSocket } from '../../infrastructure/websocket/socketClient';
 import { chatRepository, type ChatConversation, type ChatMessage, type ChatUser } from '../../infrastructure/api/ChatRepository';
 import { useAuthStore } from './auth';
 
@@ -28,7 +27,7 @@ export const useChatStore = defineStore('chat', () => {
 
   function getSocket(): Socket {
     if (!socketInstance) {
-      socketInstance = io(socketBaseUrl(), {
+      socketInstance = createApiSocket({
         reconnection: true,
         reconnectionDelay: 1000,
         reconnectionDelayMax: 5000,

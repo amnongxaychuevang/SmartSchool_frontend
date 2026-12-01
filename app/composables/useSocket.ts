@@ -1,7 +1,6 @@
 import { ref, onMounted, onBeforeUnmount } from 'vue';
 import type { Socket } from 'socket.io-client';
-import { io } from 'socket.io-client';
-import { socketBaseUrl } from '../infrastructure/websocket/socketClient';
+import { createApiSocket } from '../infrastructure/websocket/socketClient';
 
 interface FinanceData {
   incomeToday: number;
@@ -32,7 +31,7 @@ export const useSocket = () => {
   const connect = () => {
     if (socket.value) return;
 
-    socket.value = io(socketBaseUrl(), {
+    socket.value = createApiSocket({
       reconnection: true,
       reconnectionDelay: 1000,
       reconnectionDelayMax: 5000,

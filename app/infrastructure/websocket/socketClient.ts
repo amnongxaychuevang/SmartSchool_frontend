@@ -1,4 +1,4 @@
-import type { Socket } from 'socket.io-client';
+import type { ManagerOptions, Socket, SocketOptions } from 'socket.io-client';
 import { io } from 'socket.io-client';
 
 let socket: Socket | null = null;
@@ -16,11 +16,37 @@ export function socketBaseUrl(): string {
   return typeof window !== 'undefined' ? window.location.origin : '';
 }
 
+/**
+ * A socket.io connection to the API, signed in with the current access token.
+ * The server refuses sockets without a valid token (events carry student data),
+ * so every socket in the app must be created here. The token is read on each
+ * (re)connect; if it has expired, it is refreshed once and the socket retries.
+ */
+export function createApiSocket(options: Partial<ManagerOptions & SocketOptions> = {}): Socket {
+  const getAuth = async () => (await import('../../application/stores/auth')).useAuthStore();
+  const sock = io(socketBaseUrl(), {
+    ...options,
+    auth: (cb: (data: object) => void) => {
+      getAuth().then((auth) => cb({ token: auth.token ?? '' })).catch(() => cb({ token: '' }));
+    },
+  });
+  let retried = false;
+  sock.on('connect', () => { retried = false; });
+  sock.on('connect_error', async (err: Error) => {
+    if (err.message !== 'unauthorized' || retried) return;
+    retried = true;
+    try {
+      if (await (await getAuth()).refreshAccessToken()) sock.connect();
+    } catch {
+      // Not signed in any more: stay disconnected until the next sign-in.
+    }
+  });
+  return sock;
+}
+
 export const useSocketClient = () => {
   if (!socket) {
-    socket = io(socketBaseUrl(), {
-      autoConnect: false,
-    });
+    socket = createApiSocket({ autoConnect: false });
   }
 
   const connect = () => {
