@@ -56,6 +56,7 @@ export const API_ENDPOINTS = {
     base: '/attendance',
     scan: '/attendance/scan',
     scanManual: '/attendance/scan/manual',
+    scansToday: '/attendance/scans/today',
     daily: '/attendance/daily',
     autoAbsenceRun: '/attendance/auto-absence/run',
   },

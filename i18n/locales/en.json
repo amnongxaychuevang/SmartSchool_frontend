@@ -529,7 +529,11 @@
     "wrong_keyboard": "The keyboard is not English — switch to ENG (Win + Space) and scan again",
     "card_not_found": "This card is not in the system",
     "card_inactive": "This card cannot be used (lost or blocked)",
-    "scanned_code": "Code read"
+    "scanned_code": "Code read",
+    "today_scans": "Today's scans",
+    "today_empty": "No scans yet today",
+    "scope_gate": "This gate",
+    "scope_all": "All gates"
   },
   "reports_detail": {
     "attendance_analytics": "Attendance Analytics",

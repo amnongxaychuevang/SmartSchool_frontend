@@ -71,6 +71,8 @@ export interface AttendanceLog {
 
 export interface ScanResult {
   success: boolean;
+  logId?: number;
+  gateLocation?: string | null;
   logType: 'check_in' | 'check_out';
   studentId: number;
   time: string;
@@ -86,6 +88,18 @@ export interface ScanResult {
     photoUrl: string | null;
     class?: { classNameLo?: string; classNameEn?: string } | null;
   } | null;
+}
+
+/** GET /attendance/scans/today: the day's gate logs, newest first, with whole-day counts. */
+export interface TodayScans {
+  logs: {
+    logId: number;
+    logType: 'check_in' | 'check_out';
+    logTime: string;
+    gateLocationEn: string | null;
+    student: { studentId: number; studentCode: string; fullNameEn: string; fullNameLo: string; photoUrl: string | null } | null;
+  }[];
+  counts: { checkIn: number; checkOut: number };
 }
 
 export type AttentionKey = 'studentLeaves' | 'teacherLeaves' | 'topUps' | 'overdueInvoices' | 'highRisk';

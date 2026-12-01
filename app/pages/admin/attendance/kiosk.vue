@@ -224,39 +224,58 @@
         </transition>
       </div>
 
-      <!-- Right: counts and this session's taps -->
+      <!-- Right: today's counts and scans, read from the database -->
       <div class="lg:col-span-4 flex flex-col gap-4 min-h-0">
         <div class="grid grid-cols-3 gap-3 shrink-0">
           <div class="panel p-3.5 text-center">
             <p class="text-[11px] text-ink-muted font-semibold">{{ $t('attendance_simulator.stats_total') }}</p>
-            <p class="text-2xl font-black text-ink tnum mt-0.5">{{ sessionHistory.length }}</p>
+            <p class="text-2xl font-black text-ink tnum mt-0.5">{{ counts.checkIn + counts.checkOut }}</p>
           </div>
           <div class="panel p-3.5 text-center !border-success-line">
             <p class="text-[11px] text-success font-semibold">{{ $t('attendance_simulator.stats_in') }}</p>
-            <p class="text-2xl font-black text-success tnum mt-0.5">{{ countIn }}</p>
+            <p class="text-2xl font-black text-success tnum mt-0.5">{{ counts.checkIn }}</p>
           </div>
           <div class="panel p-3.5 text-center !border-primary/30">
             <p class="text-[11px] text-primary-ink font-semibold">{{ $t('attendance_simulator.stats_out') }}</p>
-            <p class="text-2xl font-black text-primary tnum mt-0.5">{{ countOut }}</p>
+            <p class="text-2xl font-black text-primary tnum mt-0.5">{{ counts.checkOut }}</p>
           </div>
         </div>
 
         <div class="panel p-4 flex-1 flex flex-col min-h-0">
-          <h3 class="text-xs font-bold text-ink-muted mb-3 shrink-0">
-            {{ $t('attendance_simulator.history') }}
-          </h3>
+          <div class="flex items-center justify-between gap-2 mb-3 shrink-0">
+            <h3 class="text-xs font-bold text-ink-muted">{{ $t('attendance_simulator.today_scans') }}</h3>
+            <div class="inline-flex rounded border border-line p-0.5 text-[11px]" role="group" :aria-label="$t('attendance_simulator.today_scans')">
+              <button
+                v-for="opt in SCOPES"
+                :key="opt"
+                type="button"
+                class="px-2 py-0.5 rounded-sm font-semibold transition-colors"
+                :class="scope === opt ? 'bg-primary-soft text-primary-ink' : 'text-ink-muted hover:text-ink'"
+                :aria-pressed="scope === opt"
+                @click="setScope(opt)"
+              >
+                {{ opt === 'gate' ? $t('attendance_simulator.scope_gate') : $t('attendance_simulator.scope_all') }}
+              </button>
+            </div>
+          </div>
 
-          <div v-if="sessionHistory.length === 0" class="flex-1 flex flex-col items-center justify-center text-ink-subtle text-xs py-8">
+          <p v-if="historyError" role="alert" class="text-xs text-danger mb-2 shrink-0">{{ historyError }}</p>
+
+          <div v-if="historyLoading && history.length === 0" class="flex-1 flex items-center justify-center text-ink-subtle text-xs py-8">
+            {{ $t('common.loading') }}
+          </div>
+
+          <div v-else-if="history.length === 0" class="flex-1 flex flex-col items-center justify-center text-ink-subtle text-xs py-8">
             <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 mb-2 opacity-40" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
-            {{ $t('attendance_simulator.history_empty') }}
+            {{ $t('attendance_simulator.today_empty') }}
           </div>
 
           <ul v-else class="flex-1 min-h-0 overflow-y-auto space-y-2 pr-1">
             <li
-              v-for="(item, idx) in sessionHistory"
-              :key="idx"
+              v-for="item in history"
+              :key="item.logId"
               class="p-2.5 rounded-md border border-line bg-surface flex items-center justify-between gap-3 text-xs"
             >
               <div class="flex items-center gap-2.5 min-w-0">
@@ -265,7 +284,10 @@
                 </span>
                 <div class="min-w-0">
                   <p class="font-semibold text-ink truncate">{{ item.name }}</p>
-                  <p class="text-[11px] text-ink-subtle font-mono">{{ item.code }}</p>
+                  <p class="text-[11px] text-ink-subtle">
+                    <span class="font-mono">{{ item.code }}</span>
+                    <span v-if="scope === 'all'"> · {{ gateLabel(item.gate) }}</span>
+                  </p>
                 </div>
               </div>
               <span class="font-mono text-ink-muted text-[11px] tnum shrink-0">
@@ -283,10 +305,11 @@
 import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { ApiResponse } from '../../../infrastructure/api/types';
-import type { ScanResult } from '../../../domain/models/School';
+import type { ScanResult, TodayScans } from '../../../domain/models/School';
 import { useFormat } from '../../../composables/useFormat';
-import { getScanErrorMessage, isWrongKeyboardInput } from '../../../utils/errors';
+import { getErrorMessage, getScanErrorMessage, isWrongKeyboardInput } from '../../../utils/errors';
 import { applyScannerKey } from '../../../utils/scannerKeys';
+import { useSocketClient } from '../../../infrastructure/websocket/socketClient';
 import { useApiClient } from '../../../infrastructure/api/apiClient';
 import { API_ENDPOINTS } from '../../../infrastructure/api/endpoints';
 import { useSettingsStore } from '../../../application/stores/settings';
@@ -303,7 +326,13 @@ useHead({ title: () => `${t('attendance_simulator.kiosk_badge')} — ${t('attend
 // Gate name is set once per kiosk and remembered on this device; empty = the default name.
 const GATE_STORAGE_KEY = 'edusmart_kiosk_gate';
 const gateLocation = ref('');
-const gateDisplay = computed(() => gateLocation.value || t('attendance_simulator.default_gate'));
+// The stored gate name must not depend on the screen language, or one gate would be
+// logged as both "Main Gate" and "ປະຕູຫຼັກ". The default is saved as DEFAULT_GATE
+// and only translated for display.
+const DEFAULT_GATE = 'Main Gate';
+const gateValue = computed(() => gateLocation.value || DEFAULT_GATE);
+const gateLabel = (gate: string | null | undefined) => (!gate || gate === DEFAULT_GATE ? t('attendance_simulator.default_gate') : gate);
+const gateDisplay = computed(() => gateLabel(gateValue.value));
 const editingGate = ref(false);
 const gateDraft = ref('');
 const gateInputRef = ref<HTMLInputElement | null>(null);
@@ -318,16 +347,24 @@ const scanError = ref('');
 const scanErrorUid = ref('');
 let clearTimer: ReturnType<typeof setTimeout> | null = null;
 
+// Today's scans come from the database, so they survive reloads and every gate
+// sees the same day. New scans (here or at another gate) arrive over the socket.
 interface HistoryItem {
+  logId: number;
   name: string;
   code: string;
   logType: 'check_in' | 'check_out';
   time: string;
+  gate: string | null;
 }
-const sessionHistory = ref<HistoryItem[]>([]);
-
-const countIn = computed(() => sessionHistory.value.filter((h) => h.logType === 'check_in').length);
-const countOut = computed(() => sessionHistory.value.filter((h) => h.logType === 'check_out').length);
+const HISTORY_LIMIT = 200;
+const SCOPES = ['gate', 'all'] as const;
+const history = ref<HistoryItem[]>([]);
+const counts = ref({ checkIn: 0, checkOut: 0 });
+const historyLoading = ref(false);
+const historyError = ref('');
+const scope = ref<'gate' | 'all'>('gate');
+let loadedDay = '';
 
 const schoolName = computed(() => {
   const info = settingsStore.schoolInfo;
@@ -376,6 +413,60 @@ function keepFocus() {
   }, 250);
 }
 
+// Scans recorded at any gate, pushed by the API (AttendanceController.scanCard).
+const socket = useSocketClient();
+const onLiveScan = (data: ScanResult) => addScan(data);
+
+const schoolDay = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: 'Asia/Vientiane' });
+
+async function loadToday() {
+  historyLoading.value = true;
+  historyError.value = '';
+  try {
+    const query = scope.value === 'gate' ? `?gate=${encodeURIComponent(gateValue.value)}` : '';
+    const res = await useApiClient()<ApiResponse<TodayScans>>(`${API_ENDPOINTS.attendance.scansToday}${query}`);
+    history.value = res.data.logs.map((log) => ({
+      logId: log.logId,
+      name: studentDisplayName(log.student ?? undefined),
+      code: log.student?.studentCode || '',
+      logType: log.logType,
+      time: log.logTime,
+      gate: log.gateLocationEn,
+    }));
+    counts.value = { ...res.data.counts };
+    loadedDay = schoolDay(new Date());
+  } catch (err) {
+    historyError.value = getErrorMessage(err);
+  } finally {
+    historyLoading.value = false;
+  }
+}
+
+/** Adds a recorded scan (this gate's, or one pushed by the socket) unless already listed or out of scope. */
+function addScan(data: ScanResult) {
+  if (data.duplicate || !data.logId) return;
+  if (scope.value === 'gate' && (data.gateLocation ?? '') !== gateValue.value) return;
+  if (history.value.some((h) => h.logId === data.logId)) return;
+  history.value.unshift({
+    logId: data.logId,
+    name: studentDisplayName(data.student),
+    code: data.student?.studentCode || '',
+    logType: data.logType,
+    time: data.time,
+    gate: data.gateLocation ?? null,
+  });
+  if (history.value.length > HISTORY_LIMIT) history.value.pop();
+  if (data.logType === 'check_in') counts.value.checkIn += 1;
+  else counts.value.checkOut += 1;
+}
+
+function setScope(next: 'gate' | 'all') {
+  if (scope.value === next) return;
+  scope.value = next;
+  loadToday();
+  focusInput();
+}
+
 function startEditGate() {
   gateDraft.value = gateLocation.value;
   editingGate.value = true;
@@ -383,7 +474,9 @@ function startEditGate() {
 }
 
 function saveGate() {
+  const changed = gateLocation.value !== gateDraft.value;
   gateLocation.value = gateDraft.value;
+  if (changed && scope.value === 'gate') loadToday();
   try {
     if (gateDraft.value) localStorage.setItem(GATE_STORAGE_KEY, gateDraft.value);
     else localStorage.removeItem(GATE_STORAGE_KEY);
@@ -435,7 +528,7 @@ async function handleScan() {
       method: 'POST',
       body: {
         cardUid: uid,
-        gateLocation: gateDisplay.value,
+        gateLocation: gateValue.value,
       },
     });
 
@@ -443,16 +536,11 @@ async function handleScan() {
     lastScan.value = data;
 
     if (data.duplicate) {
-      // Nothing was recorded, so it is not added to this session's history or counts.
+      // Nothing was recorded, so the day's list and counts do not change.
       sound.play('duplicate');
     } else {
       sound.play(data.logType);
-      sessionHistory.value.unshift({
-        name: studentDisplayName(data.student),
-        code: data.student?.studentCode || '',
-        logType: data.logType,
-        time: data.time,
-      });
+      addScan(data);
     }
 
     if (clearTimer) clearTimeout(clearTimer);
@@ -489,7 +577,13 @@ onMounted(() => {
   }
   clockTimer = setInterval(() => {
     now.value = new Date();
+    // A kiosk left on overnight starts the new school day with that day's list.
+    if (loadedDay && schoolDay(now.value) !== loadedDay) loadToday();
   }, 1000);
+
+  loadToday();
+  socket.connect();
+  socket.on('live-feed-update', onLiveScan);
 
   focusInput();
 
@@ -499,6 +593,7 @@ onMounted(() => {
 });
 
 onUnmounted(() => {
+  socket.off('live-feed-update', onLiveScan);
   if (clockTimer) clearInterval(clockTimer);
   if (clearTimer) clearTimeout(clearTimer);
 });
