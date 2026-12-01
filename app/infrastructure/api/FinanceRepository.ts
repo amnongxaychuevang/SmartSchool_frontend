@@ -18,6 +18,17 @@ export interface PosCard {
   wallet: { balance: number; status: 'active' | 'frozen' } | null;
 }
 
+/** GET /pos/context: the shops this cashier may sell for; lockedShopId = bound to that shop. */
+export interface PosShop { shopId: number; shopNameEn: string; shopNameLo: string; locationEn: string | null; locationLo: string | null }
+export interface PosContext { lockedShopId: number | null; shops: PosShop[]; undoMinutes: number }
+/** GET /shops/:id/sellers: users who can be, or are, a shop's sellers. */
+export interface ShopSeller {
+  userId: number; fullNameEn: string; fullNameLo: string; phoneNumber: string | null; email: string | null; isActive: boolean;
+  role: { nameEn: string; nameLo: string };
+  assigned: boolean;
+  otherShop: { shopNameEn: string; shopNameLo: string } | null;
+}
+
 export const financeRepository = {
   // Wallets
   async getWallets(params: { search?: string; page?: number; limit?: number; status?: string } = {}) {
@@ -214,6 +225,27 @@ export const financeRepository = {
   },
 
   // POS – exact card lookup, then a purchase charged to that card's student
+  async getPosContext() {
+    const res = await useApiClient()<ApiResponse<PosContext>>('/pos/context');
+    return res.data;
+  },
+
+  /** The cashier takes back their own recent sale (no finance.wallets_manage needed). */
+  async undoPosSale(transactionId: number) {
+    const res = await useApiClient()<ApiResponse<{ balanceAfter: number }>>(`/pos/undo/${transactionId}`, { method: 'POST' });
+    return res.data;
+  },
+
+  async getShopSellers(shopId: number) {
+    const res = await useApiClient()<ApiResponse<{ sellers: ShopSeller[] }>>(`/shops/${shopId}/sellers`);
+    return res.data.sellers;
+  },
+
+  async setShopSellers(shopId: number, userIds: number[]) {
+    const res = await useApiClient()<ApiResponse<{ sellers: ShopSeller[] }>>(`/shops/${shopId}/sellers`, { method: 'PUT', body: { userIds } });
+    return res.data.sellers;
+  },
+
   async lookupPosCard(cardUid: string) {
     const res = await useApiClient()<ApiResponse<PosCard>>(
       `${API_ENDPOINTS.wallets.card}/${encodeURIComponent(cardUid)}`,

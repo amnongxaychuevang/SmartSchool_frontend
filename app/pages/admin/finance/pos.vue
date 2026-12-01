@@ -30,7 +30,15 @@
         <!-- Shop selector & Mode -->
         <section class="panel p-5">
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
-            <FormField v-slot="{ id }" :label="$t('pos.select_shop')">
+            <div v-if="lockedShop" class="flex flex-col gap-1">
+              <span class="text-xs font-semibold text-ink-muted">{{ $t('pos.your_shop') }}</span>
+              <p class="input-field flex items-center gap-2 font-semibold bg-surface-2">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-ink-subtle shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
+                {{ shopLabel(lockedShop) }}
+              </p>
+            </div>
+            <p v-else-if="contextLoaded && lockedShopId && !lockedShop" role="alert" class="text-sm text-danger">{{ $t('pos.your_shop_inactive') }}</p>
+            <FormField v-else v-slot="{ id }" :label="$t('pos.select_shop')">
               <AppSelect :id="id" v-model.number="shopId" @change="focusUid">
                 <option :value="0" disabled>{{ $t('pos.choose_shop') }}</option>
                 <option v-for="s in shops" :key="s.shopId" :value="s.shopId">
@@ -85,7 +93,9 @@
               :placeholder="$t('pos.scan_placeholder')"
               :disabled="!shopId"
               autofocus
+              autocomplete="off"
               @keydown.enter.prevent="lookupCard"
+              @keydown="onUidKey"
             >
             <button
               type="button"
@@ -249,7 +259,7 @@
                   {{ h.ok ? '-' + f.kip(h.amount) : $t('pos.failed') }}
                 </span>
                 <button
-                  v-if="h.ok && !h.refunded && h.transactionId"
+                  v-if="h.ok && !h.refunded && h.transactionId && canUndo(h)"
                   type="button"
                   class="text-[11px] text-red-500 hover:underline font-semibold"
                   @click="openRefundModal(h)"
@@ -284,9 +294,10 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, nextTick } from 'vue';
-import type { Shop } from '../../../domain/models/Finance';
-import { financeRepository, type PosCard } from '../../../infrastructure/api/FinanceRepository';
+import { ref, computed, onMounted, onUnmounted, nextTick } from 'vue';
+import { financeRepository, type PosCard, type PosShop } from '../../../infrastructure/api/FinanceRepository';
+import { applyScannerKey } from '../../../utils/scannerKeys';
+import { isWrongKeyboardInput } from '../../../utils/errors';
 import ConfirmDialog from '../../../components/ConfirmDialog.vue';
 import { useFormat } from '../../../composables/useFormat';
 
@@ -304,6 +315,8 @@ interface HistoryEntry {
   time: string;
   ok: boolean;
   refunded?: boolean;
+  /** When the sale was made (ms), for the undo window. */
+  at?: number;
 }
 
 interface LastResult {
@@ -315,8 +328,16 @@ interface LastResult {
 
 const PRESET_AMOUNTS = [3000, 5000, 7000, 10000, 15000, 20000, 25000, 30000];
 
-const shops = ref<Shop[]>([]);
+const shops = ref<PosShop[]>([]);
 const shopId = ref(0);
+// A seller bound to a shop sells only for it (the server enforces this too).
+const lockedShopId = ref<number | null>(null);
+const contextLoaded = ref(false);
+const undoMinutes = ref(10);
+const lockedShop = computed(() => (lockedShopId.value ? shops.value.find((s) => s.shopId === lockedShopId.value) ?? null : null));
+const shopLabel = (s: PosShop) => (locale.value === 'lo' ? s.shopNameLo || s.shopNameEn : s.shopNameEn || s.shopNameLo);
+const now = ref(Date.now());
+const canUndo = (h: HistoryEntry) => !!h.at && now.value - h.at < undoMinutes.value * 60_000;
 const cardUid = ref('');
 const searchQuery = ref('');
 const lookingUp = ref(false);
@@ -457,18 +478,43 @@ function resetStudent() {
   focusUid();
 }
 
+// USB readers type through the Windows layout; read the physical keys so a Lao layout still works.
+function onUidKey(event: KeyboardEvent) {
+  if (event.key === 'Enter') return;
+  const next = applyScannerKey(event, cardUid.value);
+  if (next !== null) cardUid.value = next;
+}
+
+let clock: ReturnType<typeof setInterval> | null = null;
 onMounted(async () => {
-  const res = await financeRepository.getShops({ limit: 200 });
-  shops.value = (res.shops || []).filter((s: Shop) => s.isActive);
-  const firstShop = shops.value[0];
-  if (shops.value.length === 1 && firstShop) {
-    shopId.value = firstShop.shopId;
+  clock = setInterval(() => { now.value = Date.now(); }, 15_000);
+  try {
+    const ctx = await financeRepository.getPosContext();
+    shops.value = ctx.shops;
+    lockedShopId.value = ctx.lockedShopId;
+    undoMinutes.value = ctx.undoMinutes;
+    const firstShop = shops.value[0];
+    if ((ctx.lockedShopId || shops.value.length === 1) && firstShop) shopId.value = firstShop.shopId;
+  } catch (err) {
+    lookupError.value = getErrorMessage(err);
+  } finally {
+    contextLoaded.value = true;
   }
   focusUid();
+});
+onUnmounted(() => {
+  if (clock) clearInterval(clock);
 });
 
 async function lookupCard() {
   if (!cardUid.value || !shopId.value) return;
+  if (isWrongKeyboardInput(cardUid.value)) {
+    lookupError.value = `${t('attendance_simulator.wrong_keyboard')} (${cardUid.value})`;
+    cardUid.value = '';
+    playErrorBuzzer();
+    focusUid();
+    return;
+  }
   lookingUp.value = true;
   lookupError.value = '';
   student.value = null;
@@ -507,8 +553,7 @@ async function handlePurchase() {
 
   const shopName = (() => {
     const s = shops.value.find(sh => sh.shopId === shopId.value);
-    if (!s) return '';
-    return (locale.value === 'lo' ? s.shopNameLo : s.shopNameEn) || s.shopNameEn;
+    return s ? shopLabel(s) : '';
   })();
 
   const chargedAmount = amount.value;
@@ -531,6 +576,7 @@ async function handlePurchase() {
       amount: chargedAmount,
       time: f.time(new Date()),
       ok: true,
+      at: Date.now(),
     });
 
     amount.value = null;
@@ -576,12 +622,15 @@ async function handleRefundConfirm() {
   refundModal.value.error = '';
 
   try {
-    await financeRepository.refundTransaction(Number(entry.transactionId), 'POS Cashier Undo');
+    await financeRepository.undoPosSale(Number(entry.transactionId));
     entry.refunded = true;
     playSuccessChime();
     refundModal.value.open = false;
   } catch (err) {
-    refundModal.value.error = getErrorMessage(err, t('common.error_occurred'));
+    const message = getErrorMessage(err, '');
+    refundModal.value.error = message.startsWith('Sales can only be undone within')
+      ? t('pos.undo_too_late', { minutes: undoMinutes.value })
+      : message || t('common.error_occurred');
     playErrorBuzzer();
   } finally {
     refundModal.value.busy = false;

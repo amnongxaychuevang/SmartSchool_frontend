@@ -1116,7 +1116,10 @@
     "refunded_success": "Refunded successfully",
     "sound_enabled": "Sound Effects",
     "clear_amount": "Clear",
-    "ready_to_scan": "Ready to scan... (Tap card on reader)"
+    "ready_to_scan": "Ready to scan... (Tap card on reader)",
+    "your_shop": "Your shop",
+    "your_shop_inactive": "Your shop is deactivated. Please contact the finance office.",
+    "undo_too_late": "Sales can only be undone within {minutes} minutes. Please ask the finance office for a refund."
   },
   "shop_sales": {
     "title": "Shop Sales Report",
@@ -2873,5 +2876,13 @@
     "recorded_by": "Recorded by",
     "student_not_found": "Student not found",
     "student_inactive": "This student is no longer enrolled (transferred or graduated)"
+  },
+  "shop_sellers": {
+    "title": "Shop sellers",
+    "hint": "Selected users can sell only for this shop at the point of sale. The list shows users whose role has \"Use point of sale\".",
+    "none": "No users have the point-of-sale permission yet. Create a role with only \"Use point of sale\" ticked under Settings › Permissions, then a user with that role.",
+    "other_shop": "Currently sells for {shop} — saving moves them here",
+    "inactive": "Account disabled",
+    "saved": "Sellers saved"
   }
 }
