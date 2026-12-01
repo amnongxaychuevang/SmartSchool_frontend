@@ -14,3 +14,7 @@ Example: `lo/check_in.mp3`. The folder follows the kiosk language (LO / EN).
 - Keep each clip short (about 1 second) and trimmed of silence, so the next student is not kept waiting.
 - Mono, 64–128 kbps MP3 is plenty; aim for under 30 KB per file.
 - A missing file is fine: that outcome falls back to a tone (arriving rises, leaving falls).
+
+## Current clips
+
+Generated with Microsoft Edge text-to-speech (`lo-LA-KeomanyNeural` and `en-US-JennyNeural`, female). The Lao error clip says "ສະແກນບໍ່ສຳເລັດ, ກະລຸນາລອງໃໝ່" and the English one says "Scan failed, please try again". Replace any file with a recording of the school's own voice whenever you like (same name).
