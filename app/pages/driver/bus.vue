@@ -685,7 +685,7 @@ async function performScan(opts: { cardUid: string; logType?: 'board' | 'alight'
     lastScan.value = {
       success: false,
       name: opts.cardUid,
-      message: getErrorMessage(err, t('common.error')),
+      message: getScanErrorMessage(err, t, t('common.error')),
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     };
   }

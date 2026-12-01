@@ -33,10 +33,10 @@ export function getErrorData(err: unknown): Record<string, unknown> | null {
 }
 
 // Gate scan errors: the per-gate rate limit becomes a translated "wait N seconds".
-export function getScanErrorMessage(err: unknown, t: (key: string, params?: Record<string, unknown>) => string): string {
+export function getScanErrorMessage(err: unknown, t: (key: string, params?: Record<string, unknown>) => string, fallback?: string): string {
   const data = getErrorData(err);
   if (data?.code === 'SCAN_RATE_LIMIT') {
     return t('attendance_simulator.rate_limited', { seconds: Number(data.retryAfter) || 60 });
   }
-  return getErrorMessage(err);
+  return getErrorMessage(err, fallback);
 }

@@ -639,7 +639,7 @@ const submitCardScan = async () => {
     await fetchManifest();
     await fetchLogs();
   } catch (err) {
-    scanFeedback.value = `❌ ${t('transport.error_scan')}: ${getErrorMessage(err, t('common.error'))}`;
+    scanFeedback.value = `❌ ${t('transport.error_scan')}: ${getScanErrorMessage(err, t, t('common.error'))}`;
   } finally {
     scanning.value = false;
   }
