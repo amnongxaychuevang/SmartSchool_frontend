@@ -287,18 +287,18 @@
               class="px-2.5 py-1.5 rounded-md border border-line border-l-4 text-xs min-w-0 transition-[background-color,box-shadow] duration-1000"
               :class="[accentClass(item), fresh.has(item.logId) ? 'bg-primary-soft ring-2 ring-primary/40' : 'bg-surface']"
             >
-              <!-- Two short lines: direction + name, then code (+ gate) + time -->
+              <!-- Two short lines: direction + name, then class (+ gate) + time; the code is in the tooltip -->
               <div class="flex items-center gap-1.5 min-w-0">
                 <span :class="item.logType === 'check_in' ? 'badge-success' : 'badge-info'" class="shrink-0 !px-1.5 !py-0">
                   {{ item.logType === 'check_in' ? $t('attendance_simulator.check_in') : $t('attendance_simulator.check_out') }}
                 </span>
-                <p class="font-semibold text-ink truncate flex-1" :title="item.name">{{ item.name }}</p>
+                <p class="font-semibold text-ink truncate flex-1" :title="item.code ? `${item.name} · ${item.code}` : item.name">{{ item.name }}</p>
                 <span v-if="item.late" class="text-[11px] font-semibold text-warning shrink-0">{{ $t('punctuality.late_short', { m: item.late }) }}</span>
                 <span v-else-if="item.early" class="text-[11px] font-semibold text-warning shrink-0">{{ $t('punctuality.early_short', { m: item.early }) }}</span>
               </div>
               <div class="flex items-center justify-between gap-2 text-[11px] leading-4 mt-0.5">
                 <span class="text-ink-subtle truncate">
-                  <span class="font-mono">{{ item.code }}</span>
+                  <span>{{ itemClass(item) || '—' }}</span>
                   <span v-if="scope === 'all'"> · {{ gateLabel(item.gate) }}</span>
                 </span>
                 <span class="text-ink-muted tnum shrink-0">{{ f.timeWithSeconds(item.time) }}</span>
@@ -375,6 +375,8 @@ interface HistoryItem {
   logId: number;
   name: string;
   code: string;
+  classLo: string;
+  classEn: string;
   logType: 'check_in' | 'check_out';
   time: string;
   gate: string | null;
@@ -464,6 +466,8 @@ async function loadToday() {
       logId: log.logId,
       name: studentDisplayName(log.student ?? undefined),
       code: log.student?.studentCode || '',
+      classLo: log.student?.classStudents?.[0]?.class.classNameLo || '',
+      classEn: log.student?.classStudents?.[0]?.class.classNameEn || '',
       logType: log.logType,
       time: log.logTime,
       gate: log.gateLocationEn,
@@ -479,6 +483,8 @@ async function loadToday() {
     historyLoading.value = false;
   }
 }
+
+const itemClass = (item: HistoryItem) => (locale.value === 'lo' ? item.classLo || item.classEn : item.classEn || item.classLo);
 
 // Left edge colour, readable from a distance: orange late/early, green in, blue out.
 const accentClass = (item: HistoryItem) =>
@@ -511,6 +517,8 @@ function addScan(data: ScanResult) {
     logId: data.logId,
     name: studentDisplayName(data.student),
     code: data.student?.studentCode || '',
+    classLo: data.student?.class?.classNameLo || '',
+    classEn: data.student?.class?.classNameEn || '',
     logType: data.logType,
     time: data.time,
     gate: data.gateLocation ?? null,

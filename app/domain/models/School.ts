@@ -111,7 +111,10 @@ export interface TodayScans {
     gateLocationEn: string | null;
     lateMinutes: number | null;
     earlyLeaveMinutes: number | null;
-    student: { studentId: number; studentCode: string; fullNameEn: string; fullNameLo: string; photoUrl: string | null } | null;
+    student: {
+      studentId: number; studentCode: string; fullNameEn: string; fullNameLo: string; photoUrl: string | null;
+      classStudents?: { class: { classNameEn: string; classNameLo: string } }[];
+    } | null;
   }[];
   total: number;
   page: number;
