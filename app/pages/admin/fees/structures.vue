@@ -164,8 +164,8 @@
     </section>
 
     <!-- ── Fee Type Form Modal ── -->
-    <AppModal :open="typeForm.open" :title="typeForm.editing ? $t('fee_structures.edit_type') : $t('fee_structures.add_type')" size="sm" @update:open="typeForm.open = $event">
-      <form id="type-form" class="flex flex-col gap-4" @submit.prevent="handleTypeSave">
+    <AppModal :open="typeForm.open" :title="typeForm.editing ? $t('fee_structures.edit_type') : $t('fee_structures.add_type')" size="lg" @update:open="typeForm.open = $event">
+      <form id="type-form" class="grid grid-cols-1 sm:grid-cols-2 gap-4" @submit.prevent="handleTypeSave">
         <FormField :label="$t('fee_structures.type_name_en')" required for="ft-name-en">
           <input id="ft-name-en" v-model.trim="typeForm.nameEn" required class="input-field">
         </FormField>
@@ -178,11 +178,11 @@
         <FormField :label="$t('fee_structures.type_desc_lo')" for="ft-desc-lo">
           <input id="ft-desc-lo" v-model.trim="typeForm.descriptionLo" class="input-field">
         </FormField>
-        <label class="inline-flex items-center gap-2 text-sm">
+        <label class="sm:col-span-2 inline-flex items-center gap-2 text-sm">
           <input v-model="typeForm.isActive" type="checkbox" class="accent-primary">
           {{ $t('fee_structures.type_active') }}
         </label>
-        <p v-if="typeForm.error" role="alert" class="rounded border border-danger-line bg-danger-soft px-3 py-2 text-sm text-danger">{{ typeForm.error }}</p>
+        <p v-if="typeForm.error" role="alert" class="sm:col-span-2 rounded border border-danger-line bg-danger-soft px-3 py-2 text-sm text-danger">{{ typeForm.error }}</p>
       </form>
       <template #footer>
         <button type="button" class="btn-secondary" :disabled="typeForm.busy" @click="typeForm.open = false"><svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg> {{ $t('common.cancel') }}</button>
