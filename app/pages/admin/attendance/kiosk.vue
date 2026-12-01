@@ -1,5 +1,5 @@
 <template>
-  <div class="h-screen bg-canvas text-ink flex flex-col select-none overflow-hidden">
+  <div class="h-dvh bg-canvas text-ink flex flex-col select-none overflow-hidden">
     <!-- Top Header -->
     <header class="h-20 px-6 lg:px-8 flex items-center justify-between gap-4 border-b border-line bg-surface shrink-0">
       <div class="flex items-center gap-4 min-w-0">
@@ -103,7 +103,7 @@
     </header>
 
     <!-- Main Kiosk Body -->
-    <main class="flex-1 min-h-0 p-6 lg:p-8 grid grid-cols-1 lg:grid-cols-12 gap-8 w-full">
+    <main class="relative flex-1 min-h-0 p-6 lg:p-8 grid grid-cols-1 lg:grid-cols-12 lg:grid-rows-[minmax(0,1fr)] gap-8 w-full overflow-y-auto lg:overflow-hidden">
       <!-- Hidden, always-focused input: USB card readers and barcode scanners type here -->
       <form class="sr-only" @submit.prevent="handleScan">
         <input
@@ -118,7 +118,7 @@
       </form>
 
       <!-- Left / Center: scan result -->
-      <div class="lg:col-span-5 min-[1800px]:col-span-3 flex flex-col items-center justify-center min-h-0">
+      <div class="lg:col-span-5 min-[1800px]:col-span-3 flex flex-col items-center justify-center min-h-0 lg:overflow-y-auto">
         <transition name="pop" mode="out-in">
           <div
             v-if="lastScan"
@@ -432,7 +432,7 @@ function onScannerKey(event: KeyboardEvent) {
 
 function focusInput() {
   nextTick(() => {
-    rfidInputRef.value?.focus();
+    rfidInputRef.value?.focus({ preventScroll: true });
   });
 }
 
@@ -642,7 +642,12 @@ function showScanError(message: string, uid: string) {
   }, 5000);
 }
 
+// The kiosk fills the screen: the page itself never scrolls (only the scan list does).
+let previousOverflow = '';
 onMounted(() => {
+  previousOverflow = document.documentElement.style.overflow;
+  document.documentElement.style.overflow = 'hidden';
+  window.scrollTo(0, 0);
   settingsStore.loadSettings().catch(() => {});
   sound.preload();
   try {
@@ -671,6 +676,7 @@ onMounted(() => {
 });
 
 onUnmounted(() => {
+  document.documentElement.style.overflow = previousOverflow;
   socket.off('live-feed-update', onLiveScan);
   if (clockTimer) clearInterval(clockTimer);
   if (clearTimer) clearTimeout(clearTimer);
