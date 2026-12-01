@@ -4,11 +4,11 @@
     <div class="flex flex-col sm:flex-row sm:items-center gap-4">
       <SearchInput v-model="searchInput" class="flex-1 max-w-md" :placeholder="$t('wallets_admin.search')" @input="handleSearch" @clear="clearSearch" />
       <div class="flex flex-1 flex-wrap items-center gap-3">
-        <select v-model="statusFilter" class="input-field w-auto sm:w-44" :aria-label="$t('common.status')" @change="load(1)">
+        <AppSelect v-model="statusFilter" class="input-field w-auto sm:w-44" :aria-label="$t('common.status')" @change="load(1)">
           <option value="">{{ $t('wallets_admin.all_status') }}</option>
           <option value="active">{{ $t('status.active') }}</option>
           <option value="frozen">{{ $t('status.frozen') }}</option>
-        </select>
+        </AppSelect>
       </div>
     </div>
 
@@ -42,11 +42,46 @@
               <td class="max-w-xs truncate text-ink-muted" :title="w.notes || undefined">{{ w.notes || '—' }}</td>
               <td class="text-right">
                 <div class="inline-flex gap-2">
-                  <button type="button" class="btn-secondary min-h-8 px-3" @click="openHistory(w)">{{ $t('wallets_admin.history') }}</button>
-                  <button type="button" :class="w.status === 'active' ? 'btn-danger' : 'btn-secondary'" class="min-h-8 px-3" @click="openStatus(w)">
-                    {{ w.status === 'active' ? $t('wallets_admin.freeze') : $t('wallets_admin.unfreeze') }}
+                  <button
+                    type="button"
+                    class="inline-flex items-center justify-center w-8 h-8 rounded border border-line bg-surface text-ink-muted hover:bg-surface-2 hover:text-ink transition-colors"
+                    :title="$t('wallets_admin.history')"
+                    :aria-label="$t('wallets_admin.history')"
+                    @click="openHistory(w)"
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
                   </button>
-                  <button type="button" class="btn-primary min-h-8 px-3" :disabled="w.status === 'frozen'" @click="openTopUp(w)">{{ $t('wallets_admin.top_up') }}</button>
+                  <button
+                    type="button"
+                    class="inline-flex items-center justify-center w-8 h-8 rounded border transition-colors"
+                    :class="w.status === 'active'
+                      ? 'border-danger-line bg-danger-soft text-danger hover:bg-danger hover:text-white'
+                      : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-600 hover:bg-emerald-600 hover:text-white'"
+                    :title="w.status === 'active' ? $t('wallets_admin.freeze') : $t('wallets_admin.unfreeze')"
+                    :aria-label="w.status === 'active' ? $t('wallets_admin.freeze') : $t('wallets_admin.unfreeze')"
+                    @click="openStatus(w)"
+                  >
+                    <svg v-if="w.status === 'active'" xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                    </svg>
+                    <svg v-else xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z" />
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    class="inline-flex items-center justify-center w-8 h-8 rounded border border-primary/30 bg-primary/10 text-primary hover:bg-primary hover:text-white transition-colors disabled:opacity-40 disabled:pointer-events-none"
+                    :title="$t('wallets_admin.top_up')"
+                    :aria-label="$t('wallets_admin.top_up')"
+                    :disabled="w.status === 'frozen'"
+                    @click="openTopUp(w)"
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m6-6H6" />
+                    </svg>
+                  </button>
                 </div>
               </td>
             </tr>
@@ -94,8 +129,9 @@
         <p v-if="topUp.error" role="alert" class="rounded border border-danger-line bg-danger-soft px-3 py-2 text-sm text-danger">{{ topUp.error }}</p>
       </form>
       <template #footer>
-        <button type="button" class="btn-secondary" :disabled="topUp.saving" @click="topUp.open = false">{{ $t('common.cancel') }}</button>
+        <button type="button" class="btn-secondary" :disabled="topUp.saving" @click="topUp.open = false"><svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg> {{ $t('common.cancel') }}</button>
         <button type="submit" form="topup-form" class="btn-primary" :disabled="topUp.saving || !topUp.amount">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
           {{ topUp.saving ? $t('common.saving') : $t('wallets_admin.confirm_top_up') }}
         </button>
       </template>
@@ -174,8 +210,9 @@
         <p v-if="refund.error" role="alert" class="rounded border border-danger-line bg-danger-soft px-3 py-2 text-sm text-danger">{{ refund.error }}</p>
       </form>
       <template #footer>
-        <button type="button" class="btn-secondary" :disabled="refund.saving" @click="refund.open = false">{{ $t('common.cancel') }}</button>
+        <button type="button" class="btn-secondary" :disabled="refund.saving" @click="refund.open = false"><svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg> {{ $t('common.cancel') }}</button>
         <button type="submit" form="refund-form" class="btn-primary" :disabled="refund.saving || refund.reason.length < 3">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
           {{ refund.saving ? $t('common.saving') : $t('wallets_admin.confirm_refund') }}
         </button>
       </template>

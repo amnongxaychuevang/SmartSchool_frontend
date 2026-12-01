@@ -56,6 +56,7 @@
           <div class="flex items-center justify-end gap-3">
             <span v-if="successSchool" class="text-xs text-success">{{ $t('settings_ui.school_saved') }}</span>
             <button type="submit" :disabled="savingSchool" class="btn-primary">
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
               {{ savingSchool ? $t('common.saving') : $t('settings.save') }}
             </button>
           </div>
@@ -66,7 +67,7 @@
       <section v-show="activeTab === 'payment'" id="panel-payment" role="tabpanel" aria-labelledby="tab-payment" class="panel p-6 max-w-3xl flex flex-col gap-4">
         <p class="text-sm text-ink-muted">{{ $t('payment_info.subtitle') }}</p>
 
-        <form class="flex flex-col gap-4" @submit.prevent="handlePaymentSave">
+        <form class="flex flex-col gap-5" @submit.prevent="handlePaymentTabSave">
           <div class="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_160px] gap-5">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <FormField class="flex flex-col gap-1.5" :label="$t('payment_info.bank_name')" required for="pay-bank">
@@ -85,41 +86,49 @@
 
             <div class="flex flex-col gap-1.5">
               <span class="text-xs font-semibold text-ink-muted uppercase tracking-wider">{{ $t('payment_info.qr') }}</span>
-              <label class="relative aspect-square rounded-lg border border-dashed border-line-strong bg-surface-2 flex items-center justify-center overflow-hidden cursor-pointer hover:border-primary transition-colors">
-                <img v-if="qrPreview" :src="qrPreview" :alt="$t('payment_info.qr')" class="w-full h-full object-contain">
-                <span v-else class="text-xs text-ink-subtle text-center px-3">{{ $t('payment_info.qr_hint') }}</span>
-                <input type="file" accept="image/jpeg,image/png,image/webp" class="sr-only" @change="onQrChange">
-              </label>
-              <button v-if="qrPreview" type="button" class="text-xs text-danger self-start hover:underline" @click="removeQr">{{ $t('common.delete') }}</button>
+              <div class="relative">
+                <label class="relative aspect-square rounded-lg border border-dashed border-line-strong bg-surface-2 flex items-center justify-center overflow-hidden cursor-pointer hover:border-primary transition-colors">
+                  <img v-if="qrPreview" :src="qrPreview" :alt="$t('payment_info.qr')" class="w-full h-full object-contain">
+                  <span v-else class="text-xs text-ink-subtle text-center px-3">{{ $t('payment_info.qr_hint') }}</span>
+                  <input type="file" accept="image/jpeg,image/png,image/webp" class="sr-only" @change="onQrChange">
+                </label>
+                <button
+                  v-if="qrPreview"
+                  type="button"
+                  class="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-red-600 text-white border-2 border-white shadow flex items-center justify-center hover:bg-red-700 transition-colors"
+                  :title="$t('common.delete')"
+                  :aria-label="$t('common.delete')"
+                  @click="removeQr"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                </button>
+              </div>
             </div>
           </div>
 
-          <p v-if="paymentError" role="alert" class="text-sm text-danger">{{ paymentError }}</p>
-
-          <div class="flex items-center justify-end gap-3">
-            <span v-if="paymentSaved" class="text-xs text-success">{{ $t('payment_info.saved') }}</span>
-            <button type="submit" :disabled="savingPayment" class="btn-primary">
-              {{ savingPayment ? $t('common.saving') : $t('settings.save') }}
-            </button>
-          </div>
-        </form>
-
-        <!-- Low balance alert: the default for parents who set none -->
-        <form class="flex flex-col gap-3 border-t border-line pt-5" @submit.prevent="handleLowBalanceSave">
-          <div>
-            <h3 class="text-sm font-semibold">{{ $t('low_balance.title') }}</h3>
-            <p class="text-xs text-ink-muted mt-0.5">{{ $t('low_balance.subtitle') }}</p>
-          </div>
-          <div class="flex flex-wrap items-end gap-3">
+          <!-- Low balance alert: the default for parents who set none -->
+          <div class="flex flex-col gap-3 pt-1">
+            <div>
+              <h3 class="text-sm font-semibold">{{ $t('low_balance.title') }}</h3>
+              <p class="text-xs text-ink-muted mt-0.5">{{ $t('low_balance.subtitle') }}</p>
+            </div>
             <FormField class="flex flex-col gap-1.5" :label="$t('low_balance.threshold')" for="low-balance">
               <input id="low-balance" v-model.number="lowBalanceInput" type="number" min="0" step="1000" class="input-field tnum w-48" :placeholder="$t('low_balance.off')">
             </FormField>
-            <button type="submit" :disabled="savingLowBalance" class="btn-primary">
-              {{ savingLowBalance ? $t('common.saving') : $t('settings.save') }}
-            </button>
-            <span v-if="lowBalanceSaved" class="text-xs text-success">{{ $t('payment_info.saved') }}</span>
           </div>
+
+          <p v-if="paymentError" role="alert" class="text-sm text-danger">{{ paymentError }}</p>
           <p v-if="lowBalanceError" role="alert" class="text-sm text-danger">{{ lowBalanceError }}</p>
+
+          <div class="flex items-center justify-end gap-3 pt-1">
+            <span v-if="paymentSaved || lowBalanceSaved" class="text-xs text-success">{{ $t('payment_info.saved') }}</span>
+            <button type="submit" :disabled="savingPayment || savingLowBalance" class="btn-primary">
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+              {{ (savingPayment || savingLowBalance) ? $t('common.saving') : $t('settings.save') }}
+            </button>
+          </div>
         </form>
       </section>
 
@@ -170,9 +179,11 @@
             <span v-if="autoAbsenceSaved" class="text-xs text-success">{{ $t('auto_absence.saved') }}</span>
             <span v-if="runResult" class="text-xs text-ink-muted">{{ runResult }}</span>
             <button v-if="canRunAutoAbsence" type="button" class="btn-secondary" :disabled="runningAutoAbsence" @click="handleRunAutoAbsence">
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
               {{ runningAutoAbsence ? $t('common.saving') : $t('auto_absence.run_now') }}
             </button>
             <button type="submit" :disabled="savingAutoAbsence" class="btn-primary">
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
               {{ savingAutoAbsence ? $t('common.saving') : $t('settings.save') }}
             </button>
           </div>
@@ -218,9 +229,11 @@
             <span v-if="feeSaved" class="text-xs text-success">{{ $t('auto_absence.saved') }}</span>
             <span v-if="feeRunResult" class="text-xs text-ink-muted">{{ feeRunResult }}</span>
             <button v-if="canRunFeeReminders" type="button" class="btn-secondary" :disabled="runningFeeReminders || !feeRemindersOn" :title="feeRemindersOn ? undefined : $t('fee_reminders.save_first')" @click="handleRunFeeReminders">
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
               {{ runningFeeReminders ? $t('common.saving') : $t('auto_absence.run_now') }}
             </button>
             <button type="submit" :disabled="savingFee" class="btn-primary">
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
               {{ savingFee ? $t('common.saving') : $t('settings.save') }}
             </button>
           </div>
@@ -262,7 +275,9 @@
         <!-- Schedule & Retention Info Banner -->
         <div class="rounded-xl border border-line bg-surface-2 p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div class="flex items-start gap-3">
-            <span class="text-2xl shrink-0">🛡️</span>
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-primary shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+            </svg>
             <div>
               <p class="text-xs font-bold text-ink">{{ $t('database_backup.retention_policy') }}</p>
               <p class="text-xs text-ink-muted mt-0.5 leading-relaxed">{{ $t('database_backup.schedule_info') }}</p>
@@ -274,8 +289,11 @@
             :disabled="runningBackup"
             @click="handleRunBackup"
           >
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4" />
+            </svg>
             <span v-if="runningBackup">{{ $t('database_backup.backing_up') }}</span>
-            <span v-else>⚡ {{ $t('database_backup.backup_now_btn') }}</span>
+            <span v-else>{{ $t('database_backup.backup_now_btn') }}</span>
           </button>
         </div>
 
@@ -309,19 +327,24 @@
               </thead>
               <tbody class="divide-y divide-line">
                 <tr v-for="b in backups" :key="b.fileName" class="hover:bg-surface-2/60 transition-colors">
-                  <td class="py-2.5 px-4 font-mono font-medium text-ink flex items-center gap-2">
-                    <span>📦</span>
+                  <td class="py-2.5 px-4 tnum font-medium text-ink flex items-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-ink-muted shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4" />
+                    </svg>
                     <span>{{ b.fileName }}</span>
                   </td>
                   <td class="py-2.5 px-4 text-ink-muted tnum">{{ b.sizeKb }} KB</td>
-                  <td class="py-2.5 px-4 text-ink-muted">{{ formatBackupDate(b.createdAt) }}</td>
+                  <td class="py-2.5 px-4 text-ink-muted tnum">{{ formatBackupDate(b.createdAt) }}</td>
                   <td class="py-2.5 px-4 text-right">
                     <button
                       type="button"
-                      class="text-primary hover:underline font-semibold"
+                      class="inline-flex items-center gap-1.5 text-primary hover:underline font-semibold"
                       @click="downloadBackup(b.fileName)"
                     >
-                      📥 {{ $t('database_backup.download_btn') }}
+                      <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                      </svg>
+                      <span>{{ $t('database_backup.download_btn') }}</span>
                     </button>
                   </td>
                 </tr>
@@ -558,6 +581,10 @@ const handleLowBalanceSave = async () => {
   } finally {
     savingLowBalance.value = false;
   }
+};
+
+const handlePaymentTabSave = async () => {
+  await Promise.all([handlePaymentSave(), handleLowBalanceSave()]);
 };
 
 // ── Automatic absence ──

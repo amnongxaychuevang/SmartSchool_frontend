@@ -20,19 +20,19 @@
 
       <div class="flex flex-wrap items-center gap-3">
         <!-- Class filter -->
-        <select v-model.number="selectedClassId" class="input-field text-sm w-auto" @change="onClassChange">
+        <AppSelect v-model.number="selectedClassId" class="input-field text-sm w-auto" @change="onClassChange">
           <option :value="0">{{ $t('card_print.all_classes') }}</option>
           <option v-for="c in classes" :key="c.classId" :value="c.classId">
             {{ locale === 'lo' ? c.classNameLo : c.classNameEn }} ({{ c.academicYear }})
           </option>
-        </select>
+        </AppSelect>
 
         <!-- Card side selector -->
-        <select v-model="cardSide" class="input-field text-sm w-auto">
+        <AppSelect v-model="cardSide" class="input-field text-sm w-auto">
           <option value="both">{{ $t('card_print.side_both') }}</option>
           <option value="front">{{ $t('card_print.side_front') }}</option>
           <option value="back">{{ $t('card_print.side_back') }}</option>
-        </select>
+        </AppSelect>
 
         <!-- Print button -->
         <button

@@ -6,198 +6,29 @@
         class="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 flex-1"
       >
         <!-- Term Filter -->
-        <div class="relative z-50 w-full sm:w-auto">
-          <button
-            :class="[
-              'relative w-full sm:w-auto h-9 px-6 border rounded-lg text-sm focus:outline-none flex items-center justify-between gap-2 min-w-[140px] transition-colors',
-              !termId
-                ? 'bg-transparent border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-600'
-                : 'bg-teal-50 dark:bg-teal-500/20 border-teal-200 dark:border-teal-500/50 text-teal-600 dark:text-teal-400 font-medium',
-            ]"
-            @click="termDropdownOpen = !termDropdownOpen"
-          >
-            <span class="flex items-center gap-2">
-              {{
-                selectedTerm
-                  ? selectedTerm.academicYear +
-                    " · " +
-                    (locale === "lo"
-                      ? selectedTerm.termNameLo
-                      : selectedTerm.termNameEn)
-                  : "—"
-              }}
-            </span>
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              class="h-4 w-4 transition-transform"
-              :class="[
-                termDropdownOpen ? 'rotate-180' : '',
-                !termId ? 'text-slate-400' : 'text-teal-500 dark:text-teal-400',
-              ]"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-            >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                d="M19 9l-7 7-7-7"
-              />
-            </svg>
-          </button>
-
-          <Transition
-            enter-active-class="transition duration-100 ease-out"
-            enter-from-class="transform scale-95 opacity-0"
-            enter-to-class="transform scale-100 opacity-100"
-            leave-active-class="transition duration-75 ease-out"
-            leave-from-class="transform scale-100 opacity-100"
-            leave-to-class="transform scale-95 opacity-0"
-          >
-            <div
-              v-if="termDropdownOpen"
-              class="absolute left-0 top-full mt-2 w-max min-w-full glass-panel !p-1 border border-slate-200 dark:border-slate-700 rounded-xl shadow-lg overflow-hidden z-50"
-            >
-              <button
-                v-for="t in terms"
-                :key="t.termId"
-                class="w-full text-left px-4 py-2.5 text-sm transition-colors flex items-center gap-3 rounded-lg"
-                :class="
-                  termId === t.termId
-                    ? 'bg-teal-50 dark:bg-teal-500/10 text-teal-600 dark:text-teal-400 font-medium'
-                    : 'text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/50 hover:text-slate-900 dark:hover:text-white'
-                "
-                @click="
-                  termId = t.termId;
-                  fetchRows();
-                  termDropdownOpen = false;
-                "
-              >
-                <div
-                  class="w-1.5 h-1.5 rounded-full"
-                  :class="
-                    termId === t.termId ? 'bg-teal-500' : 'bg-transparent'
-                  "
-                />
-                {{ t.academicYear }} ·
-                {{ locale === "lo" ? t.termNameLo : t.termNameEn
-                }}{{ t.status === "active" ? " ●" : "" }}
-              </button>
-            </div>
-          </Transition>
-        </div>
-        <div
-          v-if="termDropdownOpen"
-          class="fixed inset-0 z-40"
-          @click="termDropdownOpen = false"
-        />
+        <AppSelect
+          v-model.number="termId"
+          class="input-field w-full sm:w-auto min-w-[180px]"
+          :aria-label="$t('academic_terms.title')"
+          @change="fetchRows"
+        >
+          <option v-for="term in terms" :key="term.termId" :value="term.termId">
+            {{ term.academicYear }} · {{ locale === "lo" ? term.termNameLo : term.termNameEn }}{{ term.status === "active" ? " ●" : "" }}
+          </option>
+        </AppSelect>
 
         <!-- Class Filter -->
-        <div class="relative z-50 w-full sm:w-auto">
-          <button
-            :class="[
-              'relative w-full sm:w-auto h-9 px-3 border rounded-lg text-sm focus:outline-none flex items-center justify-between gap-2 min-w-[120px] transition-colors',
-              classFilter === 0
-                ? 'bg-transparent border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-600'
-                : 'bg-teal-50 dark:bg-teal-500/20 border-teal-200 dark:border-teal-500/50 text-teal-600 dark:text-teal-400 font-medium',
-            ]"
-            @click="classDropdownOpen = !classDropdownOpen"
-          >
-            <span>{{
-              classFilter === 0
-                ? $t("classes.all_classes")
-                : className(
-                    classes.find((c) => c.classId === classFilter) || {
-                      classNameEn: "",
-                      classNameLo: "",
-                    },
-                  )
-            }}</span>
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              class="h-4 w-4 transition-transform"
-              :class="[
-                classDropdownOpen ? 'rotate-180' : '',
-                classFilter === 0
-                  ? 'text-slate-400'
-                  : 'text-teal-500 dark:text-teal-400',
-              ]"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-            >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                d="M19 9l-7 7-7-7"
-              />
-            </svg>
-          </button>
-
-          <Transition
-            enter-active-class="transition duration-100 ease-out"
-            enter-from-class="transform scale-95 opacity-0"
-            enter-to-class="transform scale-100 opacity-100"
-            leave-active-class="transition duration-75 ease-out"
-            leave-from-class="transform scale-100 opacity-100"
-            leave-to-class="transform scale-95 opacity-0"
-          >
-            <div
-              v-if="classDropdownOpen"
-              class="absolute left-0 top-full mt-2 w-max min-w-full glass-panel !p-1 border border-slate-200 dark:border-slate-700 rounded-xl shadow-lg overflow-hidden z-50 max-h-64 overflow-y-auto"
-            >
-              <button
-                class="w-full text-left px-4 py-2.5 text-sm transition-colors flex items-center gap-3 rounded-lg"
-                :class="
-                  classFilter === 0
-                    ? 'bg-teal-50 dark:bg-teal-500/10 text-teal-600 dark:text-teal-400 font-medium'
-                    : 'text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/50 hover:text-slate-900 dark:hover:text-white'
-                "
-                @click="
-                  classFilter = 0;
-                  fetchRows();
-                  classDropdownOpen = false;
-                "
-              >
-                <div
-                  class="w-1.5 h-1.5 rounded-full"
-                  :class="classFilter === 0 ? 'bg-teal-500' : 'bg-transparent'"
-                />
-                {{ $t("classes.all_classes") }}
-              </button>
-              <button
-                v-for="c in classes"
-                :key="c.classId"
-                class="w-full text-left px-4 py-2.5 text-sm transition-colors flex items-center gap-3 rounded-lg"
-                :class="
-                  classFilter === c.classId
-                    ? 'bg-teal-50 dark:bg-teal-500/10 text-teal-600 dark:text-teal-400 font-medium'
-                    : 'text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/50 hover:text-slate-900 dark:hover:text-white'
-                "
-                @click="
-                  classFilter = c.classId;
-                  fetchRows();
-                  classDropdownOpen = false;
-                "
-              >
-                <div
-                  class="w-1.5 h-1.5 rounded-full"
-                  :class="
-                    classFilter === c.classId ? 'bg-teal-500' : 'bg-transparent'
-                  "
-                />
-                {{ className(c) }}
-              </button>
-            </div>
-          </Transition>
-        </div>
-        <div
-          v-if="classDropdownOpen"
-          class="fixed inset-0 z-40"
-          @click="classDropdownOpen = false"
-        />
+        <AppSelect
+          v-model.number="classFilter"
+          class="input-field w-full sm:w-auto min-w-[140px]"
+          :aria-label="$t('common.class')"
+          @change="fetchRows"
+        >
+          <option :value="0">{{ $t("classes.all_classes") }}</option>
+          <option v-for="c in classes" :key="c.classId" :value="c.classId">
+            {{ className(c) }}
+          </option>
+        </AppSelect>
 
         <button
           :disabled="!termId"
@@ -308,117 +139,17 @@
             </td>
             <td class="align-middle">
               <!-- Changing the teacher saves immediately. -->
-              <div
-                class="relative max-w-[200px]"
-                :class="activeTeacherDropdown === row.id ? 'z-50' : 'z-10'"
+              <AppSelect
+                :value="row.teacherId ?? 0"
+                class="input-field !h-8 !py-0 text-xs max-w-[200px]"
+                :aria-label="$t('classes.teacher')"
+                @change="changeTeacher(row, Number(($event.target as HTMLSelectElement).value))"
               >
-                <button
-                  type="button"
-                  class="w-full h-8 pl-3 pr-8 bg-slate-50 dark:bg-slate-800/50 border rounded-md text-xs text-left flex items-center justify-between transition-all cursor-pointer"
-                  :class="
-                    activeTeacherDropdown === row.id
-                      ? 'border-teal-500 text-teal-700 dark:text-teal-400 bg-teal-50 dark:bg-teal-500/20 ring-1 ring-teal-500/20 font-medium'
-                      : 'border-transparent text-slate-700 dark:text-slate-300 font-medium hover:border-slate-700'
-                  "
-                  @click="
-                    activeTeacherDropdown =
-                      activeTeacherDropdown === row.id ? null : row.id
-                  "
-                >
-                  <span class="truncate">{{
-                    row.teacherId
-                      ? personName(row.teacher)
-                      : $t("classes.no_teacher")
-                  }}</span>
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    class="h-3 w-3 absolute right-2 top-1/2 -translate-y-1/2 transition-transform"
-                    :class="
-                      activeTeacherDropdown === row.id
-                        ? 'rotate-180 text-teal-500'
-                        : 'text-slate-500 dark:text-slate-400'
-                    "
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                  >
-                    <path
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      stroke-width="2"
-                      d="M19 9l-7 7-7-7"
-                    />
-                  </svg>
-                </button>
-
-                <Transition
-                  enter-active-class="transition duration-100 ease-out"
-                  enter-from-class="transform scale-95 opacity-0"
-                  enter-to-class="transform scale-100 opacity-100"
-                  leave-active-class="transition duration-75 ease-out"
-                  leave-from-class="transform scale-100 opacity-100"
-                  leave-to-class="transform scale-95 opacity-0"
-                >
-                  <div
-                    v-if="activeTeacherDropdown === row.id"
-                    class="absolute left-0 top-full mt-1 w-max min-w-full max-h-48 overflow-y-auto glass-panel !p-1 border border-slate-200 dark:border-slate-700 rounded-lg shadow-lg z-50"
-                  >
-                    <button
-                      type="button"
-                      class="w-full text-left text-xs transition-colors flex items-center gap-2 rounded-md"
-                      :class="
-                        !row.teacherId
-                          ? 'bg-teal-50 dark:bg-teal-500/10 text-teal-600 dark:text-teal-400 font-medium'
-                          : 'text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/50 hover:text-slate-900 dark:hover:text-white'
-                      "
-                      @click="
-                        changeTeacher(row, 0);
-                        activeTeacherDropdown = null;
-                      "
-                    >
-                      <div
-                        class="w-1.5 h-1.5 rounded-full shrink-0"
-                        :class="
-                          !row.teacherId ? 'bg-teal-500' : 'bg-transparent'
-                        "
-                      />
-                      <span class="truncate">{{
-                        $t("classes.no_teacher")
-                      }}</span>
-                    </button>
-                    <button
-                      v-for="t in teachers"
-                      :key="t.userId"
-                      type="button"
-                      class="w-full text-left text-xs transition-colors flex items-center gap-2 rounded-md"
-                      :class="
-                        row.teacherId === t.userId
-                          ? 'bg-teal-50 dark:bg-teal-500/10 text-teal-600 dark:text-teal-400 font-medium'
-                          : 'text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/50 hover:text-slate-900 dark:hover:text-white'
-                      "
-                      @click="
-                        changeTeacher(row, t.userId);
-                        activeTeacherDropdown = null;
-                      "
-                    >
-                      <div
-                        class="w-1.5 h-1.5 rounded-full shrink-0"
-                        :class="
-                          row.teacherId === t.userId
-                            ? 'bg-teal-500'
-                            : 'bg-transparent'
-                        "
-                      />
-                      <span class="truncate">{{ personName(t) }}</span>
-                    </button>
-                  </div>
-                </Transition>
-              </div>
-              <div
-                v-if="activeTeacherDropdown === row.id"
-                class="fixed inset-0 z-40"
-                @click="activeTeacherDropdown = null"
-              />
+                <option :value="0">{{ $t("classes.no_teacher") }}</option>
+                <option v-for="teacher in teachers" :key="teacher.userId" :value="teacher.userId">
+                  {{ personName(teacher) }}
+                </option>
+              </AppSelect>
             </td>
           </tr>
         </tbody>
@@ -433,6 +164,7 @@
       :total="filteredRows.length"
       :page-size="itemsPerPage"
       @update:page="(p) => (currentPage = p)"
+      @update:page-size="(s) => { itemsPerPage = s; currentPage = 1; }"
     />
 
     <AdminAssignSubjectModal
@@ -497,15 +229,9 @@ const termId = ref(0);
 const classFilter = ref(0);
 const loading = ref(true);
 
-const selectedTerm = computed(() =>
-  terms.value.find((t) => t.termId === termId.value),
-);
-
-const termDropdownOpen = ref(false);
-const classDropdownOpen = ref(false);
 const searchQuery = ref("");
 const currentPage = ref(1);
-const itemsPerPage = 10;
+const itemsPerPage = ref(15);
 
 const filteredRows = computed(() => {
   if (!searchQuery.value) return rows.value;
@@ -527,12 +253,12 @@ const filteredRows = computed(() => {
 });
 
 const totalPages = computed(
-  () => Math.ceil(filteredRows.value.length / itemsPerPage) || 1,
+  () => Math.ceil(filteredRows.value.length / itemsPerPage.value) || 1,
 );
 
 const paginatedRows = computed(() => {
-  const start = (currentPage.value - 1) * itemsPerPage;
-  const end = start + itemsPerPage;
+  const start = (currentPage.value - 1) * itemsPerPage.value;
+  const end = start + itemsPerPage.value;
   return filteredRows.value.slice(start, end);
 });
 
@@ -582,7 +308,6 @@ onMounted(async () => {
 });
 
 const modalOpen = ref(false);
-const activeTeacherDropdown = ref<number | null>(null);
 
 const changeTeacher = async (row: ClassSubject, teacherId: number) => {
   try {

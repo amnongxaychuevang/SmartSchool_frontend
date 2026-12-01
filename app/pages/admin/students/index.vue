@@ -163,7 +163,7 @@ v-for="(student, i) in adminStore.students" :key="student.studentId"
             <td>
               <div class="flex items-center justify-end gap-2">
                 <!-- Edit -->
-                <IconButton icon="edit" :label="$t('common.edit')" @click="navigateTo(`/admin/students/${student.studentId}`)" />
+                <IconButton icon="edit" :label="$t('common.edit')" @click="navigateTo(`/admin/students/${student.studentId}?edit=true`)" />
                 <!-- Deactivate / reactivate (students are never deleted) -->
                 <button
                   :disabled="togglingId === student.studentId"

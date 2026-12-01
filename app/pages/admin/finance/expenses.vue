@@ -47,7 +47,7 @@
         <SearchInput v-model="searchInput" class="w-full sm:w-64" :placeholder="$t('expenses.search_placeholder')" @input="handleSearch" @clear="clearSearch" />
 
         <!-- Category Filter -->
-        <select
+        <AppSelect
           v-model="filters.categoryId"
           class="input-field w-auto"
           :aria-label="$t('expenses.category_col')"
@@ -57,10 +57,10 @@
           <option v-for="c in categories" :key="c.categoryId" :value="c.categoryId">
             {{ pick(c.nameLo, c.nameEn) }}
           </option>
-        </select>
+        </AppSelect>
 
         <!-- Academic Year Filter -->
-        <select
+        <AppSelect
           v-model="filters.academicYear"
           class="input-field w-auto"
           :aria-label="$t('common.academic_year')"
@@ -68,7 +68,7 @@
         >
           <option value="">{{ $t('expenses.all_years') }}</option>
           <option v-for="y in academicYears" :key="y" :value="y">{{ y }}</option>
-        </select>
+        </AppSelect>
 
         <!-- Date Range Filter -->
         <DateRangeFilter v-model:from="filters.startDate" v-model:to="filters.endDate" @change="applyFilters" />
@@ -207,265 +207,245 @@
     </section>
 
     <!-- Modal 1: Add / Edit Expense -->
-    <ModalShell :open="showFormModal" @close="showFormModal = false">
-      <div class="panel max-w-lg w-full p-6 shadow-xl relative animate-in fade-in zoom-in-95 duration-150 max-h-[90vh] overflow-y-auto">
-        <h3 class="text-lg font-bold text-ink mb-1">
-          {{ isEditing ? $t('expenses.edit_expense') : $t('expenses.add_expense') }}
-        </h3>
-        <p class="text-xs text-ink-muted mb-5">
-          {{ $t('expenses.subtitle') }}
-        </p>
+    <AppModal
+      :open="showFormModal"
+      :title="isEditing ? $t('expenses.edit_expense') : $t('expenses.add_expense')"
+      :subtitle="$t('expenses.subtitle')"
+      size="lg"
+      @update:open="showFormModal = $event"
+    >
+      <form id="expense-form" class="space-y-4" @submit.prevent="saveExpense">
+        <!-- Category -->
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="text-xs font-semibold text-ink uppercase tracking-wider">{{ $t('expenses.category_col') }} *</label>
+            <button type="button" class="text-xs text-primary hover:underline font-medium" @click="openCategoryModal">
+              {{ $t('expenses.add_category_quick') }}
+            </button>
+          </div>
+          <AppSelect v-model.number="form.categoryId" required>
+            <option :value="0" disabled>{{ $t('expenses.select_category') }}</option>
+            <option v-for="c in categories" :key="c.categoryId" :value="c.categoryId">
+              {{ pick(c.nameLo, c.nameEn) }}
+            </option>
+          </AppSelect>
+        </div>
 
-        <form class="space-y-4" @submit.prevent="saveExpense">
-          <!-- Category -->
-          <div>
-            <div class="flex items-center justify-between mb-1">
-              <label class="text-xs font-semibold text-ink uppercase tracking-wider">{{ $t('expenses.category_col') }} *</label>
-              <button type="button" class="text-xs text-primary hover:underline font-medium" @click="openCategoryModal">
-                {{ $t('expenses.add_category_quick') }}
-              </button>
+        <!-- Academic Year & Date -->
+        <div class="grid grid-cols-2 gap-3">
+          <FormField v-slot="{ id }" :label="$t('expenses.academic_year')" required>
+            <input :id="id" v-model="form.academicYear" required type="text" placeholder="2026-2027" class="input-field" >
+          </FormField>
+          <FormField v-slot="{ id }" :label="$t('expenses.date')" required>
+            <input :id="id" v-model="form.expenseDate" required type="date" class="input-field" >
+          </FormField>
+        </div>
+
+        <!-- Title -->
+        <FormField v-slot="{ id }" :label="$t('expenses.title_col')" required>
+          <input
+            :id="id"
+            v-model="form.title"
+            required
+            type="text"
+            :placeholder="$t('expenses.title_placeholder')"
+            class="input-field"
+          >
+        </FormField>
+
+        <!-- Amount & Payment Method -->
+        <div class="grid grid-cols-2 gap-3">
+          <FormField v-slot="{ id }" :label="$t('expenses.amount_col')" required>
+            <div class="relative">
+              <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-ink-subtle select-none">₭</span>
+              <input
+                :id="id"
+                v-model="displayExpenseAmount"
+                type="text"
+                inputmode="numeric"
+                required
+                placeholder="50,000"
+                class="input-field pl-7 tnum font-bold text-rose-600 dark:text-rose-400"
+              >
             </div>
-            <select v-model.number="form.categoryId" required class="input-field w-full">
-              <option :value="0" disabled>{{ $t('expenses.select_category') }}</option>
-              <option v-for="c in categories" :key="c.categoryId" :value="c.categoryId">
-                {{ pick(c.nameLo, c.nameEn) }}
-              </option>
-            </select>
-          </div>
+          </FormField>
+          <FormField v-slot="{ id }" :label="$t('expenses.payment_method')" required>
+            <AppSelect :id="id" v-model="form.paymentMethod">
+              <option value="cash">{{ $t('expenses.cash') }}</option>
+              <option value="bank_transfer">{{ $t('expenses.bank_transfer') }}</option>
+            </AppSelect>
+          </FormField>
+        </div>
 
-          <!-- Academic Year & Date -->
-          <div class="grid grid-cols-2 gap-3">
-            <FormField v-slot="{ id }" :label="$t('expenses.academic_year')" required>
-              <input :id="id" v-model="form.academicYear" required type="text" placeholder="2026-2027" class="input-field w-full" >
-            </FormField>
-            <FormField v-slot="{ id }" :label="$t('expenses.date')" required>
-              <input :id="id" v-model="form.expenseDate" required type="date" class="input-field w-full" >
-            </FormField>
-          </div>
-
-          <!-- Title -->
-          <FormField v-slot="{ id }" :label="$t('expenses.title_col')" required>
+        <!-- Paid To & Reference No -->
+        <div class="grid grid-cols-2 gap-3">
+          <FormField v-slot="{ id }" :label="$t('expenses.paid_to')">
             <input
               :id="id"
-              v-model="form.title"
-              required
+              v-model="form.paidTo"
               type="text"
-              :placeholder="$t('expenses.title_placeholder')"
-              class="input-field w-full"
+              :placeholder="$t('expenses.paid_to_placeholder')"
+              class="input-field"
             >
           </FormField>
+          <FormField v-slot="{ id }" :label="$t('expenses.reference_no')">
+            <input
+              :id="id"
+              v-model="form.referenceNo"
+              type="text"
+              :placeholder="$t('expenses.ref_placeholder')"
+              class="input-field tnum"
+            >
+          </FormField>
+        </div>
 
-          <!-- Amount & Payment Method -->
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <div class="flex items-center justify-between mb-1">
-                <label class="text-xs font-semibold text-ink uppercase tracking-wider block">
-                  {{ $t('expenses.amount_col') }} *
-                </label>
-                <span v-if="form.amount" class="text-xs font-mono font-bold text-rose-600 dark:text-rose-400">
-                  {{ f.kip(form.amount) }}
-                </span>
-              </div>
-              <div class="relative">
-                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-ink-subtle select-none">₭</span>
-                <input
-                  v-model="displayExpenseAmount"
-                  type="text"
-                  inputmode="numeric"
-                  required
-                  placeholder="50,000"
-                  class="input-field pl-7 w-full font-mono font-bold text-rose-600 dark:text-rose-400"
-                >
-              </div>
-            </div>
-            <FormField v-slot="{ id }" :label="$t('expenses.payment_method')" required>
-              <select :id="id" v-model="form.paymentMethod" class="input-field w-full">
-                <option value="cash">{{ $t('expenses.cash') }}</option>
-                <option value="bank_transfer">{{ $t('expenses.bank_transfer') }}</option>
-              </select>
-            </FormField>
-          </div>
+        <!-- Description / Notes -->
+        <FormField v-slot="{ id }" :label="$t('expenses.description')">
+          <textarea
+            :id="id"
+            v-model="form.description"
+            rows="2"
+            :placeholder="$t('expenses.notes_placeholder')"
+            class="input-field"
+          />
+        </FormField>
 
-          <!-- Paid To & Reference No -->
-          <div class="grid grid-cols-2 gap-3">
-            <FormField v-slot="{ id }" :label="$t('expenses.paid_to')">
-              <input
-                :id="id"
-                v-model="form.paidTo"
-                type="text"
-                :placeholder="$t('expenses.paid_to_placeholder')"
-                class="input-field w-full"
-              >
-            </FormField>
-            <FormField v-slot="{ id }" :label="$t('expenses.reference_no')">
-              <input
-                :id="id"
-                v-model="form.referenceNo"
-                type="text"
-                :placeholder="$t('expenses.ref_placeholder')"
-                class="input-field w-full font-mono"
-              >
-            </FormField>
-          </div>
+        <!-- Optional Receipt file picker -->
+        <FormField v-slot="{ id }" :label="$t('expenses.receipt_col')">
+          <input
+            :id="id"
+            ref="receiptFileInput"
+            type="file"
+            accept="image/*"
+            class="input-field text-xs file:mr-3 file:py-1 file:px-2.5 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-primary/10 file:text-primary hover:file:bg-primary/20"
+            @change="handleFormReceiptSelected"
+          >
+        </FormField>
 
-          <!-- Description / Notes -->
-          <div>
-            <label class="text-xs font-semibold text-ink uppercase tracking-wider block mb-1">
-              {{ $t('expenses.description') }}
-            </label>
-            <textarea
-              v-model="form.description"
-              rows="2"
-              :placeholder="$t('expenses.notes_placeholder')"
-              class="input-field w-full"
-            />
-          </div>
+        <div v-if="formError" class="p-3 rounded-lg bg-rose-500/10 border border-rose-500/20 text-xs text-rose-600 dark:text-rose-400">
+          {{ formError }}
+        </div>
+      </form>
 
-          <!-- Optional Receipt file picker -->
-          <div>
-            <label class="text-xs font-semibold text-ink uppercase tracking-wider block mb-1">
-              {{ $t('expenses.receipt_col') }}
-            </label>
-            <div class="flex items-center gap-3">
-              <input
-                ref="receiptFileInput"
-                type="file"
-                accept="image/*"
-                class="input-field text-xs w-full file:mr-3 file:py-1 file:px-2.5 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-primary/10 file:text-primary hover:file:bg-primary/20"
-                @change="handleFormReceiptSelected"
-              >
-            </div>
-          </div>
-
-          <div v-if="formError" class="p-3 rounded-lg bg-rose-500/10 border border-rose-500/20 text-xs text-rose-600 dark:text-rose-400">
-            {{ formError }}
-          </div>
-
-          <div class="flex items-center justify-end gap-3 pt-3 border-t border-line">
-            <button type="button" class="btn-secondary text-xs" :disabled="saving" @click="showFormModal = false">
-              {{ $t('common.cancel') }}
-            </button>
-            <button type="submit" class="btn-primary text-xs" :disabled="saving">
-              {{ saving ? $t('common.saving') : $t('expenses.save_expense') }}
-            </button>
-          </div>
-        </form>
-      </div>
-    </ModalShell>
+      <template #footer>
+        <button type="button" class="btn-secondary" :disabled="saving" @click="showFormModal = false">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+          {{ $t('common.cancel') }}
+        </button>
+        <button type="submit" form="expense-form" class="btn-primary" :disabled="saving">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+          {{ saving ? $t('common.saving') : $t('expenses.save_expense') }}
+        </button>
+      </template>
+    </AppModal>
 
     <!-- Modal 2: Create Category Modal -->
-    <ModalShell :open="showCategoryModal" @close="showCategoryModal = false">
-      <div class="panel max-w-md w-full p-6 shadow-xl relative animate-in fade-in zoom-in-95 duration-150 flex flex-col">
-        <div class="flex items-center justify-between mb-4 pb-2 border-b border-line">
-          <h3 class="text-base font-bold text-ink">{{ $t('expenses.add_category_quick') }}</h3>
-          <button type="button" class="text-ink-muted hover:text-ink text-xl font-bold leading-none" @click="showCategoryModal = false">&times;</button>
-        </div>
+    <AppModal
+      :open="showCategoryModal"
+      :title="$t('expenses.add_category_quick')"
+      size="md"
+      @update:open="showCategoryModal = $event"
+    >
+      <!-- Existing categories; one still used by expenses is refused by the server. -->
+      <ul v-if="categories.length" class="mb-4 max-h-48 overflow-y-auto divide-y divide-line rounded border border-line">
+        <li v-for="c in categories" :key="c.categoryId" class="flex items-center justify-between gap-2 px-3 py-1.5 text-sm">
+          <span class="truncate">{{ pick(c.nameLo, c.nameEn) }}</span>
+          <IconButton icon="delete" size="sm" :label="`${$t('common.delete')} ${pick(c.nameLo, c.nameEn)}`" @click="deleteCategory(c)" />
+        </li>
+      </ul>
 
-        <!-- Existing categories; one still used by expenses is refused by the server. -->
-        <ul v-if="categories.length" class="mb-4 max-h-48 overflow-y-auto divide-y divide-line rounded border border-line">
-          <li v-for="c in categories" :key="c.categoryId" class="flex items-center justify-between gap-2 px-3 py-1.5 text-sm">
-            <span class="truncate">{{ pick(c.nameLo, c.nameEn) }}</span>
-            <IconButton icon="delete" size="sm" :label="`${$t('common.delete')} ${pick(c.nameLo, c.nameEn)}`" @click="deleteCategory(c)" />
-          </li>
-        </ul>
+      <form id="expense-category-form" class="grid grid-cols-1 sm:grid-cols-2 gap-3" @submit.prevent="addCategory">
+        <FormField v-slot="{ id }" :label="$t('expenses.category_name_lo')" required>
+          <input
+            :id="id"
+            v-model="newCategory.nameLo"
+            type="text"
+            required
+            :placeholder="$t('expenses.category_name_lo')"
+            class="input-field"
+            autofocus
+          >
+        </FormField>
 
-        <form class="space-y-4" @submit.prevent="addCategory">
-          <FormField v-slot="{ id }" :label="$t('expenses.category_name_lo')" required>
-            <input
-              :id="id"
-              v-model="newCategory.nameLo"
-              type="text"
-              required
-              :placeholder="$t('expenses.category_name_lo')"
-              class="input-field w-full text-sm"
-              autofocus
-            >
-          </FormField>
+        <FormField v-slot="{ id }" :label="$t('expenses.category_name_en')" required>
+          <input
+            :id="id"
+            v-model="newCategory.nameEn"
+            type="text"
+            required
+            :placeholder="$t('expenses.category_name_en')"
+            class="input-field"
+          >
+        </FormField>
+      </form>
 
-          <FormField v-slot="{ id }" :label="$t('expenses.category_name_en')" required>
-            <input
-              :id="id"
-              v-model="newCategory.nameEn"
-              type="text"
-              required
-              :placeholder="$t('expenses.category_name_en')"
-              class="input-field w-full text-sm"
-            >
-          </FormField>
-
-          <div class="flex items-center justify-end gap-2 pt-3 border-t border-line">
-            <button
-              type="button"
-              class="btn-secondary text-xs px-3.5 py-2"
-              @click="showCategoryModal = false"
-            >
-              {{ $t('common.cancel') }}
-            </button>
-            <button
-              type="submit"
-              class="btn-primary text-xs px-4 py-2"
-              :disabled="savingCategory || (!newCategory.nameLo.trim() && !newCategory.nameEn.trim())"
-            >
-              {{ savingCategory ? $t('common.saving') : $t('expenses.save_category') }}
-            </button>
-          </div>
-        </form>
-      </div>
-    </ModalShell>
+      <template #footer>
+        <button
+          type="button"
+          class="btn-secondary"
+          @click="showCategoryModal = false"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+          {{ $t('common.cancel') }}
+        </button>
+        <button
+          type="submit"
+          form="expense-category-form"
+          class="btn-primary"
+          :disabled="savingCategory || (!newCategory.nameLo.trim() && !newCategory.nameEn.trim())"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+          {{ savingCategory ? $t('common.saving') : $t('expenses.save_category') }}
+        </button>
+      </template>
+    </AppModal>
 
     <!-- Modal 3: Receipt Viewer Modal -->
-    <ModalShell v-if="viewingReceiptExpense" :open="true" @close="viewingReceiptExpense = null">
-      <div class="panel max-w-2xl w-full p-4 shadow-2xl relative animate-in fade-in zoom-in-95 duration-150 flex flex-col max-h-[92vh]">
-        <div class="flex items-center justify-between pb-3 mb-3 border-b border-line">
-          <div>
-            <h3 class="text-base font-bold text-ink">{{ viewingReceiptExpense.title }}</h3>
-            <p class="text-xs text-ink-muted">
-              {{ viewingReceiptExpense.expenseNo }} &bull; {{ f.kip(viewingReceiptExpense.amount) }} &bull; {{ f.date(viewingReceiptExpense.expenseDate) }}
-            </p>
-          </div>
-          <button type="button" class="text-ink-muted hover:text-ink text-2xl font-bold leading-none" @click="viewingReceiptExpense = null">&times;</button>
-        </div>
-
-        <div class="flex-1 overflow-auto flex items-center justify-center bg-slate-900/5 rounded-xl p-2 min-h-[300px]">
-          <img
-            v-if="viewingReceiptExpense.receiptUrl"
-            :src="mediaUrl(viewingReceiptExpense.receiptUrl)!"
-            :alt="$t('expenses.receipt_col')"
-            class="max-w-full max-h-[60vh] object-contain rounded-lg shadow-md border border-line"
-          >
-        </div>
-
-        <div class="flex items-center justify-between pt-3 mt-3 border-t border-line">
-          <button
-            type="button"
-            class="btn-secondary text-xs text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 flex items-center gap-1.5"
-            @click="confirmRemoveReceipt(viewingReceiptExpense)"
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-            </svg>
-            <span>{{ $t('expenses.remove_receipt') }}</span>
-          </button>
-
-          <div class="flex items-center gap-2">
-            <a
-              v-if="viewingReceiptExpense.receiptUrl"
-              :href="mediaUrl(viewingReceiptExpense.receiptUrl)!"
-              target="_blank"
-              class="btn-secondary text-xs flex items-center gap-1.5"
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-              </svg>
-              <span>{{ $t('common.view') }}</span>
-            </a>
-            <button type="button" class="btn-primary text-xs" @click="viewingReceiptExpense = null">
-              {{ $t('common.close') }}
-            </button>
-          </div>
-        </div>
+    <AppModal
+      :open="!!viewingReceiptExpense"
+      :title="viewingReceiptExpense?.title || ''"
+      :subtitle="viewingReceiptExpense ? `${viewingReceiptExpense.expenseNo} • ${f.kip(viewingReceiptExpense.amount)} • ${f.date(viewingReceiptExpense.expenseDate)}` : undefined"
+      size="lg"
+      @update:open="val => { if (!val) viewingReceiptExpense = null }"
+    >
+      <div v-if="viewingReceiptExpense" class="flex items-center justify-center bg-slate-900/5 rounded-xl p-2 min-h-[300px]">
+        <img
+          v-if="viewingReceiptExpense.receiptUrl"
+          :src="mediaUrl(viewingReceiptExpense.receiptUrl)!"
+          :alt="$t('expenses.receipt_col')"
+          class="max-w-full max-h-[60vh] object-contain rounded-lg shadow-md border border-line"
+        >
       </div>
-    </ModalShell>
+
+      <template #footer>
+        <button
+          v-if="viewingReceiptExpense"
+          type="button"
+          class="btn-secondary text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 mr-auto"
+          @click="confirmRemoveReceipt(viewingReceiptExpense)"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+          </svg>
+          <span>{{ $t('expenses.remove_receipt') }}</span>
+        </button>
+        <a
+          v-if="viewingReceiptExpense?.receiptUrl"
+          :href="mediaUrl(viewingReceiptExpense.receiptUrl)!"
+          target="_blank"
+          class="btn-secondary"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+          </svg>
+          <span>{{ $t('common.view') }}</span>
+        </a>
+        <button type="button" class="btn-primary" @click="viewingReceiptExpense = null">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+          {{ $t('common.close') }}
+        </button>
+      </template>
+    </AppModal>
   </div>
 </template>
 
@@ -474,6 +454,7 @@ import { ref, computed, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import LoadingSpinner from '../../../components/LoadingSpinner.vue';
 import PaginationBar from '../../../components/PaginationBar.vue';
+import AppModal from '../../../components/AppModal.vue';
 import { financeRepository } from '../../../infrastructure/api/FinanceRepository';
 import type { Expense, ExpenseCategory } from '../../../domain/models/Finance';
 import { useFormat } from '../../../composables/useFormat';

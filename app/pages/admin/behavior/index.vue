@@ -69,11 +69,11 @@
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div class="flex flex-wrap items-center gap-3 flex-1 min-w-[240px]">
           <SearchInput v-model="searchQuery" class="flex-1 max-w-sm" :placeholder="$t('behavior.search_placeholder')" @input="debouncedFetch" @clear="clearSearch" />
-          <select v-model="typeFilter" class="input-field w-full sm:w-auto" :aria-label="$t('behavior.col_type')" @change="onFilterChange">
+          <AppSelect v-model="typeFilter" class="input-field w-full sm:w-auto" :aria-label="$t('behavior.col_type')" @change="onFilterChange">
             <option value="">{{ $t('behavior.all_types') }}</option>
             <option value="merit">{{ $t('behavior.type_merit') }}</option>
             <option value="demerit">{{ $t('behavior.type_demerit') }}</option>
-          </select>
+          </AppSelect>
         </div>
 
         <button type="button" class="btn-primary inline-flex items-center gap-1.5 self-start sm:self-auto shrink-0 sm:ml-auto" @click="openCreateModal">
@@ -154,17 +154,9 @@
                   {{ rec.recorder ? (locale === 'lo' ? rec.recorder.fullNameLo : rec.recorder.fullNameEn) : '—' }}
                 </td>
                 <td class="text-right whitespace-nowrap">
-                  <div class="inline-flex gap-1">
-                    <button type="button" class="btn-secondary text-xs px-2.5 py-1" @click="openEditRecord(rec)">
-                      {{ $t('common.edit') }}
-                    </button>
-                    <button
-                      type="button"
-                      class="btn-danger text-xs px-2.5 py-1"
-                      @click="deleteRecord(rec.recordId)"
-                    >
-                      {{ $t('common.delete') }}
-                    </button>
+                  <div class="inline-flex items-center justify-end gap-1">
+                    <IconButton icon="edit" :label="$t('common.edit')" @click="openEditRecord(rec)" />
+                    <IconButton icon="delete" :label="$t('common.delete')" @click="deleteRecord(rec.recordId)" />
                   </div>
                 </td>
               </tr>
@@ -193,23 +185,25 @@
       </div>
 
       <div class="p-4">
-      <div v-if="studentProfile" class="border border-slate-200 dark:border-slate-800 rounded-2xl p-6 bg-slate-50/50 dark:bg-slate-900/40 flex flex-col gap-6">
+      <div v-if="studentProfile" class="border border-line rounded-xl p-6 bg-surface-2/40 flex flex-col gap-6">
         <!-- Student Header -->
-        <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-6">
+        <div class="flex flex-wrap items-center justify-between gap-4 border-b border-line pb-5">
           <div class="flex items-center gap-4">
-            <div class="w-16 h-16 rounded-2xl bg-teal-500/20 text-teal-400 flex items-center justify-center font-bold text-2xl">
-              {{ (locale === 'lo' ? studentProfile.student.fullNameLo : studentProfile.student.fullNameEn).charAt(0) }}
-            </div>
+            <PersonAvatar
+              :name="locale === 'lo' ? studentProfile.student.fullNameLo : studentProfile.student.fullNameEn"
+              :photo-url="studentProfile.student.photoUrl"
+              size="lg"
+            />
             <div>
-              <h3 class="text-xl font-bold text-slate-800 dark:text-white">
+              <h3 class="text-xl font-bold text-ink">
                 {{ locale === 'lo' ? studentProfile.student.fullNameLo : studentProfile.student.fullNameEn }}
               </h3>
-              <p class="text-sm text-ink-muted font-mono">{{ studentProfile.student.studentCode }}</p>
+              <p class="text-sm text-ink-muted tnum">{{ studentProfile.student.studentCode }}</p>
             </div>
           </div>
 
           <!-- Score Card -->
-          <div class="flex items-center gap-4 bg-white dark:bg-slate-800 px-6 py-3 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm">
+          <div class="flex items-center gap-4 bg-surface px-5 py-3 rounded-xl border border-line shadow-sm">
             <div class="text-right">
               <p class="text-xs text-ink-muted uppercase tracking-wider font-semibold">{{ $t('behavior.conduct_score') }}</p>
               <span
@@ -219,7 +213,7 @@
                 {{ $t(`behavior.rating_${studentProfile.summary.rating}`) }}
               </span>
             </div>
-            <div class="text-4xl font-extrabold text-teal-500">
+            <div class="text-4xl font-extrabold text-primary tnum">
               {{ studentProfile.summary.finalScore }}<span class="text-lg text-ink-muted font-normal">/100</span>
             </div>
           </div>
@@ -270,22 +264,19 @@
 
       <div class="p-4">
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div v-for="cat in categories" :key="cat.categoryId" class="p-4 rounded-xl border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
-          <div>
-            <div class="flex items-center gap-2">
-              <span class="badge text-xs px-2 py-0.5 rounded" :class="cat.type === 'merit' ? 'bg-emerald-500/10 text-emerald-400' : 'bg-rose-500/10 text-rose-400'">
-                {{ cat.type === 'merit' ? $t('behavior.type_merit') : $t('behavior.type_demerit') }}
-              </span>
-              <p class="font-bold text-sm text-slate-800 dark:text-white">{{ locale === 'lo' ? cat.nameLo : cat.nameEn }}</p>
-            </div>
-            <p class="text-xs text-ink-muted mt-0.5">{{ locale === 'lo' ? cat.nameEn : cat.nameLo }}</p>
+        <div v-for="cat in categories" :key="cat.categoryId" class="p-4 rounded-xl border border-line flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="badge text-xs px-2 py-0.5 rounded shrink-0" :class="cat.type === 'merit' ? 'bg-emerald-500/10 text-emerald-500' : 'bg-rose-500/10 text-rose-500'">
+              {{ cat.type === 'merit' ? $t('behavior.type_merit') : $t('behavior.type_demerit') }}
+            </span>
+            <p class="font-bold text-sm text-ink truncate">{{ locale === 'lo' ? cat.nameLo : cat.nameEn }}</p>
           </div>
-          <div class="flex items-center gap-3 shrink-0">
-            <span class="font-bold text-sm tnum" :class="cat.type === 'merit' ? 'text-emerald-500' : 'text-rose-500'">
+          <div class="flex items-center gap-2 shrink-0">
+            <span class="font-bold text-sm tnum mr-1" :class="cat.type === 'merit' ? 'text-emerald-500' : 'text-rose-500'">
               {{ cat.type === 'merit' ? `+${cat.defaultPoints}` : `-${cat.defaultPoints}` }} {{ $t('behavior.points_unit') }}
             </span>
-            <button type="button" class="btn-secondary text-xs px-2.5 py-1" @click="openCategoryModal(cat)">{{ $t('common.edit') }}</button>
-            <button type="button" class="btn-danger text-xs px-2.5 py-1" @click="deleteCategory(cat)">{{ $t('common.delete') }}</button>
+            <IconButton icon="edit" :label="$t('common.edit')" @click="openCategoryModal(cat)" />
+            <IconButton icon="delete" :label="$t('common.delete')" @click="deleteCategory(cat)" />
           </div>
         </div>
       </div>
@@ -300,14 +291,13 @@
       @update:open="createModalOpen = $event"
     >
       <form id="incident-form" class="flex flex-col gap-3" @submit.prevent="submitRecord">
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div class="sm:col-span-2">
-            <label class="block mb-1 text-xs font-semibold text-ink-muted">{{ $t('behavior.col_student') }} *</label>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <FormField :label="$t('behavior.col_student')" required for="behavior-student">
             <p v-if="editingRecord" class="input-field bg-surface-2 text-ink-muted">
               {{ locale === 'lo' ? editingRecord.student.fullNameLo : editingRecord.student.fullNameEn }}
             </p>
             <StudentPicker v-else v-model="form.studentId" input-id="behavior-student" />
-          </div>
+          </FormField>
           <FormField :label="$t('behavior.col_date')" required for="behavior-date">
             <input id="behavior-date" v-model="form.incidentDate" type="date" class="input-field" required :max="todayStr" >
           </FormField>
@@ -315,19 +305,19 @@
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <FormField v-slot="{ id }" :label="$t('behavior.col_type')" required>
-            <select :id="id" v-model="form.type" class="input-field" required @change="onTypeChange">
+            <AppSelect :id="id" v-model="form.type" class="input-field" required @change="onTypeChange">
               <option value="merit">{{ $t('behavior.type_merit') }}</option>
               <option value="demerit">{{ $t('behavior.type_demerit') }}</option>
-            </select>
+            </AppSelect>
           </FormField>
 
           <FormField v-slot="{ id }" :label="$t('behavior.tab_categories')">
-            <select :id="id" v-model="form.categoryId" class="input-field" @change="onCategorySelect">
+            <AppSelect :id="id" v-model="form.categoryId" class="input-field" @change="onCategorySelect">
               <option :value="undefined">---</option>
               <option v-for="c in filteredCategories" :key="c.categoryId" :value="c.categoryId">
                 {{ locale === 'lo' ? c.nameLo : c.nameEn }} ({{ c.defaultPoints }} {{ $t('behavior.points_unit') }})
               </option>
-            </select>
+            </AppSelect>
           </FormField>
         </div>
 
@@ -362,8 +352,9 @@
         </div>
       </form>
       <template #footer>
-        <button type="button" class="btn-secondary" @click="createModalOpen = false">{{ $t('common.cancel') }}</button>
+        <button type="button" class="btn-secondary" @click="createModalOpen = false"><svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg> {{ $t('common.cancel') }}</button>
         <button type="submit" form="incident-form" class="btn-primary" :disabled="savingRecord || !form.studentId">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
           {{ savingRecord ? $t('common.loading') : $t('common.save') }}
         </button>
       </template>
@@ -380,18 +371,18 @@
         </FormField>
         <div class="grid grid-cols-2 gap-4">
           <FormField v-slot="{ id }" :label="$t('behavior.col_type')" required>
-            <select :id="id" v-model="categoryForm.type" class="input-field" required>
+            <AppSelect :id="id" v-model="categoryForm.type" class="input-field" required>
               <option value="merit">{{ $t('behavior.type_merit') }}</option>
               <option value="demerit">{{ $t('behavior.type_demerit') }}</option>
-            </select>
+            </AppSelect>
           </FormField>
           <FormField v-slot="{ id }" :label="$t('behavior.col_points')" required>
             <input :id="id" v-model.number="categoryForm.defaultPoints" type="number" min="1" max="50" class="input-field" required >
           </FormField>
         </div>
         <div class="flex justify-end gap-3 pt-4 border-t border-slate-200 dark:border-slate-800">
-          <button type="button" class="btn-secondary" @click="categoryModalOpen = false">{{ $t('common.cancel') }}</button>
-          <button type="submit" class="btn-primary">{{ $t('common.save') }}</button>
+          <button type="button" class="btn-secondary" @click="categoryModalOpen = false"><svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg> {{ $t('common.cancel') }}</button>
+          <button type="submit" class="btn-primary"><svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg> {{ $t('common.save') }}</button>
         </div>
       </form>
     </AppModal>

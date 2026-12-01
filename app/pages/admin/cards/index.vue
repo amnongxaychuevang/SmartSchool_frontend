@@ -3,10 +3,10 @@
     <!-- Header + Search / Filters -->
     <div class="flex flex-col sm:flex-row sm:items-center gap-4">
       <SearchInput v-model="searchInput" class="flex-1 max-w-md" :placeholder="$t('cards_admin.search')" :aria-label="$t('cards_admin.search')" @input="handleSearch" @clear="clearSearch" />
-      <select v-model="statusFilter" class="input-field w-full sm:w-44" :aria-label="$t('common.status')" @change="handleFilter">
+      <AppSelect v-model="statusFilter" class="input-field w-full sm:w-44" :aria-label="$t('common.status')" @change="handleFilter">
         <option value="">{{ $t('cards_admin.all_status') }}</option>
         <option v-for="s in statuses" :key="s" :value="s">{{ $t(`status.${s}`) }}</option>
-      </select>
+      </AppSelect>
       <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto sm:ml-auto">
         <NuxtLink to="/admin/cards/print" class="btn-secondary flex-1 sm:flex-none flex items-center justify-center gap-1.5 font-semibold text-teal-600 dark:text-teal-400">
           <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -72,23 +72,27 @@
 
     <AppModal :open="modal.open" :title="modal.cardId ? $t('cards_admin.edit') : $t('cards_admin.issue')" @update:open="modal.open = $event">
       <form id="card-form" class="flex flex-col gap-4" @submit.prevent="handleSubmit">
-        <FormField :label="$t('cards_admin.uid')" required for="c-uid">
-          <input id="c-uid" v-model.trim="modal.form.cardUid" :disabled="!!modal.cardId" required maxlength="50" class="input-field" :placeholder="$t('cards_admin.uid_placeholder')">
-        </FormField>
         <div v-if="!modal.cardId">
           <label for="c-student" class="block mb-1.5 text-sm font-semibold">{{ $t('cards_admin.student') }}</label>
           <StudentPicker v-model="modal.form.studentId" input-id="c-student" />
         </div>
-        <div v-else>
-          <p class="text-sm font-semibold">{{ $t('cards_admin.student') }}</p>
-          <p class="text-sm text-ink-muted">{{ modal.studentLabel }}</p>
+        <div v-else class="grid grid-cols-2 gap-4">
+          <FormField :label="$t('cards_admin.col_student')" for="c-student-name">
+            <input id="c-student-name" :value="modal.studentName" disabled class="input-field">
+          </FormField>
+          <FormField :label="$t('cards_admin.col_student_code')" for="c-student-code">
+            <input id="c-student-code" :value="modal.studentCode" disabled class="input-field font-mono">
+          </FormField>
         </div>
+        <FormField :label="$t('cards_admin.uid')" required for="c-uid">
+          <input id="c-uid" v-model.trim="modal.form.cardUid" :disabled="!!modal.cardId" required maxlength="50" class="input-field" :placeholder="$t('cards_admin.uid_placeholder')">
+        </FormField>
         <div class="grid grid-cols-2 gap-4">
           <div v-if="modal.cardId">
             <label for="c-status" class="block mb-1.5 text-sm font-semibold">{{ $t('common.status') }}</label>
-            <select id="c-status" v-model="modal.form.status" class="input-field">
+            <AppSelect id="c-status" v-model="modal.form.status" class="input-field">
               <option v-for="s in statuses" :key="s" :value="s">{{ $t(`status.${s}`) }}</option>
-            </select>
+            </AppSelect>
           </div>
           <FormField :label="$t('cards_admin.expires')" for="c-exp">
             <input id="c-exp" v-model="modal.form.expiredDate" type="date" class="input-field">
@@ -100,8 +104,9 @@
         <p v-if="modal.error" role="alert" class="rounded border border-danger-line bg-danger-soft px-3 py-2 text-sm text-danger">{{ modal.error }}</p>
       </form>
       <template #footer>
-        <button type="button" class="btn-secondary" :disabled="modal.saving" @click="modal.open = false">{{ $t('common.cancel') }}</button>
+        <button type="button" class="btn-secondary" :disabled="modal.saving" @click="modal.open = false"><svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg> {{ $t('common.cancel') }}</button>
         <button type="submit" form="card-form" class="btn-primary" :disabled="modal.saving || (!modal.cardId && !modal.form.studentId)">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
           {{ modal.saving ? $t('common.saving') : $t('common.save') }}
         </button>
       </template>
@@ -160,11 +165,12 @@ const changePage = (page: number) => academicsStore.fetchCards({ page });
 
 // ── Issue / edit ──
 const emptyForm = () => ({ cardUid: '', studentId: null as number | null, status: 'active' as Card['status'], expiredDate: '', notes: '' });
-const modal = reactive({ open: false, saving: false, error: '', cardId: null as number | null, studentLabel: '', form: emptyForm() });
-const openCreate = () => Object.assign(modal, { open: true, saving: false, error: '', cardId: null, studentLabel: '', form: emptyForm() });
+const modal = reactive({ open: false, saving: false, error: '', cardId: null as number | null, studentName: '', studentCode: '', form: emptyForm() });
+const openCreate = () => Object.assign(modal, { open: true, saving: false, error: '', cardId: null, studentName: '', studentCode: '', form: emptyForm() });
 const openEdit = (card: Card) => Object.assign(modal, {
   open: true, saving: false, error: '', cardId: card.cardId,
-  studentLabel: `${studentName(card)} · ${card.student?.studentCode ?? ''}`,
+  studentName: studentName(card),
+  studentCode: card.student?.studentCode ?? '',
   form: { cardUid: card.cardUid, studentId: card.studentId, status: card.status, expiredDate: card.expiredDate?.slice(0, 10) ?? '', notes: card.notes ?? '' },
 });
 

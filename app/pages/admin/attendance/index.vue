@@ -23,39 +23,6 @@
 
     <!-- TAB 1: KIOSK MODE -->
     <div v-if="activeTab === 'kiosk'" class="flex flex-col gap-6">
-      <!-- Top Status & Clock Bar -->
-      <div class="panel p-3.5 flex flex-wrap items-center justify-between gap-3 bg-gradient-to-r from-teal-500/10 via-brand-500/5 to-transparent">
-        <div class="flex items-center gap-3">
-          <span class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-brand-500/10 text-brand-500">
-            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
-            </svg>
-          </span>
-          <div>
-            <h2 class="font-bold text-sm text-ink">{{ $t('attendance_simulator.kiosk_title') }}</h2>
-            <div class="flex items-center gap-2 text-xs text-ink-subtle">
-              <span>{{ $t('attendance_simulator.gate_name') }}:</span>
-              <input
-                v-model.trim="gate"
-                type="text"
-                class="px-2 py-0.5 rounded border border-line bg-surface text-xs font-medium focus:ring-1 focus:ring-brand-500"
-                placeholder="Main Gate"
-              >
-            </div>
-          </div>
-        </div>
-
-        <!-- Live Clock -->
-        <div class="text-right">
-          <div class="text-xl sm:text-2xl font-black font-mono tracking-tight text-ink">
-            {{ currentTimeStr }}
-          </div>
-          <div class="text-[11px] text-ink-subtle">
-            {{ currentDateStr }}
-          </div>
-        </div>
-      </div>
-
       <!-- Quick Session Stats -->
       <div class="grid grid-cols-3 gap-3">
         <div class="panel p-3 text-center">
@@ -74,8 +41,8 @@
 
       <!-- Main Kiosk Scanning Card & Display -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <!-- Scan / Display Box (7 cols) -->
-        <div class="lg:col-span-7 flex flex-col gap-4">
+        <!-- Scan / Display Box (4 cols) -->
+        <div class="lg:col-span-4 flex flex-col gap-4">
           <!-- Hidden / Continuous RFID input -->
           <div class="panel p-3.5 bg-surface border-2 border-dashed border-line">
             <form class="flex gap-2" @submit.prevent="handleKioskSubmit">
@@ -95,6 +62,9 @@
                 class="btn-primary shrink-0 text-xs"
                 :disabled="!kioskUid || scanning"
               >
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
+                </svg>
                 {{ scanning ? $t('attendance_simulator.scanning') : $t('attendance_simulator.simulate_tap') }}
               </button>
             </form>
@@ -212,104 +182,143 @@
           </div>
         </div>
 
-        <!-- Live Session Feed (5 cols) -->
-        <div class="lg:col-span-5">
+        <!-- Live Session Feed (8 cols) -->
+        <div class="lg:col-span-8">
           <section class="panel overflow-hidden h-full flex flex-col">
-            <div class="px-4 py-3 border-b border-line flex items-center justify-between">
-              <h3 class="font-bold text-xs text-ink uppercase tracking-wider">{{ $t('attendance_simulator.history') }}</h3>
-              <span class="text-xs text-ink-subtle">{{ history.length }} {{ $t('attendance_simulator.recorded') }}</span>
+            <div class="px-4 py-2.5 border-b border-line flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <h3 class="font-bold text-xs text-ink uppercase tracking-wider">{{ $t('attendance_simulator.history') }}</h3>
+                <span class="text-xs text-ink-subtle">({{ filteredHistory.length }})</span>
+              </div>
+              <SearchInput v-model="historySearch" class="w-full sm:w-56" :placeholder="$t('cards_admin.search')" />
             </div>
 
-            <div class="flex-1 overflow-y-auto max-h-[460px]">
-              <EmptyState v-if="!history.length" :title="$t('attendance_simulator.history_empty')" size="sm" />
-              <ul v-else class="divide-y divide-line">
-                <li
-                  v-for="h in history"
-                  :key="`${h.cardUid}:${h.time}`"
-                  class="flex items-center justify-between gap-3 p-2.5 hover:bg-surface-sunken/40 transition-colors"
-                >
-                  <div class="flex items-center gap-2.5 min-w-0">
-                    <img
-                      v-if="h.photoUrl"
-                      :src="h.photoUrl"
-                      :alt="h.name"
-                      class="w-7 h-7 rounded-full object-cover border border-line shrink-0"
-                    >
-                    <div
-                      v-else
-                      class="w-7 h-7 rounded-full bg-brand-500/10 text-brand-600 font-bold flex items-center justify-center shrink-0 text-xs"
-                    >
-                      {{ (h.name || 'S').charAt(0).toUpperCase() }}
-                    </div>
-                    <div class="min-w-0">
-                      <p class="font-semibold text-ink text-xs truncate leading-tight">{{ h.name }}</p>
-                      <p class="text-[11px] text-ink-subtle font-mono truncate leading-tight">
-                        {{ h.code }}<template v-if="h.className"> · {{ h.className }}</template>
-                      </p>
-                    </div>
-                  </div>
-
-                  <div class="text-right shrink-0">
-                    <span
-                      class="inline-block text-[11px] font-semibold px-2 py-0.5 rounded-full"
-                      :class="h.logType === 'check_in'
-                        ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                        : 'bg-blue-500/15 text-blue-700 dark:text-blue-300'"
-                    >
-                      {{ h.logType === 'check_in' ? $t('attendance_simulator.check_in') : $t('attendance_simulator.check_out') }}
-                    </span>
-                    <p class="text-[10px] text-ink-subtle font-mono mt-0.5">
+            <div class="flex-1 overflow-auto max-h-[460px]">
+              <EmptyState v-if="!filteredHistory.length" :title="$t('attendance_simulator.history_empty')" size="sm" />
+              <table v-else class="w-full text-left border-collapse">
+                <thead class="sticky top-0 bg-surface-2/90 backdrop-blur-sm border-b border-line text-[11px] font-semibold text-ink-subtle uppercase">
+                  <tr>
+                    <th class="py-2 pl-3 pr-2 w-10 text-center">#</th>
+                    <th class="py-2 px-2 w-10" />
+                    <th class="py-2 px-2">{{ $t('cards_admin.col_student') }}</th>
+                    <th class="py-2 px-2">{{ $t('cards_admin.col_student_code') }}</th>
+                    <th class="py-2 px-2">{{ locale === 'lo' ? 'ຫ້ອງ' : 'Class' }}</th>
+                    <th class="py-2 px-2 text-center">{{ $t('common.status') }}</th>
+                    <th class="py-2 pl-2 pr-3 text-right">{{ locale === 'lo' ? 'ເວລາ' : 'Time' }}</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-line">
+                  <tr
+                    v-for="(h, i) in paginatedHistory"
+                    :key="`${h.cardUid}:${h.time}`"
+                    class="hover:bg-surface-sunken/40 transition-colors"
+                  >
+                    <td class="py-2 pl-3 pr-2 text-center text-xs text-ink-subtle tnum">{{ (historyPage - 1) * historyPageSize + i + 1 }}</td>
+                    <td class="py-2 px-2">
+                      <img
+                        v-if="h.photoUrl"
+                        :src="h.photoUrl"
+                        :alt="h.name"
+                        class="w-8 h-8 rounded-full object-cover border border-line shrink-0"
+                      >
+                      <div
+                        v-else
+                        class="w-8 h-8 rounded-full bg-primary-soft border border-primary/20 text-primary-ink flex items-center justify-center shrink-0"
+                      >
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
+                        </svg>
+                      </div>
+                    </td>
+                    <td class="py-2 px-2 font-semibold text-ink text-xs whitespace-nowrap">{{ h.name }}</td>
+                    <td class="py-2 px-2 text-xs text-ink-subtle font-mono whitespace-nowrap">{{ h.code || '—' }}</td>
+                    <td class="py-2 px-2 text-xs text-ink-muted whitespace-nowrap">{{ h.className || '—' }}</td>
+                    <td class="py-2 px-2 text-center whitespace-nowrap">
+                      <span
+                        class="inline-block text-[11px] font-semibold px-2 py-0.5 rounded-full"
+                        :class="h.logType === 'check_in'
+                          ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                          : 'bg-blue-500/15 text-blue-700 dark:text-blue-300'"
+                      >
+                        {{ h.logType === 'check_in' ? $t('attendance_simulator.check_in') : $t('attendance_simulator.check_out') }}
+                      </span>
+                    </td>
+                    <td class="py-2 pl-2 pr-3 text-right text-xs text-ink-subtle font-mono whitespace-nowrap tnum">
                       {{ f.timeWithSeconds(h.time) }}
-                    </p>
-                  </div>
-                </li>
-              </ul>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
             </div>
+            <PaginationBar
+              v-if="filteredHistory.length"
+              :current-page="historyPage"
+              :total-pages="historyTotalPages"
+              :total="filteredHistory.length"
+              :page-size="historyPageSize"
+              @update:page="(p) => historyPage = p"
+              @update:page-size="(s) => { historyPageSize = s; historyPage = 1; }"
+            />
           </section>
         </div>
       </div>
     </div>
 
     <!-- TAB 2: MANUAL SIMULATOR MODE (ORIGINAL DROPDOWN) -->
-    <div v-else class="grid grid-cols-1 lg:grid-cols-5 gap-6">
+    <div v-else class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
       <!-- Tap form -->
       <form
-        class="panel p-4 sm:p-5 lg:col-span-2 flex flex-col gap-4"
+        class="panel p-4 lg:col-span-4 flex flex-col gap-3"
         @submit.prevent="tapSimulator"
       >
         <div>
           <label for="card-search" class="block mb-1.5 text-xs font-semibold">{{
             $t("attendance_simulator.card")
           }}</label>
-          <input
-            id="card-search"
-            v-model="search"
-            type="search"
-            class="input-field mb-2 text-xs"
-            :placeholder="$t('attendance_simulator.search_card')"
-          >
-          <select
-            v-model="selectedCardId"
-            class="input-field text-xs"
-            required
-            :disabled="!cards.length"
-          >
-            <option :value="null" disabled>
-              {{
-                cards.length
-                  ? $t("attendance_simulator.choose_card")
-                  : $t("attendance_simulator.no_cards")
-              }}
-            </option>
-            <option
-              v-for="c in filteredCards"
-              :key="c.cardId"
-              :value="c.cardId"
+          <div class="relative">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-ink-subtle pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+            <input
+              id="card-search"
+              :value="cardPickerOpen ? search : selectedCardLabel"
+              type="text"
+              autocomplete="off"
+              class="input-field pl-9 pr-8 text-xs"
+              :placeholder="cards.length ? $t('attendance_simulator.search_card') : $t('attendance_simulator.no_cards')"
+              :disabled="!cards.length"
+              @focus="openCardPicker"
+              @click="openCardPicker"
+              @input="onCardSearchInput"
+              @blur="cardPickerOpen = false"
+              @keydown.esc="cardPickerOpen = false"
             >
-              {{ cardStudentName(c) }} · {{ c.student?.studentCode }} ·
-              {{ c.cardUid }}
-            </option>
-          </select>
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 absolute right-2.5 top-1/2 -translate-y-1/2 text-ink-subtle pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+            <ul
+              v-if="cardPickerOpen"
+              class="absolute z-30 mt-1 w-full panel-float py-1 max-h-60 overflow-y-auto scrollbar-thin"
+            >
+              <li
+                v-for="c in filteredCards"
+                :key="c.cardId"
+                :class="[
+                  'px-3 py-2 cursor-pointer flex items-center justify-between gap-2 text-xs hover:bg-primary-soft transition-colors',
+                  c.cardId === selectedCardId ? 'bg-primary-soft/60 font-semibold' : '',
+                ]"
+                @mousedown.prevent="selectSimCard(c)"
+              >
+                <div class="min-w-0">
+                  <p class="text-ink truncate">{{ cardStudentName(c) }}</p>
+                  <p class="text-[11px] text-ink-subtle font-mono truncate">{{ c.student?.studentCode }} · {{ c.cardUid }}</p>
+                </div>
+              </li>
+              <li v-if="filteredCards.length === 0" class="px-3 py-3 text-xs text-ink-subtle text-center">
+                {{ $t("attendance_simulator.no_cards") }}
+              </li>
+            </ul>
+          </div>
         </div>
 
         <FormField :label="$t('attendance_simulator.gate_optional')" for="gate">
@@ -323,21 +332,25 @@
           >
         </FormField>
 
-        <p class="text-[11px] text-ink-subtle">
-          {{ $t("attendance_simulator.auto_direction") }}
-        </p>
-
-        <button
-          type="submit"
-          class="btn-primary text-xs"
-          :disabled="!selectedCard || scanning"
-        >
-          {{
-            scanning
-              ? $t("attendance_simulator.scanning")
-              : $t("attendance_simulator.simulate_tap")
-          }}
-        </button>
+        <div class="flex items-center justify-between gap-3 pt-1">
+          <p class="text-[11px] text-ink-subtle">
+            {{ $t("attendance_simulator.auto_direction") }}
+          </p>
+          <button
+            type="submit"
+            class="btn-primary text-xs shrink-0"
+            :disabled="!selectedCard || scanning"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
+            </svg>
+            {{
+              scanning
+                ? $t("attendance_simulator.scanning")
+                : $t("attendance_simulator.simulate_tap")
+            }}
+          </button>
+        </div>
 
         <p
           v-if="error"
@@ -349,44 +362,87 @@
       </form>
 
       <!-- Taps recorded in this session -->
-      <section class="panel lg:col-span-3 overflow-hidden">
-        <h3 class="px-4 pt-4 pb-2.5 font-bold text-xs text-ink uppercase tracking-wider">
-          {{ $t("attendance_simulator.history") }}
-        </h3>
-        <p v-if="!history.length" class="px-4 pb-6 text-xs text-ink-subtle">
-          {{ $t("attendance_simulator.history_empty") }}
-        </p>
-        <ul v-else class="divide-y divide-line border-t border-line">
-          <li
-            v-for="h in history"
-            :key="`${h.cardUid}:${h.time}`"
-            class="flex items-center justify-between gap-3 px-4 py-2 hover:bg-surface-sunken/30 transition-colors"
-          >
-            <div class="min-w-0">
-              <p class="text-xs font-semibold text-ink truncate leading-tight">{{ h.name }}</p>
-              <p class="text-[11px] text-ink-subtle font-mono leading-tight">
-                {{ h.code }} · {{ h.cardUid
-                }}<template v-if="h.gate"> · {{ h.gate }}</template>
-              </p>
-            </div>
-            <div class="text-right shrink-0">
-              <span
-                :class="
-                  h.logType === 'check_in' ? 'badge-success !text-[11px] !py-0.5' : 'badge-info !text-[11px] !py-0.5'
-                "
+      <section class="panel lg:col-span-8 overflow-hidden flex flex-col">
+        <div class="px-4 py-2.5 border-b border-line flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <h3 class="font-bold text-xs text-ink uppercase tracking-wider">
+              {{ $t("attendance_simulator.history") }}
+            </h3>
+            <span class="text-xs text-ink-subtle">({{ filteredHistory.length }})</span>
+          </div>
+          <SearchInput v-model="historySearch" class="w-full sm:w-56" :placeholder="$t('cards_admin.search')" />
+        </div>
+        <EmptyState v-if="!filteredHistory.length" :title="$t('attendance_simulator.history_empty')" size="sm" />
+        <div v-else class="flex-1 overflow-auto max-h-[460px]">
+          <table class="w-full text-left border-collapse">
+            <thead class="sticky top-0 bg-surface-2/90 backdrop-blur-sm border-b border-line text-[11px] font-semibold text-ink-subtle uppercase">
+              <tr>
+                <th class="py-2 pl-3 pr-2 w-10 text-center">#</th>
+                <th class="py-2 px-2 w-10" />
+                <th class="py-2 px-2">{{ $t('cards_admin.col_student') }}</th>
+                <th class="py-2 px-2">{{ $t('cards_admin.col_student_code') }}</th>
+                <th class="py-2 px-2">{{ $t('cards_admin.col_uid') }}</th>
+                <th class="py-2 px-2">{{ $t('attendance_simulator.gate_name') }}</th>
+                <th class="py-2 px-2 text-center">{{ $t('common.status') }}</th>
+                <th class="py-2 pl-2 pr-3 text-right">{{ locale === 'lo' ? 'ເວລາ' : 'Time' }}</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-line">
+              <tr
+                v-for="(h, i) in paginatedHistory"
+                :key="`${h.cardUid}:${h.time}`"
+                class="hover:bg-surface-sunken/30 transition-colors"
               >
-                {{
-                  h.logType === "check_in"
-                    ? $t("attendance_simulator.check_in")
-                    : $t("attendance_simulator.check_out")
-                }}
-              </span>
-              <p class="mt-0.5 text-[10px] text-ink-subtle tnum font-mono">
-                {{ f.timeWithSeconds(h.time) }}
-              </p>
-            </div>
-          </li>
-        </ul>
+                <td class="py-2 pl-3 pr-2 text-center text-xs text-ink-subtle tnum">{{ (historyPage - 1) * historyPageSize + i + 1 }}</td>
+                <td class="py-2 px-2">
+                  <img
+                    v-if="h.photoUrl"
+                    :src="h.photoUrl"
+                    :alt="h.name"
+                    class="w-8 h-8 rounded-full object-cover border border-line shrink-0"
+                  >
+                  <div
+                    v-else
+                    class="w-8 h-8 rounded-full bg-primary-soft border border-primary/20 text-primary-ink flex items-center justify-center shrink-0"
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
+                    </svg>
+                  </div>
+                </td>
+                <td class="py-2 px-2 text-xs font-semibold text-ink whitespace-nowrap">{{ h.name }}</td>
+                <td class="py-2 px-2 text-xs text-ink-subtle font-mono whitespace-nowrap">{{ h.code || '—' }}</td>
+                <td class="py-2 px-2 text-xs text-ink-subtle font-mono whitespace-nowrap">{{ h.cardUid }}</td>
+                <td class="py-2 px-2 text-xs text-ink-muted whitespace-nowrap">{{ h.gate || '—' }}</td>
+                <td class="py-2 px-2 text-center whitespace-nowrap">
+                  <span
+                    :class="
+                      h.logType === 'check_in' ? 'badge-success !text-[11px] !py-0.5' : 'badge-info !text-[11px] !py-0.5'
+                    "
+                  >
+                    {{
+                      h.logType === "check_in"
+                        ? $t("attendance_simulator.check_in")
+                        : $t("attendance_simulator.check_out")
+                    }}
+                  </span>
+                </td>
+                <td class="py-2 pl-2 pr-3 text-right text-xs text-ink-subtle tnum font-mono whitespace-nowrap">
+                  {{ f.timeWithSeconds(h.time) }}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <PaginationBar
+          v-if="filteredHistory.length"
+          :current-page="historyPage"
+          :total-pages="historyTotalPages"
+          :total="filteredHistory.length"
+          :page-size="historyPageSize"
+          @update:page="(p) => historyPage = p"
+          @update:page-size="(s) => { historyPageSize = s; historyPage = 1; }"
+        />
       </section>
     </div>
   </div>
@@ -449,28 +505,6 @@ function playErrorBuzzer() {
   playTone(140, 'sawtooth', 0.3, 140);
 }
 
-// Live Digital Clock
-const now = ref(new Date());
-let timerId: ReturnType<typeof setTimeout> | null = null;
-
-const currentTimeStr = computed(() => {
-  return now.value.toLocaleTimeString('en-GB', {
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hour12: false,
-  });
-});
-
-const currentDateStr = computed(() => {
-  return now.value.toLocaleDateString(locale.value === 'lo' ? 'lo-LA' : 'en-GB', {
-    weekday: 'long',
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  });
-});
-
 // Cards and Form
 const cards = ref<Card[]>([]);
 const search = ref("");
@@ -498,9 +532,42 @@ interface HistoryEntry {
 }
 
 const history = ref<HistoryEntry[]>([]);
+const historyStorageKey = () => `edusmart_attendance_history_${new Date().toISOString().slice(0, 10)}`;
 
 const checkInCount = computed(() => history.value.filter(h => h.logType === 'check_in').length);
 const checkOutCount = computed(() => history.value.filter(h => h.logType === 'check_out').length);
+
+const historySearch = ref('');
+const historyPage = ref(1);
+const historyPageSize = ref(15);
+const filteredHistory = computed(() => {
+  const q = historySearch.value.trim().toLowerCase();
+  if (!q) return history.value;
+  return history.value.filter((h) =>
+    [h.name, h.code, h.cardUid, h.className, h.gate].some((v) => v?.toLowerCase().includes(q)),
+  );
+});
+const historyTotalPages = computed(() => Math.max(1, Math.ceil(filteredHistory.value.length / historyPageSize.value)));
+const paginatedHistory = computed(() => {
+  const start = (historyPage.value - 1) * historyPageSize.value;
+  return filteredHistory.value.slice(start, start + historyPageSize.value);
+});
+watch([historySearch, historyPageSize], () => {
+  historyPage.value = 1;
+});
+
+watch(
+  history,
+  (val) => {
+    if (!import.meta.client) return;
+    try {
+      localStorage.setItem(historyStorageKey(), JSON.stringify(val));
+    } catch {
+      // ignore storage quota errors
+    }
+  },
+  { deep: true },
+);
 
 const cardStudentName = (c: Card) =>
   (locale.value === "lo" ? c.student?.fullNameLo : c.student?.fullNameEn) ||
@@ -529,6 +596,26 @@ const selectedCard = computed(
   () => cards.value.find((c) => c.cardId === selectedCardId.value) ?? null,
 );
 
+const cardPickerOpen = ref(false);
+const selectedCardLabel = computed(() => {
+  const c = selectedCard.value;
+  if (!c) return '';
+  return `${cardStudentName(c)} · ${c.student?.studentCode ?? ''} · ${c.cardUid}`;
+});
+const openCardPicker = () => {
+  search.value = '';
+  cardPickerOpen.value = true;
+};
+const onCardSearchInput = (e: Event) => {
+  search.value = (e.target as HTMLInputElement).value;
+  cardPickerOpen.value = true;
+};
+const selectSimCard = (c: Card) => {
+  selectedCardId.value = c.cardId;
+  search.value = '';
+  cardPickerOpen.value = false;
+};
+
 function focusKioskInput() {
   nextTick(() => {
     if (kioskInputRef.value && activeTab.value === 'kiosk') {
@@ -550,9 +637,12 @@ function handleInputBlur() {
 
 
 onMounted(async () => {
-  timerId = setInterval(() => {
-    now.value = new Date();
-  }, 1000);
+  try {
+    const saved = localStorage.getItem(historyStorageKey());
+    if (saved) history.value = JSON.parse(saved);
+  } catch {
+    // ignore invalid stored JSON
+  }
 
   focusKioskInput();
 
@@ -568,7 +658,6 @@ onMounted(async () => {
 });
 
 onUnmounted(() => {
-  if (timerId) clearInterval(timerId);
   if (kioskClearTimer) clearTimeout(kioskClearTimer);
 });
 

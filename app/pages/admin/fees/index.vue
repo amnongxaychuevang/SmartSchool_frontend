@@ -47,7 +47,7 @@
     <!-- Filters (Under 4 cards) -->
     <div class="flex flex-col sm:flex-row sm:items-center gap-4">
       <SearchInput v-model="searchInput" class="flex-1 max-w-md" :placeholder="$t('fees_admin.search')" @input="handleSearch" @clear="clearSearch" />
-      <select
+      <AppSelect
         v-model="statusFilter"
         class="input-field w-full sm:w-44"
         :aria-label="$t('common.status')"
@@ -61,7 +61,7 @@
         <option value="paid">{{ $t("invoice_print.status_paid") }}</option>
         <option value="overdue">{{ $t("fees_admin.overdue") }}</option>
         <option value="void">{{ $t("invoice_print.status_void") }}</option>
-      </select>
+      </AppSelect>
     </div>
 
     <!-- Invoice table -->
@@ -245,36 +245,38 @@
         class="flex flex-col gap-4"
         @submit.prevent="handlePayment"
       >
-        <FormField :label="$t('fees_admin.pay_amount')" required for="pay-amount">
-          <input
-            id="pay-amount"
-            v-model.number="pay.amount"
-            required
-            type="number"
-            min="1000"
-            step="1000"
-            :max="pay.invoice ? pay.invoice.outstanding : undefined"
-            class="input-field tnum"
-          >
-        </FormField>
-        <FormField :label="$t('fees_admin.pay_method')" required for="pay-method">
-          <select
-            id="pay-method"
-            v-model="pay.method"
-            required
-            class="input-field"
-          >
-            <option value="cash">{{ $t("fees_admin.pay_method_cash") }}</option>
-            <option value="bank_transfer">
-              {{ $t("fees_admin.pay_method_bank") }}
-            </option>
-          </select>
-        </FormField>
-        <FormField :label="$t('fees_admin.pay_reference')" for="pay-ref">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <FormField :label="$t('fees_admin.pay_amount')" required for="pay-amount">
+            <input
+              id="pay-amount"
+              v-model.number="pay.amount"
+              required
+              type="number"
+              min="1000"
+              step="1000"
+              :max="pay.invoice ? pay.invoice.outstanding : undefined"
+              class="input-field tnum"
+            >
+          </FormField>
+          <FormField :label="$t('fees_admin.pay_method')" required for="pay-method">
+            <AppSelect
+              id="pay-method"
+              v-model="pay.method"
+              required
+            >
+              <option value="cash">{{ $t("fees_admin.pay_method_cash") }}</option>
+              <option value="bank_transfer">
+                {{ $t("fees_admin.pay_method_bank") }}
+              </option>
+            </AppSelect>
+          </FormField>
+        </div>
+        <FormField :label="$t('fees_admin.pay_reference')" :required="pay.method === 'bank_transfer'" for="pay-ref">
           <input
             id="pay-ref"
             v-model.trim="pay.referenceNo"
             type="text"
+            :required="pay.method === 'bank_transfer'"
             class="input-field"
           >
         </FormField>
@@ -304,6 +306,7 @@
           :disabled="pay.busy"
           @click="pay.open = false"
         >
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
           {{ $t("common.cancel") }}
         </button>
         <button
@@ -312,6 +315,7 @@
           class="btn-primary"
           :disabled="pay.busy || !pay.amount"
         >
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
           {{ pay.busy ? $t("common.saving") : $t("fees_admin.pay_confirm") }}
         </button>
       </template>
@@ -360,6 +364,7 @@
           :disabled="voidDlg.busy"
           @click="voidDlg.open = false"
         >
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
           {{ $t("common.cancel") }}
         </button>
         <button
@@ -368,6 +373,7 @@
           class="btn-danger"
           :disabled="voidDlg.busy || !voidDlg.reason"
         >
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
           {{
             voidDlg.busy ? $t("common.saving") : $t("fees_admin.void_confirm")
           }}

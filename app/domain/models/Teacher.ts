@@ -20,6 +20,7 @@ export interface Teacher {
   province?: Omit<Province, 'districts'> | null;
   district?: District | null;
   village?: string | null;
+  unit?: string | null;
   address?: string | null;
   notes?: string | null;
   createdAt?: string;

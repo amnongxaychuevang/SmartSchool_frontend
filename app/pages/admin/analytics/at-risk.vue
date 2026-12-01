@@ -79,12 +79,12 @@
     <!-- Filter Bar -->
     <div class="panel p-4 flex items-center justify-between gap-4 flex-wrap">
       <div class="flex items-center gap-3">
-        <select v-model="riskFilter" class="input-field w-auto text-xs" @change="fetchAssessments">
+        <AppSelect v-model="riskFilter" class="w-auto" @change="onFilterChange">
           <option value="">{{ $t('at_risk.all_levels') }}</option>
-          <option value="high">🚨 {{ $t('at_risk.high_risk') }}</option>
-          <option value="medium">⚠️ {{ $t('at_risk.medium_risk') }}</option>
-          <option value="low">✓ {{ $t('at_risk.low_risk') }}</option>
-        </select>
+          <option value="high">{{ $t('at_risk.high_risk') }}</option>
+          <option value="medium">{{ $t('at_risk.medium_risk') }}</option>
+          <option value="low">{{ $t('at_risk.low_risk') }}</option>
+        </AppSelect>
       </div>
 
       <p class="text-xs text-ink-muted">
@@ -95,11 +95,15 @@
     <!-- At-Risk Student Table -->
     <section class="panel overflow-hidden">
       <div class="overflow-x-auto">
-        <table class="data-table w-full">
+        <table class="data-table w-full min-w-max">
           <thead>
             <tr>
+              <th class="w-12 text-center">#</th>
+              <th class="w-12" />
+              <th>{{ $t('common.code') }}</th>
               <th>{{ $t('transport.col_student') }}</th>
-              <th>{{ $t('at_risk.col_class_teacher') }}</th>
+              <th>{{ $t('common.class') }}</th>
+              <th>{{ $t('classes.teacher') }}</th>
               <th>{{ $t('at_risk.col_level') }}</th>
               <th>{{ $t('at_risk.col_score') }}</th>
               <th>{{ $t('at_risk.col_factors') }}</th>
@@ -109,36 +113,31 @@
           </thead>
           <tbody>
             <tr v-if="loadingAssessments">
-              <td colspan="7" class="text-center py-10 text-ink-muted">{{ $t('common.loading') }}</td>
+              <td colspan="11" class="text-center py-10 text-ink-muted">{{ $t('common.loading') }}</td>
             </tr>
             <tr v-else-if="!assessments.length">
-              <td colspan="7" class="text-center py-10 text-ink-muted">
+              <td colspan="11" class="text-center py-10 text-ink-muted">
                 {{ $t('at_risk.empty_assessments') }}
               </td>
             </tr>
-            <tr v-for="item in assessments" :key="item.assessmentId">
+            <tr v-for="(item, i) in assessments" :key="item.assessmentId">
+              <td class="text-center tnum text-ink-subtle">{{ (page - 1) * pageSize + i + 1 }}</td>
               <td>
-                <div class="flex items-center gap-2.5">
-                  <div class="w-8 h-8 rounded-full bg-slate-200 dark:bg-slate-700 flex items-center justify-center font-bold text-xs shrink-0">
-                    {{ (item.student.fullNameLo || item.student.fullNameEn || '?').charAt(0) }}
-                  </div>
-                  <div>
-                    <p class="font-bold text-sm text-slate-800 dark:text-white">
-                      {{ locale === 'lo' ? item.student.fullNameLo : (item.student.fullNameEn || item.student.fullNameLo) }}
-                    </p>
-                    <p class="text-xs text-ink-muted font-mono">
-                      {{ item.student.studentCode }} • {{ locale === 'lo' ? item.student.fullNameEn : item.student.fullNameLo }}
-                    </p>
-                  </div>
-                </div>
+                <PersonAvatar
+                  :name="locale === 'lo' ? item.student.fullNameLo : (item.student.fullNameEn || item.student.fullNameLo)"
+                  :photo-url="item.student.photoUrl"
+                  size="sm"
+                />
               </td>
-              <td>
-                <p class="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  {{ (locale === 'lo' ? item.student.classStudents[0]?.class?.classNameLo : item.student.classStudents[0]?.class?.classNameEn) || '—' }}
-                </p>
-                <p class="text-[11px] text-ink-muted">
-                  {{ $t('classes.teacher') }}: {{ (locale === 'lo' ? item.student.classStudents[0]?.class?.homeroomTeacher?.fullNameLo : item.student.classStudents[0]?.class?.homeroomTeacher?.fullNameEn) || $t('at_risk.no_teacher') }}
-                </p>
+              <td class="tnum whitespace-nowrap text-ink-muted">{{ item.student.studentCode }}</td>
+              <td class="font-semibold whitespace-nowrap">
+                {{ locale === 'lo' ? item.student.fullNameLo : (item.student.fullNameEn || item.student.fullNameLo) }}
+              </td>
+              <td class="whitespace-nowrap">
+                {{ (locale === 'lo' ? item.student.classStudents[0]?.class?.classNameLo : item.student.classStudents[0]?.class?.classNameEn) || '—' }}
+              </td>
+              <td class="text-ink-muted whitespace-nowrap">
+                {{ (locale === 'lo' ? item.student.classStudents[0]?.class?.homeroomTeacher?.fullNameLo : item.student.classStudents[0]?.class?.homeroomTeacher?.fullNameEn) || $t('at_risk.no_teacher') }}
               </td>
               <td>
                 <span
@@ -157,7 +156,7 @@
                       :style="{ width: `${item.riskScore}%` }"
                     />
                   </div>
-                  <span class="font-bold text-xs font-mono">{{ item.riskScore }}/100</span>
+                  <span class="font-bold text-xs tnum">{{ item.riskScore }}/100</span>
                 </div>
               </td>
               <td>
@@ -182,20 +181,29 @@
                 <span v-else class="text-xs text-ink-muted">—</span>
               </td>
               <td class="text-right">
-                <div class="inline-flex gap-2">
+                <div class="inline-flex items-center justify-end gap-1.5">
                   <button
                     type="button"
-                    class="btn-secondary text-xs px-2.5 py-1"
+                    class="inline-flex items-center justify-center w-8 h-8 rounded border border-line bg-surface text-ink-muted hover:bg-surface-2 hover:text-ink transition-colors"
+                    :title="$t('at_risk.view_detail')"
+                    :aria-label="$t('at_risk.view_detail')"
                     @click="openDetail(item.student.studentId)"
                   >
-                    {{ $t('at_risk.view_detail') }}
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                    </svg>
                   </button>
                   <button
                     type="button"
-                    class="btn-primary text-xs px-2.5 py-1"
+                    class="inline-flex items-center justify-center w-8 h-8 rounded border border-primary/30 bg-primary/10 text-primary hover:bg-primary hover:text-white transition-colors"
+                    :title="$t('at_risk.add_intervention')"
+                    :aria-label="$t('at_risk.add_intervention')"
                     @click="openIntervention(item.student.studentId, item.assessmentId)"
                   >
-                    {{ $t('at_risk.add_intervention') }}
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                    </svg>
                   </button>
                 </div>
               </td>
@@ -203,24 +211,33 @@
           </tbody>
         </table>
       </div>
+      <PaginationBar
+        :loading="loadingAssessments"
+        :current-page="page"
+        :total-pages="totalPages"
+        :total="total"
+        :page-size="pageSize"
+        @update:page="changePage"
+        @update:page-size="changePageSize"
+      />
     </section>
 
     <!-- Detail Drawer / Modal -->
     <AppModal :open="detailModalOpen" :title="$t('at_risk.modal_detail_title')" @update:open="detailModalOpen = $event">
       <div v-if="selectedStudentDetail" class="flex flex-col gap-6">
         <!-- Student Info -->
-        <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-4">
+        <div class="flex items-center justify-between border-b border-line pb-4">
           <div>
-            <h3 class="text-lg font-bold text-slate-800 dark:text-white">
+            <h3 class="text-lg font-bold text-ink">
               {{ locale === 'lo' ? selectedStudentDetail.student.fullNameLo : (selectedStudentDetail.student.fullNameEn || selectedStudentDetail.student.fullNameLo) }}
             </h3>
-            <p class="text-xs text-ink-muted font-mono">
-              {{ selectedStudentDetail.student.studentCode }} • {{ locale === 'lo' ? selectedStudentDetail.student.fullNameEn : selectedStudentDetail.student.fullNameLo }}
+            <p class="text-xs text-ink-muted tnum">
+              {{ selectedStudentDetail.student.studentCode }}
             </p>
           </div>
           <div class="text-right">
             <p class="text-xs text-ink-muted">{{ $t('at_risk.conduct_score_label') }}</p>
-            <p class="text-xl font-extrabold text-teal-500">{{ selectedStudentDetail.conductSummary?.finalScore }}/100</p>
+            <p class="text-xl font-extrabold text-primary tnum">{{ selectedStudentDetail.conductSummary?.finalScore }}/100</p>
           </div>
         </div>
 
@@ -285,12 +302,12 @@
         </FormField>
 
         <FormField v-slot="{ id }" :label="$t('at_risk.intervention_type_label')" required>
-          <select :id="id" v-model="interventionForm.type" class="input-field" required>
+          <AppSelect :id="id" v-model="interventionForm.type" class="input-field" required>
             <option value="academic">{{ $t('at_risk.type_academic') }}</option>
             <option value="behavioral">{{ $t('at_risk.type_behavioral') }}</option>
             <option value="attendance">{{ $t('at_risk.type_attendance') }}</option>
             <option value="parent">{{ $t('at_risk.type_parent') }}</option>
-          </select>
+          </AppSelect>
         </FormField>
 
         <div>
@@ -304,8 +321,9 @@
         </div>
 
         <div class="flex justify-end gap-3 pt-4 border-t border-slate-200 dark:border-slate-800">
-          <button type="button" class="btn-secondary" @click="interventionModalOpen = false">{{ $t('common.cancel') }}</button>
+          <button type="button" class="btn-secondary" @click="interventionModalOpen = false"><svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg> {{ $t('common.cancel') }}</button>
           <button type="submit" class="btn-primary" :disabled="submittingIntervention">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
             {{ submittingIntervention ? $t('common.loading') : $t('common.save') }}
           </button>
         </div>
@@ -318,6 +336,7 @@
 import { ref, reactive, onMounted } from 'vue';
 import PageHeader from '../../../components/PageHeader.vue';
 import AppModal from '../../../components/AppModal.vue';
+import PaginationBar from '../../../components/PaginationBar.vue';
 import { useApiClient } from '../../../infrastructure/api/apiClient';
 import { API_ENDPOINTS } from '../../../infrastructure/api/endpoints';
 
@@ -394,14 +413,40 @@ const fetchOverview = async () => {
   }
 };
 
+const page = ref(1);
+const pageSize = ref(15);
+const total = ref(0);
+const totalPages = ref(1);
+
+const onFilterChange = () => {
+  page.value = 1;
+  fetchAssessments();
+};
+
+const changePage = (newPage: number) => {
+  page.value = newPage;
+  fetchAssessments();
+};
+
+const changePageSize = (newSize: number) => {
+  pageSize.value = newSize;
+  page.value = 1;
+  fetchAssessments();
+};
+
 const fetchAssessments = async () => {
   loadingAssessments.value = true;
   try {
-    const query: any = {};
+    const query: any = { page: page.value, limit: pageSize.value };
     if (riskFilter.value) query.riskLevel = riskFilter.value;
     const res = await apiClient<any>(API_ENDPOINTS.analytics.atRisk, { method: 'GET', query });
     const list = res?.data?.assessments || res?.assessments;
+    const pg = res?.data?.pagination || res?.pagination;
     if (list) assessments.value = list;
+    if (pg) {
+      total.value = pg.total ?? 0;
+      totalPages.value = pg.totalPages ?? 1;
+    }
   } catch (err) {
     console.error('Error fetching assessments:', err);
   } finally {

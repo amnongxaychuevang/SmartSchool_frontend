@@ -12,15 +12,15 @@
       </span>
       <template v-if="pageSize !== undefined">
         <span class="text-line">|</span>
-        <div class="flex items-center gap-1.5">
-          <span>{{ $t('common.per_page') }}:</span>
-          <select
-            :value="pageSize"
-            class="input-field py-1 px-2.5 text-xs h-8 w-auto rounded-lg border border-line bg-surface cursor-pointer"
-            @change="changePageSize(Number(($event.target as HTMLSelectElement).value))"
+        <div class="flex items-center gap-1.5 whitespace-nowrap">
+          <span class="whitespace-nowrap shrink-0">{{ $t('common.per_page') }}:</span>
+          <AppSelect
+            :model-value="pageSize"
+            class="h-8 w-auto min-w-[4.5rem]"
+            @update:model-value="(val) => changePageSize(Number(val))"
           >
             <option v-for="opt in pageSizeOptions" :key="opt" :value="opt">{{ opt }}</option>
-          </select>
+          </AppSelect>
         </div>
       </template>
     </div>
@@ -112,7 +112,7 @@ const props = withDefaults(defineProps<{
 }>(), {
   total: undefined,
   pageSize: undefined,
-  pageSizeOptions: () => [15, 25, 50, 100],
+  pageSizeOptions: () => [15, 20, 25, 50, 100],
   loading: false,
 });
 

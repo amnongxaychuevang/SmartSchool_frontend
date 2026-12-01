@@ -5,15 +5,15 @@
     <!-- Filters -->
     <div class="flex flex-wrap items-center gap-2">
       <SearchInput v-model="search" class="w-full sm:w-80" :placeholder="$t('behavior.search_placeholder')" :aria-label="$t('behavior.search_placeholder')" @input="onSearch" @clear="load(1)" />
-      <select v-model="classFilter" class="input-field w-full sm:w-48" :aria-label="$t('common.class')" @change="load(1)">
+      <AppSelect v-model="classFilter" class="input-field w-full sm:w-48" :aria-label="$t('common.class')" @change="load(1)">
         <option :value="null">{{ $t('assignments.all_classes') }}</option>
         <option v-for="c in classes" :key="c.classId" :value="c.classId">{{ pick(c.classNameLo, c.classNameEn) }}</option>
-      </select>
-      <select v-model="typeFilter" class="input-field w-full sm:w-48" :aria-label="$t('behavior.col_type')" @change="load(1)">
+      </AppSelect>
+      <AppSelect v-model="typeFilter" class="input-field w-full sm:w-48" :aria-label="$t('behavior.col_type')" @change="load(1)">
         <option value="">{{ $t('behavior.all_types') }}</option>
         <option value="merit">{{ $t('behavior.type_merit') }}</option>
         <option value="demerit">{{ $t('behavior.type_demerit') }}</option>
-      </select>
+      </AppSelect>
       <button type="button" class="btn-primary w-full sm:w-auto sm:ml-auto" @click="openForm()">+ {{ $t('behavior.log_incident') }}</button>
     </div>
 
@@ -82,31 +82,31 @@
         </div>
         <div v-else class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <FormField :label="$t('common.class')" required for="tb-class">
-            <select id="tb-class" v-model="formClassId" class="input-field" required @change="loadStudents">
+            <AppSelect id="tb-class" v-model="formClassId" class="input-field" required @change="loadStudents">
               <option :value="null" disabled>{{ $t('assignments.select_class') }}</option>
               <option v-for="c in classes" :key="c.classId" :value="c.classId">{{ pick(c.classNameLo, c.classNameEn) }}</option>
-            </select>
+            </AppSelect>
           </FormField>
           <FormField :label="$t('behavior.col_student')" required for="tb-student">
-            <select id="tb-student" v-model="form.studentId" class="input-field" required :disabled="!formClassId">
+            <AppSelect id="tb-student" v-model="form.studentId" class="input-field" required :disabled="!formClassId">
               <option :value="null" disabled>{{ $t('teacher_behavior.select_student') }}</option>
               <option v-for="s in classStudents" :key="s.studentId" :value="s.studentId">{{ pick(s.fullNameLo, s.fullNameEn) }}</option>
-            </select>
+            </AppSelect>
           </FormField>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <FormField :label="$t('behavior.col_type')" required for="tb-type">
-            <select id="tb-type" v-model="form.type" class="input-field" required @change="form.categoryId = null">
+            <AppSelect id="tb-type" v-model="form.type" class="input-field" required @change="form.categoryId = null">
               <option value="merit">{{ $t('behavior.type_merit') }}</option>
               <option value="demerit">{{ $t('behavior.type_demerit') }}</option>
-            </select>
+            </AppSelect>
           </FormField>
           <FormField class="sm:col-span-2" :label="$t('behavior.tab_categories')" for="tb-cat">
-            <select id="tb-cat" v-model="form.categoryId" class="input-field" @change="applyCategory">
+            <AppSelect id="tb-cat" v-model="form.categoryId" class="input-field" @change="applyCategory">
               <option :value="null">—</option>
               <option v-for="c in typeCategories" :key="c.categoryId" :value="c.categoryId">{{ pick(c.nameLo, c.nameEn) }} ({{ c.defaultPoints }} {{ $t('behavior.points_unit') }})</option>
-            </select>
+            </AppSelect>
           </FormField>
         </div>
 
@@ -142,8 +142,8 @@
         </label>
 
         <div class="flex justify-end gap-3 pt-4 border-t border-line">
-          <button type="button" class="btn-secondary" @click="formOpen = false">{{ $t('common.cancel') }}</button>
-          <button type="submit" class="btn-primary" :disabled="saving">{{ saving ? $t('common.loading') : $t('common.save') }}</button>
+          <button type="button" class="btn-secondary" @click="formOpen = false"><svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg> {{ $t('common.cancel') }}</button>
+          <button type="submit" class="btn-primary" :disabled="saving"><svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg> {{ saving ? $t('common.loading') : $t('common.save') }}</button>
         </div>
       </form>
     </AppModal>

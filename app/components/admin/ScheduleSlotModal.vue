@@ -1,46 +1,45 @@
 <template>
-    <ModalShell :open="isOpen" @close="isOpen = false">
-      <form class="relative panel-float w-full max-w-md p-6 flex flex-col gap-4" @submit.prevent="save">
-        <h2 class="text-xl font-bold text-ink">{{ scheduleId ? $t('schedule_admin.edit_slot') : $t('schedule_admin.add_slot') }}</h2>
+    <AppModal :open="isOpen" :title="scheduleId ? $t('schedule_admin.edit_slot') : $t('schedule_admin.add_slot')" @update:open="isOpen = $event">
+      <form id="schedule-slot-form" class="flex flex-col gap-4" @submit.prevent="save">
         <div v-if="error" role="alert" class="text-sm text-danger bg-danger-soft border border-danger-line rounded px-4 py-2.5">{{ error }}</div>
         
         <label class="field">
           <span>{{ $t('schedule_admin.subject') }} *</span>
-          <select v-model.number="form.classSubjectId" required class="modal-input">
+          <AppSelect v-model.number="form.classSubjectId" required class="input-field">
             <option :value="0" disabled>—</option>
             <option v-for="cs in classSubjects" :key="cs.id" :value="cs.id">
               {{ nameOf(cs.subject, 'subjectName') }}{{ cs.teacher ? ` — ${nameOf(cs.teacher, 'fullName')}` : '' }}
             </option>
-          </select>
-        </label>
-        
-        <label class="field">
-          <span>{{ $t('schedule_admin.day') }} *</span>
-          <select v-model.number="form.dayOfWeek" class="modal-input">
-            <option v-for="d in WEEK_DAYS" :key="d" :value="d">{{ dayName(d) }}</option>
-          </select>
+          </AppSelect>
         </label>
         
         <div class="grid grid-cols-2 gap-3">
-          <label class="field"><span>{{ $t('schedule_admin.start') }} *</span><input v-model="form.startTime" required type="time" class="modal-input" ></label>
-          <label class="field"><span>{{ $t('schedule_admin.end') }} *</span><input v-model="form.endTime" required type="time" class="modal-input" ></label>
+          <label class="field">
+            <span>{{ $t('schedule_admin.day') }} *</span>
+            <AppSelect v-model.number="form.dayOfWeek" class="input-field">
+              <option v-for="d in WEEK_DAYS" :key="d" :value="d">{{ dayName(d) }}</option>
+            </AppSelect>
+          </label>
+          <label class="field">
+            <span>{{ $t('schedule_admin.room') }}</span>
+            <input v-model="form.roomNumber" maxlength="50" class="input-field" placeholder="101" >
+          </label>
         </div>
         
-        <label class="field">
-          <span>{{ $t('schedule_admin.room') }}</span>
-          <input v-model="form.roomNumber" maxlength="50" class="modal-input" placeholder="101" >
-        </label>
-        
-        <div class="flex items-center gap-3 pt-2">
-          <button v-if="scheduleId" type="button" class="btn-ghost text-danger hover:bg-danger-soft" @click="remove">{{ $t('common.delete') }}</button>
-          <span class="flex-1" />
-          <button type="button" class="btn-secondary" @click="isOpen = false">{{ $t('common.cancel') }}</button>
-          <button type="submit" :disabled="saving" class="btn-primary">
-            {{ saving ? $t('common.saving') : $t('common.save') }}
-          </button>
+        <div class="grid grid-cols-2 gap-3">
+          <label class="field"><span>{{ $t('schedule_admin.start') }} *</span><input v-model="form.startTime" required type="time" class="input-field" ></label>
+          <label class="field"><span>{{ $t('schedule_admin.end') }} *</span><input v-model="form.endTime" required type="time" class="input-field" ></label>
         </div>
       </form>
-    </ModalShell>
+      <template #footer>
+        <button v-if="scheduleId" type="button" class="btn-ghost text-danger hover:bg-danger-soft mr-auto" @click="remove">{{ $t('common.delete') }}</button>
+        <button type="button" class="btn-secondary" @click="isOpen = false"><svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg> {{ $t('common.cancel') }}</button>
+        <button type="submit" form="schedule-slot-form" :disabled="saving" class="btn-primary">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+          {{ saving ? $t('common.saving') : $t('common.save') }}
+        </button>
+      </template>
+    </AppModal>
 </template>
 
 <script setup lang="ts">
@@ -145,8 +144,5 @@ const remove = async () => {
 }
 .field > span {
   @apply text-xs font-semibold text-ink-muted uppercase tracking-wider;
-}
-.modal-input {
-  @apply input-field;
 }
 </style>

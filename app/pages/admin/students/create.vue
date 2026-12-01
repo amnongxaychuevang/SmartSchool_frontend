@@ -20,21 +20,21 @@
           <h2 class="card-title"><span class="card-icon bg-primary-soft text-primary-ink">
             <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>
           </span>{{ L('Personal details', 'ຂໍ້ມູນສ່ວນຕົວ') }}</h2>
-          <div class="card-body grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <label class="field col-span-2">
+          <div class="card-body grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <label class="field">
               <span class="field-label">{{ $t('students.full_name_lo') }} <b class="text-danger">*</b></span>
               <input v-model="form.fullNameLo" required maxlength="150" class="input-field" :placeholder="$t('forms.ph_full_name_lo')">
             </label>
-            <label class="field col-span-2">
+            <label class="field">
               <span class="field-label">{{ $t('students.full_name_en') }} <b class="text-danger">*</b></span>
               <input v-model="form.fullNameEn" required maxlength="150" class="input-field" :placeholder="$t('forms.ph_full_name_en')">
             </label>
             <label class="field">
               <span class="field-label">{{ $t('common.gender') }}</span>
-              <select v-model="form.gender" class="input-field">
+              <AppSelect v-model="form.gender" class="input-field">
                 <option value="">{{ L('Please select a gender', 'ກະລຸນາເລືອກເພດ') }}</option>
                 <option v-for="g in GENDERS" :key="g" :value="g">{{ $t(`gender.${g}`) }}</option>
-              </select>
+              </AppSelect>
             </label>
             <label class="field">
               <span class="field-label">{{ L('Date of birth', 'ວັນເດືອນປີເກີດ') }}</span>
@@ -42,14 +42,14 @@
             </label>
             <label class="field">
               <span class="field-label">{{ L('Ethnicity', 'ຊົນເຜົ່າ') }}</span>
-              <select v-model.number="form.ethnicityId" class="input-field">
+              <AppSelect v-model.number="form.ethnicityId" class="input-field">
                 <option :value="0">{{ L('Please select an ethnicity', 'ກະລຸນາເລືອກຊົນເຜົ່າ') }}</option>
                 <option v-for="e in ethnicities" :key="e.ethnicityId" :value="e.ethnicityId">{{ locale === 'lo' ? e.nameLo : e.nameEn }}</option>
-              </select>
+              </AppSelect>
             </label>
             <label class="field">
               <span class="field-label">{{ L('Blood type', 'ກຸ່ມເລືອດ') }}</span>
-              <select v-model="form.bloodType" class="input-field">
+              <AppSelect v-model="form.bloodType" class="input-field">
                 <option value="">{{ L('Please select a blood type', 'ກະລຸນາເລືອກກຸ່ມເລືອດ') }}</option>
                 <optgroup :label="L('With Rh factor', 'ມີ Rh')">
                   <option v-for="b in bloodTypes.filter((x) => x.rh)" :key="b.code" :value="b.code">{{ b.code }}</option>
@@ -57,25 +57,25 @@
                 <optgroup :label="L('Rh not tested', 'ຍັງບໍ່ໄດ້ກວດ Rh')">
                   <option v-for="b in bloodTypes.filter((x) => !x.rh)" :key="b.code" :value="b.code">{{ b.code }}</option>
                 </optgroup>
-              </select>
+              </AppSelect>
             </label>
-            <label class="field col-span-2">
+            <label class="field">
               <span class="field-label">{{ $t('common.class') }} <span class="text-ink-subtle font-normal">({{ currentYear }})</span></span>
-              <select v-model.number="form.classId" class="input-field">
+              <AppSelect v-model.number="form.classId" class="input-field">
                 <option :value="0">{{ L('Please select a class', 'ກະລຸນາເລືອກຫ້ອງຮຽນ') }}</option>
                 <option v-for="c in currentClasses" :key="c.classId" :value="c.classId">{{ locale === 'lo' ? c.classNameLo : c.classNameEn }}</option>
-              </select>
+              </AppSelect>
             </label>
-            <label v-if="!isEdit" class="field col-span-2">
+            <label v-if="!isEdit" class="field">
               <span class="field-label">{{ L('Registration / Admission Fee Structure', 'ຄ່າລົງທະບຽນ / ຄ່າຮຽນທຳອິດ') }}</span>
-              <select v-model.number="form.feeStructureId" class="input-field">
+              <AppSelect v-model.number="form.feeStructureId" class="input-field">
                 <option :value="0">{{ L('No fee invoice now', 'ບໍ່ສ້າງໃບບິນຄ່າລົງທະບຽນຕອນນີ້') }}</option>
                 <option v-for="f in feeStructures" :key="f.feeStructureId" :value="f.feeStructureId">
                   {{ locale === 'lo' ? f.feeType?.nameLo : f.feeType?.nameEn }} — {{ format.kip(f.amount) }} ({{ f.academicYear }})
                 </option>
-              </select>
+              </AppSelect>
             </label>
-            <label class="field col-span-2">
+            <label class="field">
               <span class="field-label">{{ L('Birthplace', 'ບ້ານເກີດ') }}</span>
               <input v-model="form.birthPlace" maxlength="150" class="input-field">
             </label>
@@ -87,24 +87,25 @@
           <h2 class="card-title"><span class="card-icon bg-primary-soft text-primary-ink">
             <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a2 2 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /><path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
           </span>{{ $t('common.address') }}</h2>
-          <div class="card-body grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+          <div class="card-body grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-3">
             <label class="field">
               <span class="field-label">{{ L('Province', 'ແຂວງ') }}</span>
-              <select v-model.number="form.provinceId" class="input-field" @change="form.districtId = 0">
+              <AppSelect v-model.number="form.provinceId" class="input-field" @change="form.districtId = 0">
                 <option :value="0">{{ L('Please select a province', 'ກະລຸນາເລືອກແຂວງ') }}</option>
                 <option v-for="p in provinces" :key="p.provinceId" :value="p.provinceId">{{ placeName(p) }}</option>
-              </select>
+              </AppSelect>
             </label>
             <label class="field">
               <span class="field-label">{{ L('District', 'ເມືອງ') }}</span>
-              <select v-model.number="form.districtId" class="input-field" :disabled="!form.provinceId">
+              <AppSelect v-model.number="form.districtId" class="input-field" :disabled="!form.provinceId">
                 <option :value="0">{{ form.provinceId ? L('Please select a district', 'ກະລຸນາເລືອກເມືອງ') : L('Please select a province first', 'ກະລຸນາເລືອກແຂວງກ່ອນ') }}</option>
                 <option v-for="d in districtsOf(form.provinceId)" :key="d.districtId" :value="d.districtId">{{ placeName(d) }}</option>
-              </select>
+              </AppSelect>
             </label>
             <label class="field"><span class="field-label">{{ L('Village', 'ບ້ານ') }}</span><input v-model="form.village" maxlength="100" class="input-field"></label>
+            <label class="field"><span class="field-label">{{ L('Unit', 'ໜ່ວຍ') }}</span><input v-model="form.unit" maxlength="50" class="input-field"></label>
             <label class="field">
-              <span class="field-label">{{ L('House no. / details', 'ເລກເຮືອນ / ລາຍລະອຽດ') }}</span>
+              <span class="field-label">{{ L('House No.', 'ເຮືອນເລກທີ') }}</span>
               <input v-model="form.address" maxlength="100" class="input-field">
             </label>
           </div>
@@ -137,42 +138,44 @@
       <section class="panel overflow-hidden">
         <div class="px-4 pt-5 pb-4 flex flex-col items-center text-center">
           <!-- Photo: click to choose; saved together with the student -->
-          <button
-            type="button"
-            class="group relative rounded-full ring-4 ring-[rgb(var(--surface))] focus-visible:outline-none focus-visible:ring-primary"
-            :aria-label="shownPhoto ? L('Change photo', 'ປ່ຽນຮູບ') : L('Add photo', 'ເພີ່ມຮູບ')"
-            @click="pickPhoto"
-          >
-            <PersonAvatar :name="form.fullNameLo || form.fullNameEn || '?'" :photo-url="shownPhoto" size="xl" />
-            <span class="absolute inset-0 rounded-full bg-black/45 text-white flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity">
-              <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" /><path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
-              {{ shownPhoto ? L('Change', 'ປ່ຽນຮູບ') : L('Add photo', 'ເພີ່ມຮູບ') }}
-            </span>
-            <span class="absolute bottom-0.5 right-0.5 w-7 h-7 rounded-full bg-primary text-white flex items-center justify-center ring-2 ring-[rgb(var(--surface))]">
-              <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" /></svg>
-            </span>
-          </button>
+          <div class="relative inline-block">
+            <button
+              type="button"
+              class="group relative rounded-full ring-4 ring-[rgb(var(--surface))] focus-visible:outline-none focus-visible:ring-primary"
+              :aria-label="shownPhoto ? L('Change photo', 'ປ່ຽນຮູບ') : L('Add photo', 'ເພີ່ມຮູບ')"
+              @click="pickPhoto"
+            >
+              <PersonAvatar :name="form.fullNameLo || form.fullNameEn || '?'" :photo-url="shownPhoto" size="xl" />
+              <span class="absolute inset-0 rounded-full bg-black/45 text-white flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" /><path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                {{ shownPhoto ? L('Change', 'ປ່ຽນຮູບ') : L('Add photo', 'ເພີ່ມຮູບ') }}
+              </span>
+              <span class="absolute bottom-0.5 right-0.5 w-7 h-7 rounded-full bg-primary text-white flex items-center justify-center ring-2 ring-[rgb(var(--surface))]">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" /></svg>
+              </span>
+            </button>
+            <button
+              v-if="shownPhoto"
+              type="button"
+              class="absolute -top-0.5 -right-0.5 w-6 h-6 rounded-full bg-red-600 text-white flex items-center justify-center ring-2 ring-[rgb(var(--surface))] hover:bg-red-700 transition-colors"
+              :title="L('Remove photo', 'ລຶບຮູບ')"
+              :aria-label="L('Remove photo', 'ລຶບຮູບ')"
+              @click="removePhoto"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 text-white" fill="none" viewBox="0 0 24 24" stroke="white" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+            </button>
+          </div>
           <input ref="photoInput" type="file" accept="image/jpeg,image/png,image/webp" class="sr-only" tabindex="-1" @change="onPhotoPicked">
           <p v-if="photoError" role="alert" class="mt-1.5 text-xs text-danger">{{ photoError }}</p>
-          <button v-else-if="shownPhoto" type="button" class="mt-1.5 text-xs text-ink-subtle hover:text-danger" @click="removePhoto">
-            {{ L('Remove photo', 'ລຶບຮູບ') }}
-          </button>
           <p class="mt-2 text-base font-bold text-ink leading-tight break-words max-w-full">
-            {{ form.fullNameLo || L('Student name', 'ຊື່ນັກຮຽນ') }}
+            {{ (locale === 'lo' ? form.fullNameLo || form.fullNameEn : form.fullNameEn || form.fullNameLo) || L('Student name', 'ຊື່ນັກຮຽນ') }}
           </p>
-          <p class="text-xs text-ink-subtle break-words max-w-full">{{ form.fullNameEn || '—' }}</p>
           <p v-if="form.studentCode" class="mt-1 text-xs font-mono text-ink-muted">{{ form.studentCode }}</p>
           <div class="mt-3 flex flex-wrap justify-center gap-1.5">
             <span :class="STATUS_BADGE[form.status]">{{ statusLabel(form.status) }}</span>
             <span class="badge-neutral">{{ selectedClassName || L('No class', 'ບໍ່ມີຫ້ອງ') }}</span>
             <span v-if="form.gender" class="badge-neutral">{{ $t(`gender.${form.gender}`) }}</span>
           </div>
-        </div>
-        <div class="px-4 py-3 border-t border-line grid grid-cols-2 gap-2">
-          <NuxtLink to="/admin/students" class="btn-secondary">{{ $t('common.cancel') }}</NuxtLink>
-          <button type="submit" :disabled="isSubmitting" class="btn-primary">
-            {{ isSubmitting ? $t('common.saving') : $t('common.save') }}
-          </button>
         </div>
       </section>
 
@@ -262,9 +265,9 @@
                 </button>
               </div>
               <div class="flex items-center gap-2">
-                <select v-model="p.relationship" class="input-field !min-h-8 !py-1 text-xs flex-1" :aria-label="L('Relationship', 'ຄວາມສຳພັນ')">
+                <AppSelect v-model="p.relationship" class="input-field !min-h-8 !py-1 text-xs flex-1" :aria-label="L('Relationship', 'ຄວາມສຳພັນ')">
                   <option v-for="r in RELATIONSHIPS" :key="r" :value="r">{{ relationshipLabel(r) }}</option>
-                </select>
+                </AppSelect>
                 <label class="flex items-center gap-1.5 text-xs text-ink-muted cursor-pointer whitespace-nowrap">
                   <input type="radio" name="primaryContact" :checked="p.isPrimaryContact" class="accent-[rgb(var(--primary))]" @change="setPrimary(i)">
                   {{ L('Primary', 'ຜູ້ຕິດຕໍ່ຫຼັກ') }}
@@ -274,6 +277,14 @@
           </ul>
         </div>
       </section>
+
+      <div class="panel px-4 py-3 grid grid-cols-2 gap-2">
+        <NuxtLink to="/admin/students" class="btn-secondary"><svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg> {{ $t('common.cancel') }}</NuxtLink>
+        <button type="submit" :disabled="isSubmitting" class="btn-primary">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+          {{ isSubmitting ? $t('common.saving') : $t('common.save') }}
+        </button>
+      </div>
       </div>
     </form>
   </div>
@@ -335,6 +346,7 @@ const form = reactive({
   bloodType: '',
   birthPlace: '',
   village: '',
+  unit: '',
   provinceId: 0,
   districtId: 0,
   address: '',
@@ -492,6 +504,7 @@ const addParent = (p: ParentOption) => {
   });
   parentQuery.value = '';
   activeIndex.value = 0;
+  pickerOpen.value = false;
 };
 
 const setPrimary = (index: number) => form.parents.forEach((p, i) => (p.isPrimaryContact = i === index));
@@ -506,7 +519,7 @@ const removeParent = (index: number) => {
 const errorMessage = (err: unknown, fallback: string) =>
   (err as { data?: { message?: string } })?.data?.message || (err instanceof Error && err.message) || fallback;
 
-const OPTIONAL_TEXT = ['gender', 'dateOfBirth', 'bloodType', 'birthPlace', 'village',
+const OPTIONAL_TEXT = ['gender', 'dateOfBirth', 'bloodType', 'birthPlace', 'village', 'unit',
   'address', 'previousSchool', 'medicalNotes', 'notes'] as const;
 
 const handleSubmit = async () => {

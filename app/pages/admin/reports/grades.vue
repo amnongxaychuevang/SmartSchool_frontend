@@ -25,11 +25,11 @@
     <div class="flex flex-col sm:flex-row sm:items-center gap-4">
       <SearchInput v-model="searchInput" class="flex-1 max-w-md" :placeholder="t('grades_report.search_placeholder')" @input="handleSearch" @clear="clearSearch" />
       <div class="flex items-center gap-3">
-        <select v-model="filterStatus" class="input-field w-auto" @change="applyFilters">
+        <AppSelect v-model="filterStatus" class="input-field w-auto" @change="applyFilters">
           <option value="all">{{ t('grades_report.all_status') }}</option>
           <option value="published">{{ t('grades_report.published') }}</option>
           <option value="unpublished">{{ t('grades_report.unpublished') }}</option>
-        </select>
+        </AppSelect>
         <input v-model="filterMonth" type="month" class="input-field w-auto" @change="applyFilters">
       </div>
       <ExportButton path="/reports/grades/export" permission="reports.export" :filters="{ search: searchInput, published: filterStatus === 'published' ? 'true' : filterStatus === 'unpublished' ? 'false' : '', gradeMonth: filterMonth, }" file-base="grades" class="ml-auto" />
@@ -82,8 +82,9 @@
         :current-page="currentPage"
         :total-pages="totalPages"
         :total="academicsStore.gradesTotal"
-        :page-size="GRADES_PER_PAGE"
+        :page-size="pageSize"
         @update:page="onPageChange"
+        @update:page-size="onPageSizeChange"
       />
     </section>
   </div>
@@ -105,7 +106,8 @@ const searchInput = ref('');
 const filterStatus = ref('all');
 const filterMonth = ref('');
 const currentPage = ref(1);
-const totalPages = computed(() => Math.ceil((academicsStore.gradesTotal || 1) / GRADES_PER_PAGE));
+const pageSize = ref(GRADES_PER_PAGE);
+const totalPages = computed(() => Math.ceil((academicsStore.gradesTotal || 1) / pageSize.value));
 
 let searchTimer: ReturnType<typeof setTimeout> | null = null;
 const handleSearch = () => {
@@ -114,9 +116,14 @@ const handleSearch = () => {
 };
 const clearSearch = () => { searchInput.value = ''; currentPage.value = 1; };
 const applyFilters = () => { currentPage.value = 1; };
+const onPageSizeChange = (size: number) => {
+  pageSize.value = size;
+  currentPage.value = 1;
+  refreshData();
+};
 
 const refreshData = async () => {
-  await academicsStore.fetchGrades({ page: currentPage.value });
+  await academicsStore.fetchGrades({ page: currentPage.value, limit: pageSize.value });
 };
 
 onMounted(() => {

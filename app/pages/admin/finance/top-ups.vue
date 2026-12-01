@@ -4,10 +4,10 @@
     <div class="flex flex-col sm:flex-row sm:items-center gap-4">
       <SearchInput v-model="searchInput" class="flex-1 max-w-md" :placeholder="$t('topups.search')" @input="handleSearch" @clear="clearSearch" />
       <div class="flex flex-1 flex-wrap items-center gap-3">
-        <select v-model="statusFilter" class="input-field w-auto sm:w-44" :aria-label="$t('common.status')" @change="handleFilter">
+        <AppSelect v-model="statusFilter" class="input-field w-auto sm:w-44" :aria-label="$t('common.status')" @change="handleFilter">
           <option value="">{{ $t('topups.all_status') }}</option>
           <option v-for="s in statuses" :key="s" :value="s">{{ $t(`status.${s}`) }}</option>
-        </select>
+        </AppSelect>
       </div>
     </div>
 
@@ -65,10 +65,31 @@
                 <span v-else class="text-ink-subtle">—</span>
               </td>
               <td class="text-right">
-                <div v-if="req.status === 'pending'" class="inline-flex gap-2">
-                  <button type="button" class="btn-danger min-h-8 px-3" @click="openReject(req)">{{ $t('common.reject') }}</button>
-                  <button type="button" class="btn-primary min-h-8 px-3" @click="openApprove(req)">{{ $t('common.approve') }}</button>
+                <div v-if="req.status === 'pending'" class="inline-flex items-center justify-end gap-1.5">
+                  <button
+                    type="button"
+                    class="inline-flex items-center justify-center w-8 h-8 rounded border border-danger-line bg-danger-soft text-danger hover:bg-danger hover:text-white transition-colors"
+                    :title="$t('common.reject')"
+                    :aria-label="$t('common.reject')"
+                    @click="openReject(req)"
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    class="inline-flex items-center justify-center w-8 h-8 rounded border border-emerald-500/30 bg-emerald-500/10 text-emerald-600 hover:bg-emerald-600 hover:text-white transition-colors"
+                    :title="$t('common.approve')"
+                    :aria-label="$t('common.approve')"
+                    @click="openApprove(req)"
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                    </svg>
+                  </button>
                 </div>
+                <span v-else class="text-ink-subtle">—</span>
               </td>
             </tr>
           </tbody>
@@ -102,8 +123,9 @@
         <p v-if="reject.error" role="alert" class="mt-3 rounded border border-danger-line bg-danger-soft px-3 py-2 text-sm text-danger">{{ reject.error }}</p>
       </form>
       <template #footer>
-        <button type="button" class="btn-secondary" :disabled="reject.busy" @click="reject.open = false">{{ $t('common.cancel') }}</button>
+        <button type="button" class="btn-secondary" :disabled="reject.busy" @click="reject.open = false"><svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg> {{ $t('common.cancel') }}</button>
         <button type="submit" form="reject-form" class="btn-danger" :disabled="reject.busy || !reject.reason">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
           {{ reject.busy ? $t('common.saving') : $t('topups.reject_confirm') }}
         </button>
       </template>

@@ -3,9 +3,9 @@
     <!-- Header + Search / Filters -->
     <div class="flex flex-col sm:flex-row sm:items-center gap-4">
       <SearchInput v-model="search" class="flex-1 max-w-md" :placeholder="$t('leave_admin.search_ph')" :aria-label="$t('leave_admin.search_ph')" @input="onSearch" @clear="load(1)" />
-      <select v-model="status" class="input-field w-full sm:w-44" :aria-label="$t('leave_admin.col_status')" @change="load(1)">
+      <AppSelect v-model="status" class="input-field w-full sm:w-44" :aria-label="$t('leave_admin.col_status')" @change="load(1)">
         <option v-for="opt in statusOptions" :key="opt.id" :value="opt.id">{{ opt.label }}</option>
-      </select>
+      </AppSelect>
     </div>
 
     <section class="panel overflow-hidden">
@@ -16,9 +16,14 @@
           <thead>
             <tr>
               <th class="w-10 text-center whitespace-nowrap">#</th>
+              <th class="w-10 whitespace-nowrap" />
               <th class="whitespace-nowrap">{{ $t('leave_admin.col_student') }}</th>
+              <th class="whitespace-nowrap">{{ $t('cards_admin.col_student_code') }}</th>
+              <th class="whitespace-nowrap">{{ locale === 'lo' ? 'ຫ້ອງ' : 'Class' }}</th>
               <th class="whitespace-nowrap">{{ $t('leave_admin.col_parent') }}</th>
+              <th class="whitespace-nowrap">{{ $t('common.phone') }}</th>
               <th class="whitespace-nowrap">{{ $t('leave_admin.col_dates') }}</th>
+              <th class="whitespace-nowrap text-center">{{ locale === 'lo' ? 'ຈຳນວນມື້' : 'Days' }}</th>
               <th class="whitespace-nowrap">{{ $t('leave_admin.col_reason') }}</th>
               <th class="whitespace-nowrap">{{ $t('leave_admin.col_requested') }}</th>
               <th class="whitespace-nowrap">{{ $t('leave_admin.col_status') }}</th>
@@ -29,24 +34,28 @@
             <tr v-for="(req, i) in requests" :key="req.leaveId">
               <td class="text-center tnum text-ink-subtle text-xs">{{ (page - 1) * pageSize + i + 1 }}</td>
               <td class="whitespace-nowrap">
-                <div class="flex items-center gap-2">
-                  <PersonAvatar :name="pick(req.student.fullNameLo, req.student.fullNameEn)" :photo-url="req.student.photoUrl" size="xs" />
-                  <div>
-                    <p class="text-xs font-semibold leading-tight">{{ pick(req.student.fullNameLo, req.student.fullNameEn) }}</p>
-                    <p class="text-[11px] text-ink-muted leading-tight">
-                      <span class="tnum">{{ req.student.studentCode }}</span>
-                      <template v-if="classOf(req)"> · {{ classOf(req) }}</template>
-                    </p>
-                  </div>
-                </div>
+                <PersonAvatar :name="pick(req.student.fullNameLo, req.student.fullNameEn)" :photo-url="req.student.photoUrl" size="sm" />
               </td>
               <td class="whitespace-nowrap">
-                <p class="text-xs leading-tight">{{ pick(req.parent?.fullNameLo, req.parent?.fullNameEn) || '—' }}</p>
-                <p class="text-[11px] text-ink-muted tnum leading-tight">{{ req.parent?.phoneNumber || '' }}</p>
+                <p class="text-xs font-semibold leading-tight">{{ pick(req.student.fullNameLo, req.student.fullNameEn) }}</p>
               </td>
-              <td class="whitespace-nowrap">
-                <p class="text-xs tnum leading-tight">{{ f.date(req.startDate) }} – {{ f.date(req.endDate) }}</p>
-                <p class="text-[11px] text-ink-muted leading-tight">{{ $t('leave_admin.days', { count: dayCount(req) }) }}</p>
+              <td class="whitespace-nowrap text-xs text-ink-muted font-mono tnum">
+                {{ req.student.studentCode }}
+              </td>
+              <td class="whitespace-nowrap text-xs text-ink-muted">
+                {{ classOf(req) || '—' }}
+              </td>
+              <td class="whitespace-nowrap text-xs">
+                {{ pick(req.parent?.fullNameLo, req.parent?.fullNameEn) || '—' }}
+              </td>
+              <td class="whitespace-nowrap text-xs text-ink-muted tnum font-mono">
+                {{ req.parent?.phoneNumber || '—' }}
+              </td>
+              <td class="whitespace-nowrap text-xs tnum">
+                {{ f.date(req.startDate) }} – {{ f.date(req.endDate) }}
+              </td>
+              <td class="whitespace-nowrap text-center text-xs text-ink-muted tnum">
+                {{ $t('leave_admin.days', { count: dayCount(req) }) }}
               </td>
               <td class="max-w-xs">
                 <p class="text-xs line-clamp-1 whitespace-normal leading-tight" :title="req.reason || ''">{{ req.reason || '—' }}</p>
@@ -60,8 +69,28 @@
               <td class="text-right whitespace-nowrap">
                 <template v-if="req.status === 'pending'">
                   <div class="inline-flex items-center gap-1.5">
-                    <button type="button" class="btn-secondary h-7 px-2.5 text-xs" @click="decide(req, 'rejected')">{{ $t('leave_admin.reject') }}</button>
-                    <button type="button" class="btn-primary h-7 px-2.5 text-xs" @click="decide(req, 'approved')">{{ $t('leave_admin.approve') }}</button>
+                    <button
+                      type="button"
+                      class="w-8 h-8 rounded-lg border border-danger-line bg-danger-soft text-danger hover:bg-danger/15 flex items-center justify-center transition-colors"
+                      :title="$t('leave_admin.reject')"
+                      :aria-label="$t('leave_admin.reject')"
+                      @click="decide(req, 'rejected')"
+                    >
+                      <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                      </svg>
+                    </button>
+                    <button
+                      type="button"
+                      class="w-8 h-8 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 flex items-center justify-center transition-colors"
+                      :title="$t('leave_admin.approve')"
+                      :aria-label="$t('leave_admin.approve')"
+                      @click="decide(req, 'approved')"
+                    >
+                      <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                      </svg>
+                    </button>
                   </div>
                 </template>
                 <span v-else class="text-xs text-ink-subtle">—</span>

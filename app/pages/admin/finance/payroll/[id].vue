@@ -275,193 +275,167 @@
     </section>
 
     <!-- Edit Item Modal -->
-    <ModalShell v-if="editingItem" :open="true" @close="editingItem = null">
-      <div class="panel max-w-xl w-full p-6 shadow-2xl relative max-h-[90vh] overflow-y-auto">
-        <div class="flex items-center justify-between pb-4 border-b border-line mb-4">
-          <div>
-            <h3 class="font-bold text-lg text-ink">{{ $t('payroll.edit_item') }}</h3>
-            <p class="text-xs text-ink-muted">
-              {{ locale === 'lo' ? editingItem.teacher?.fullNameLo : editingItem.teacher?.fullNameEn }}
-              ({{ editingItem.teacher?.teacherCode }})
-            </p>
+    <AppModal
+      :open="!!editingItem"
+      :title="$t('payroll.edit_item')"
+      :subtitle="editingItemSubtitle"
+      size="lg"
+      @update:open="val => { if (!val) editingItem = null }"
+    >
+      <form v-if="editingItem" id="payroll-edit-item-form" class="flex flex-col gap-4" @submit.prevent="saveItem">
+        <!-- Base Salary -->
+        <FormField v-slot="{ id }" :label="$t('payroll.base_salary')" required>
+          <input
+            :id="id"
+            v-model.number="editForm.baseSalary"
+            type="number"
+            min="0"
+            required
+            class="input-field tnum"
+          >
+        </FormField>
+
+        <!-- Allowances Section -->
+        <div class="p-3.5 rounded-xl bg-emerald-500/5 border border-emerald-500/20 flex flex-col gap-3">
+          <p class="text-xs font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">
+            {{ $t('payroll.earnings') }}
+          </p>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <FormField v-slot="{ id }" :label="$t('payroll.teaching_allowance')">
+              <input
+                :id="id"
+                v-model.number="editForm.teachingAllowance"
+                type="number"
+                min="0"
+                class="input-field tnum"
+              >
+            </FormField>
+            <FormField v-slot="{ id }" :label="$t('payroll.attendance_bonus')">
+              <input
+                :id="id"
+                v-model.number="editForm.attendanceBonus"
+                type="number"
+                min="0"
+                class="input-field tnum"
+              >
+            </FormField>
+            <FormField v-slot="{ id }" :label="$t('payroll.other_allowance')">
+              <input
+                :id="id"
+                v-model.number="editForm.otherAllowance"
+                type="number"
+                min="0"
+                class="input-field tnum"
+              >
+            </FormField>
           </div>
-          <button type="button" class="text-ink-subtle hover:text-ink" @click="editingItem = null">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
         </div>
 
-        <form class="flex flex-col gap-4" @submit.prevent="saveItem">
-          <!-- Base Salary -->
-          <FormField v-slot="{ id }" :label="$t('payroll.base_salary')" required>
+        <!-- Deductions Section -->
+        <div class="p-3.5 rounded-xl bg-red-500/5 border border-red-500/20 flex flex-col gap-3">
+          <p class="text-xs font-bold text-red-500 uppercase tracking-wider">
+            {{ $t('payroll.deductions') }}
+          </p>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <FormField v-slot="{ id }" :label="$t('payroll.absence_deduction')">
+              <input
+                :id="id"
+                v-model.number="editForm.absenceDeduction"
+                type="number"
+                min="0"
+                class="input-field tnum"
+              >
+            </FormField>
+            <FormField v-slot="{ id }" :label="$t('payroll.tax_deduction')">
+              <input
+                :id="id"
+                v-model.number="editForm.taxDeduction"
+                type="number"
+                min="0"
+                class="input-field tnum"
+              >
+            </FormField>
+            <FormField v-slot="{ id }" :label="$t('payroll.other_deduction')">
+              <input
+                :id="id"
+                v-model.number="editForm.otherDeduction"
+                type="number"
+                min="0"
+                class="input-field tnum"
+              >
+            </FormField>
+          </div>
+        </div>
+
+        <!-- Live Calculated Net Salary -->
+        <div class="p-3 rounded-xl bg-surface-2 border border-line flex items-center justify-between">
+          <span class="text-xs font-semibold text-ink-muted">{{ $t('payroll.net_salary') }}:</span>
+          <span class="text-lg font-bold text-emerald-600 dark:text-emerald-400 tnum">
+            {{ f.kip(previewNetSalary) }}
+          </span>
+        </div>
+
+        <!-- Bank Account Info -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <FormField v-slot="{ id }" :label="$t('payroll.bank_name')">
             <input
               :id="id"
-              v-model.number="editForm.baseSalary"
-              type="number"
-              min="0"
-              required
-              class="input-field w-full font-mono text-sm"
+              v-model="editForm.bankName"
+              type="text"
+              class="input-field"
             >
           </FormField>
-
-          <!-- Allowances Section -->
-          <div class="p-3.5 rounded-xl bg-emerald-500/5 border border-emerald-500/20 flex flex-col gap-3">
-            <p class="text-xs font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">
-              {{ $t('payroll.earnings') }}
-            </p>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <FormField v-slot="{ id }" :label="$t('payroll.teaching_allowance')">
-                <input
-                  :id="id"
-                  v-model.number="editForm.teachingAllowance"
-                  type="number"
-                  min="0"
-                  class="input-field w-full font-mono text-xs"
-                >
-              </FormField>
-              <FormField v-slot="{ id }" :label="$t('payroll.attendance_bonus')">
-                <input
-                  :id="id"
-                  v-model.number="editForm.attendanceBonus"
-                  type="number"
-                  min="0"
-                  class="input-field w-full font-mono text-xs"
-                >
-              </FormField>
-              <FormField v-slot="{ id }" :label="$t('payroll.other_allowance')">
-                <input
-                  :id="id"
-                  v-model.number="editForm.otherAllowance"
-                  type="number"
-                  min="0"
-                  class="input-field w-full font-mono text-xs"
-                >
-              </FormField>
-            </div>
-          </div>
-
-          <!-- Deductions Section -->
-          <div class="p-3.5 rounded-xl bg-red-500/5 border border-red-500/20 flex flex-col gap-3">
-            <p class="text-xs font-bold text-red-500 uppercase tracking-wider">
-              {{ $t('payroll.deductions') }}
-            </p>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <FormField v-slot="{ id }" :label="$t('payroll.absence_deduction')">
-                <input
-                  :id="id"
-                  v-model.number="editForm.absenceDeduction"
-                  type="number"
-                  min="0"
-                  class="input-field w-full font-mono text-xs"
-                >
-              </FormField>
-              <FormField v-slot="{ id }" :label="$t('payroll.tax_deduction')">
-                <input
-                  :id="id"
-                  v-model.number="editForm.taxDeduction"
-                  type="number"
-                  min="0"
-                  class="input-field w-full font-mono text-xs"
-                >
-              </FormField>
-              <FormField v-slot="{ id }" :label="$t('payroll.other_deduction')">
-                <input
-                  :id="id"
-                  v-model.number="editForm.otherDeduction"
-                  type="number"
-                  min="0"
-                  class="input-field w-full font-mono text-xs"
-                >
-              </FormField>
-            </div>
-          </div>
-
-          <!-- Live Calculated Net Salary -->
-          <div class="p-3 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-between">
-            <span class="text-xs font-semibold text-ink-muted">{{ $t('payroll.net_salary') }}:</span>
-            <span class="text-lg font-bold text-emerald-600 dark:text-emerald-400 tnum font-mono">
-              {{ f.kip(previewNetSalary) }}
-            </span>
-          </div>
-
-          <!-- Bank Account Info -->
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <FormField v-slot="{ id }" :label="$t('payroll.bank_name')">
-              <input
-                :id="id"
-                v-model="editForm.bankName"
-                type="text"
-                class="input-field w-full text-xs"
-              >
-            </FormField>
-            <FormField v-slot="{ id }" :label="$t('payroll.bank_account_name')">
-              <input
-                :id="id"
-                v-model="editForm.bankAccountName"
-                type="text"
-                class="input-field w-full text-xs"
-              >
-            </FormField>
-            <FormField v-slot="{ id }" :label="$t('payroll.bank_account_number')">
-              <input
-                :id="id"
-                v-model="editForm.bankAccountNumber"
-                type="text"
-                class="input-field w-full text-xs font-mono"
-              >
-            </FormField>
-          </div>
-
-          <!-- Notes -->
-          <div>
-            <label class="block text-xs font-semibold text-ink-muted mb-1">{{ $t('payroll.notes') }}</label>
-            <textarea
-              v-model="editForm.notes"
-              rows="2"
-              class="input-field w-full text-xs"
-              :placeholder="$t('payroll.notes_placeholder')"
-            />
-          </div>
-
-          <div class="flex items-center justify-end gap-3 pt-3 border-t border-line mt-2">
-            <button type="button" class="btn-secondary" @click="editingItem = null">
-              {{ $t('payroll.cancel') }}
-            </button>
-            <button type="submit" class="btn-primary" :disabled="saving">
-              <span v-if="saving">{{ $t('common.processing') }}</span>
-              <span v-else>{{ $t('payroll.save') }}</span>
-            </button>
-          </div>
-        </form>
-      </div>
-    </ModalShell>
-
-    <!-- Printable Payslip Modal -->
-    <ModalShell v-if="payslipItem" :open="true" @close="payslipItem = null">
-      <div class="panel max-w-2xl w-full p-6 sm:p-8 shadow-2xl relative max-h-[90vh] overflow-y-auto print:max-w-none print:shadow-none print:border-none print:p-0">
-        <!-- Close & Print buttons (hidden during print) -->
-        <div class="flex items-center justify-between pb-4 border-b border-line mb-6 print:hidden">
-          <h3 class="font-bold text-lg text-ink">{{ $t('payroll.payslip_title') }}</h3>
-          <div class="flex items-center gap-2">
-            <button
-              type="button"
-              class="btn-primary flex items-center gap-2 text-xs"
-              @click="printPayslip"
+          <FormField v-slot="{ id }" :label="$t('payroll.bank_account_name')">
+            <input
+              :id="id"
+              v-model="editForm.bankAccountName"
+              type="text"
+              class="input-field"
             >
-              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
-              </svg>
-              <span>{{ $t('payroll.print') }}</span>
-            </button>
-            <button type="button" class="text-ink-subtle hover:text-ink p-1" @click="payslipItem = null">
-              <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-              </svg>
-            </button>
-          </div>
+          </FormField>
+          <FormField v-slot="{ id }" :label="$t('payroll.bank_account_number')">
+            <input
+              :id="id"
+              v-model="editForm.bankAccountNumber"
+              type="text"
+              class="input-field tnum"
+            >
+          </FormField>
         </div>
 
+        <!-- Notes -->
+        <FormField v-slot="{ id }" :label="$t('payroll.notes')">
+          <textarea
+            :id="id"
+            v-model="editForm.notes"
+            rows="2"
+            class="input-field"
+            :placeholder="$t('payroll.notes_placeholder')"
+          />
+        </FormField>
+      </form>
+
+      <template #footer>
+        <button type="button" class="btn-secondary" @click="editingItem = null">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+          {{ $t('payroll.cancel') }}
+        </button>
+        <button type="submit" form="payroll-edit-item-form" class="btn-primary" :disabled="saving">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+          <span v-if="saving">{{ $t('common.processing') }}</span>
+          <span v-else>{{ $t('payroll.save') }}</span>
+        </button>
+      </template>
+    </AppModal>
+
+    <!-- Printable Payslip Modal -->
+    <AppModal
+      :open="!!payslipItem"
+      :title="$t('payroll.payslip_title')"
+      size="xl"
+      @update:open="val => { if (!val) payslipItem = null }"
+    >
+      <template v-if="payslipItem">
         <!-- Printable Document Body -->
         <div class="payslip-print-area text-slate-800 dark:text-slate-100 font-sans">
           <!-- School Header -->
@@ -597,68 +571,75 @@
             </div>
           </div>
         </div>
-      </div>
-    </ModalShell>
+      </template>
+
+      <template #footer>
+        <button type="button" class="btn-secondary print:hidden" @click="payslipItem = null">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+          {{ $t('common.close') }}
+        </button>
+        <button type="button" class="btn-primary print:hidden" @click="printPayslip">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+          </svg>
+          <span>{{ $t('payroll.print') }}</span>
+        </button>
+      </template>
+    </AppModal>
 
     <!-- Slip Lightbox Modal -->
-    <ModalShell v-if="viewingSlipItem" :open="true" backdrop="dark" @close="viewingSlipItem = null">
-      <div class="panel max-w-lg w-full p-5 shadow-2xl relative flex flex-col gap-4">
-        <div class="flex items-center justify-between pb-3 border-b border-line">
-          <div>
-            <h3 class="font-bold text-base text-ink">{{ $t('payroll.transfer_slip') }}</h3>
-            <p class="text-xs text-ink-muted">
-              {{ locale === 'lo' ? viewingSlipItem.teacher?.fullNameLo : viewingSlipItem.teacher?.fullNameEn }}
-              · {{ f.kip(viewingSlipItem.netSalary) }}
-            </p>
+    <AppModal
+      :open="!!viewingSlipItem"
+      :title="$t('payroll.transfer_slip')"
+      :subtitle="viewingSlipSubtitle"
+      size="md"
+      @update:open="val => { if (!val) viewingSlipItem = null }"
+    >
+      <template v-if="viewingSlipItem">
+        <div class="flex flex-col gap-4">
+          <div class="flex justify-center bg-black/10 rounded-xl overflow-hidden p-2">
+            <img
+              v-if="viewingSlipItem.slipUrl"
+              :src="mediaUrl(viewingSlipItem.slipUrl)!"
+              :alt="$t('payroll.transfer_slip')"
+              class="max-h-[60vh] object-contain rounded-lg shadow-md"
+            >
           </div>
-          <button type="button" class="text-ink-subtle hover:text-ink p-1" @click="viewingSlipItem = null">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
-        </div>
 
-        <div class="flex justify-center bg-black/10 rounded-xl overflow-hidden p-2">
-          <img
-            v-if="viewingSlipItem.slipUrl"
-            :src="mediaUrl(viewingSlipItem.slipUrl)!"
-            :alt="$t('payroll.transfer_slip')"
-            class="max-h-[60vh] object-contain rounded-lg shadow-md"
-          >
-        </div>
-
-        <div class="grid grid-cols-2 gap-2 text-xs p-3 rounded-xl bg-surface-sunken border border-line">
-          <div>
-            <span class="text-ink-subtle block">{{ $t('payroll.bank_info') }}:</span>
-            <span class="font-medium text-ink">{{ viewingSlipItem.bankName || 'BCEL' }}</span>
-            <span class="text-[11px] block font-mono text-ink-muted">{{ viewingSlipItem.bankAccountNumber || '—' }}</span>
-          </div>
-          <div class="text-right">
-            <span class="text-ink-subtle block">{{ $t('payroll.net_salary') }}:</span>
-            <span class="font-bold text-emerald-600 dark:text-emerald-400 font-mono text-sm">{{ f.kip(viewingSlipItem.netSalary) }}</span>
+          <div class="grid grid-cols-2 gap-2 text-xs p-3 rounded-xl bg-surface-sunken border border-line">
+            <div>
+              <span class="text-ink-subtle block">{{ $t('payroll.bank_info') }}:</span>
+              <span class="font-medium text-ink">{{ viewingSlipItem.bankName || 'BCEL' }}</span>
+              <span class="text-[11px] block tnum text-ink-muted">{{ viewingSlipItem.bankAccountNumber || '—' }}</span>
+            </div>
+            <div class="text-right">
+              <span class="text-ink-subtle block">{{ $t('payroll.net_salary') }}:</span>
+              <span class="font-bold text-emerald-600 dark:text-emerald-400 tnum text-sm">{{ f.kip(viewingSlipItem.netSalary) }}</span>
+            </div>
           </div>
         </div>
+      </template>
 
-        <div class="flex items-center justify-end gap-2 pt-2 border-t border-line">
-          <button
-            type="button"
-            class="btn-secondary text-xs text-red-500 hover:text-red-700"
-            @click="deleteItemSlip(viewingSlipItem); viewingSlipItem = null"
-          >
-            {{ $t('payroll.delete_slip') }}
-          </button>
-          <a
-            v-if="viewingSlipItem.slipUrl"
-            :href="mediaUrl(viewingSlipItem.slipUrl)!"
-            target="_blank"
-            download
-            class="btn-primary text-xs"
-          >
-            {{ $t('common.download') }}
-          </a>
-        </div>
-      </div>
-    </ModalShell>
+      <template #footer>
+        <button
+          v-if="viewingSlipItem"
+          type="button"
+          class="btn-secondary text-red-500 hover:text-red-700"
+          @click="deleteItemSlip(viewingSlipItem); viewingSlipItem = null"
+        >
+          {{ $t('payroll.delete_slip') }}
+        </button>
+        <a
+          v-if="viewingSlipItem?.slipUrl"
+          :href="mediaUrl(viewingSlipItem.slipUrl)!"
+          target="_blank"
+          download
+          class="btn-primary"
+        >
+          {{ $t('common.download') }}
+        </a>
+      </template>
+    </AppModal>
   </div>
 </template>
 
@@ -670,6 +651,7 @@ import { payrollRepository } from '../../../../infrastructure/api/PayrollReposit
 import type { PayrollPeriod, PayrollItem, PayrollStatus } from '../../../../domain/models/Payroll';
 import { useFormat } from '../../../../composables/useFormat';
 import LoadingSpinner from '../../../../components/LoadingSpinner.vue';
+import AppModal from '../../../../components/AppModal.vue';
 
 definePageMeta({
   layout: 'admin',
@@ -682,6 +664,21 @@ useHead({ title: () => t('nav.payroll') });
 const dialog = useDialog();
 const f = useFormat();
 const mediaUrl = useMediaUrl();
+
+const editingItemSubtitle = computed(() => {
+  if (!editingItem.value?.teacher) return undefined;
+  const name = locale.value === 'lo' ? editingItem.value.teacher.fullNameLo : editingItem.value.teacher.fullNameEn;
+  const code = editingItem.value.teacher.teacherCode;
+  if (name && code) return `${name} (${code})`;
+  return name || code || undefined;
+});
+
+const viewingSlipSubtitle = computed(() => {
+  if (!viewingSlipItem.value) return undefined;
+  const name = locale.value === 'lo' ? viewingSlipItem.value.teacher?.fullNameLo : viewingSlipItem.value.teacher?.fullNameEn;
+  const net = f.kip(viewingSlipItem.value.netSalary);
+  return name ? `${name} · ${net}` : net;
+});
 
 const periodId = computed(() => parseInt(route.params.id as string, 10));
 

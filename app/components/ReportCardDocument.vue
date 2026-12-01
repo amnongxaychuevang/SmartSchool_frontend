@@ -15,7 +15,7 @@
       <h1 class="text-xl font-bold text-ink leading-tight">{{ $t('report_card.title') }}</h1>
       <div class="ml-auto flex items-center gap-3">
         <!-- Term selector -->
-        <select
+        <AppSelect
           v-model.number="selectedTermId"
           class="h-9 px-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-sm text-slate-700 dark:text-slate-300 focus:outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500/20"
           @change="loadGrades"
@@ -23,7 +23,7 @@
           <option v-for="term in terms" :key="term.termId" :value="term.termId">
             {{ termLabel(term) }}
           </option>
-        </select>
+        </AppSelect>
         <!-- Print button -->
         <button
           type="button"

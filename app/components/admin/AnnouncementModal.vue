@@ -22,21 +22,21 @@
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <FormField v-slot="{ id }" :label="$t('admin.audience')">
-          <select :id="id" v-model="form.targetAudience" class="input-field cursor-pointer">
+          <AppSelect :id="id" v-model="form.targetAudience" class="input-field cursor-pointer">
             <option value="all">{{ $t('admin.everyone') }}</option>
             <option value="teachers">{{ $t('admin.teachers_only') }}</option>
             <option value="parents">{{ $t('admin.parents_only') }}</option>
             <option value="class">{{ $t('admin.class_only') }}</option>
-          </select>
+          </AppSelect>
         </FormField>
         <div v-if="form.targetAudience === 'class'">
           <label class="block mb-1.5 text-sm font-semibold">{{ $t('common.class') }} *</label>
-          <select v-model="form.classId" required class="input-field cursor-pointer">
+          <AppSelect v-model="form.classId" required class="input-field cursor-pointer">
             <option :value="null" disabled>—</option>
             <option v-for="cls in classOptions" :key="cls.classId" :value="cls.classId">
               {{ locale === 'lo' ? cls.classNameLo : cls.classNameEn }} ({{ cls.academicYear }})
             </option>
-          </select>
+          </AppSelect>
         </div>
         <FormField v-slot="{ id }" :label="$t('admin.expiry_date')">
           <input :id="id" v-model="form.expiryDate" type="date" class="input-field">
@@ -46,6 +46,7 @@
 
     <template #footer>
       <button type="button" class="btn-secondary" @click="isOpen = false">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
         {{ $t('common.cancel') }}
       </button>
       <button form="announcementForm" type="submit" :disabled="saving" class="btn-primary flex items-center gap-2">

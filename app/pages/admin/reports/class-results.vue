@@ -5,13 +5,13 @@
       <p v-if="data" class="text-sm">{{ pick(data.class.classNameLo, data.class.classNameEn) }} · {{ pick(data.term.termNameLo, data.term.termNameEn) }} · {{ data.term.academicYear }}</p>
     </div>
     <div class="flex flex-wrap items-center justify-end gap-2 print:hidden">
-      <select v-model="termId" class="input-field w-auto print:hidden" :aria-label="$t('report_results.term')" @change="onTermChange">
+      <AppSelect v-model="termId" class="input-field w-auto print:hidden" :aria-label="$t('report_results.term')" @change="onTermChange">
         <option v-for="term in terms" :key="term.termId" :value="term.termId">{{ pick(term.termNameLo, term.termNameEn) }} · {{ term.academicYear }}</option>
-      </select>
-      <select v-model="classId" class="input-field w-auto print:hidden" :aria-label="$t('fee_report.col_class')" @change="load">
+      </AppSelect>
+      <AppSelect v-model="classId" class="input-field w-auto print:hidden" :aria-label="$t('fee_report.col_class')" @change="load">
         <option :value="null" disabled>{{ $t('assignments.select_class') }}</option>
         <option v-for="c in termClasses" :key="c.classId" :value="c.classId">{{ pick(c.classNameLo, c.classNameEn) }}</option>
-      </select>
+      </AppSelect>
       <ExportButton path="/reports/class-results/export" permission="reports.export" :filters="{ classId: classId, termId: termId }" file-base="class-results" class="print:hidden" :disabled="!data?.students.length" />
       <button type="button" class="btn-primary print:hidden" :disabled="!data" @click="print">{{ $t('report_cash.print') }}</button>
     </div>

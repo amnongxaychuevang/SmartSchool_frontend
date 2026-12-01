@@ -190,12 +190,31 @@
 
         <!-- Filters -->
         <div class="flex flex-wrap items-center gap-2">
-          <SearchInput v-model="search" class="w-full sm:w-80" :placeholder="$t('reports_detail.search_student')" />
-          <select v-model="statusFilter" class="input-field w-full sm:w-48" :aria-label="$t('common.status')">
+          <SearchInput v-model="search" class="w-full sm:w-72" :placeholder="$t('reports_detail.search_student')" />
+          <AppSelect v-model="classFilter" class="input-field w-full sm:w-44" :aria-label="$t('attendance_report.col_class')">
+            <option value="all">{{ locale === 'lo' ? '— ທຸກຫ້ອງຮຽນ —' : '— All Classes —' }}</option>
+            <option v-for="c in report.classes" :key="c.classId" :value="c.classNameEn ?? c.classNameLo ?? ''">
+              {{ className(c) }}
+            </option>
+          </AppSelect>
+          <AppSelect v-model="statusFilter" class="input-field w-full sm:w-40" :aria-label="$t('common.status')">
             <option value="all">{{ $t('attendance_report.filter_all') }}</option>
             <option value="absent">{{ $t('attendance_report.status.absent') }}</option>
             <option value="excused">{{ $t('attendance_report.status.excused') }}</option>
-          </select>
+          </AppSelect>
+          <div class="flex items-center gap-1.5 w-full sm:w-auto">
+            <input v-model="dateFrom" type="date" class="input-field text-xs w-full sm:w-36" :aria-label="locale === 'lo' ? 'ແຕ່ວັນທີ' : 'From date'" :title="locale === 'lo' ? 'ແຕ່ວັນທີ' : 'From date'">
+            <span class="text-xs text-ink-subtle">–</span>
+            <input v-model="dateTo" type="date" class="input-field text-xs w-full sm:w-36" :aria-label="locale === 'lo' ? 'ຫາວັນທີ' : 'To date'" :title="locale === 'lo' ? 'ຫາວັນທີ' : 'To date'">
+          </div>
+          <button
+            v-if="classFilter !== 'all' || statusFilter !== 'all' || dateFrom || dateTo || search"
+            type="button"
+            class="btn-ghost text-xs"
+            @click="resetFilters"
+          >
+            {{ locale === 'lo' ? 'ລ້າງຕົວກອງ' : 'Clear' }}
+          </button>
         </div>
 
         <section class="panel overflow-hidden">
@@ -284,6 +303,9 @@ useHead({ title: () => t('reports_detail.attendance_analytics') });
 
 const activeTab = ref<'overview' | 'absentees'>('overview');
 const statusFilter = ref<'all' | 'absent' | 'excused' | 'unrecorded'>('all');
+const classFilter = ref<string>('all');
+const dateFrom = ref<string>('');
+const dateTo = ref<string>('');
 
 // Pagination
 const currentPage = ref(1);
@@ -354,14 +376,31 @@ const absenteeStats = computed(() => {
 const search = ref('');
 const filteredAbsentees = computed(() => {
   let list = report.value?.absentees ?? [];
+  if (classFilter.value !== 'all') {
+    list = list.filter((a) => (a.classNameEn ?? a.classNameLo ?? '') === classFilter.value);
+  }
   if (statusFilter.value !== 'all') {
     list = list.filter((a) => a.status === statusFilter.value);
+  }
+  if (dateFrom.value) {
+    list = list.filter((a) => a.date.slice(0, 10) >= dateFrom.value);
+  }
+  if (dateTo.value) {
+    list = list.filter((a) => a.date.slice(0, 10) <= dateTo.value);
   }
   const q = search.value.trim().toLowerCase();
   if (!q) return list;
   return list.filter((a) =>
     [a.fullNameEn, a.fullNameLo, a.studentCode, a.classNameEn, a.classNameLo, a.leaveReason].some((v) => v?.toLowerCase().includes(q)));
 });
+
+const resetFilters = () => {
+  search.value = '';
+  classFilter.value = 'all';
+  statusFilter.value = 'all';
+  dateFrom.value = '';
+  dateTo.value = '';
+};
 
 // Pagination computed
 const totalPages = computed(() => Math.max(1, Math.ceil(filteredAbsentees.value.length / pageSize.value)));
@@ -371,7 +410,7 @@ const paginatedAbsentees = computed(() => {
 });
 
 // Reset page when search or filter changes
-watch([search, statusFilter, pageSize], () => {
+watch([search, classFilter, statusFilter, dateFrom, dateTo, pageSize], () => {
   currentPage.value = 1;
 });
 

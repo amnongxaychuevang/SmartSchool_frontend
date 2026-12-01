@@ -26,7 +26,8 @@ export interface Parent {
   province?: Province | null;
   district?: District | null;
   village?: string | null;
-  /** House no. / details. Older records may hold the whole address here. */
+  unit?: string | null;
+  /** House No. Older records may hold the whole address here. */
   address?: string | null;
   emergencyContact?: string | null;
   /** Only on the single-parent API, never in the list. */

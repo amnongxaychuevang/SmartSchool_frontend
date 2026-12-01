@@ -94,6 +94,7 @@
     "date_of_birth": "Date of Birth",
     "years_old": "yrs",
     "parent": "Parent",
+    "phone": "Phone",
     "parent_phone": "Parent Phone",
     "refresh": "Refresh",
     "save": "Save",
@@ -106,6 +107,7 @@
     "filter": "Filter",
     "loading": "Loading…",
     "saving": "Saving…",
+    "processing": "Processing…",
     "deleting": "Deleting…",
     "error": "An error occurred",
     "success": "Success",
@@ -894,6 +896,7 @@
     "uid_placeholder": "e.g. 04:A2:8B:19",
     "student": "Student",
     "expires": "Expiry date",
+    "notes": "Notes",
     "delete_title": "Delete card",
     "delete_msg": "Delete card {uid}? Its tap history is kept but no longer linked to this card."
   },
@@ -2625,7 +2628,9 @@
     "alighted_tag": "Alighted",
     "waiting": "Waiting",
     "board_btn": "Board",
-    "alight_btn": "Alight"
+    "alight_btn": "Alight",
+    "scan_placeholder": "Scan student NFC/RFID card...",
+    "scan_btn": "Scan"
   },
   "database_backup": {
     "tab_title": "Database Backup",

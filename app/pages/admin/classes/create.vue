@@ -98,7 +98,7 @@
                 >{{ $t("classes.academic_year") }}
                 <b class="text-danger">*</b></span
               >
-              <select
+              <AppSelect
                 v-model="form.academicYear"
                 required
                 class="input-field tnum"
@@ -106,7 +106,7 @@
                 <option v-for="y in yearOptions" :key="y" :value="y">
                   {{ y }}
                 </option>
-              </select>
+              </AppSelect>
             </label>
             <label class="field">
               <span class="field-label">{{
@@ -134,7 +134,7 @@
               <span class="field-label">{{
                 $t("classes.homeroom_teacher")
               }}</span>
-              <select
+              <AppSelect
                 v-model.number="form.homeroomTeacherId"
                 class="input-field"
               >
@@ -148,7 +148,7 @@
                 >
                   {{ personName(tch) }}
                 </option>
-              </select>
+              </AppSelect>
             </label>
           </div>
         </section>
@@ -180,12 +180,12 @@
           <div class="card-body">
             <div
               v-if="students.length"
-              class="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-3 gap-2 max-h-[28rem] overflow-y-auto scrollbar-thin"
+              class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2 max-h-[28rem] overflow-y-auto scrollbar-thin"
             >
               <NuxtLink
                 v-for="s in students"
                 :key="s.studentId"
-                :to="`/admin/students/create?id=${s.studentId}`"
+                :to="`/admin/students/${s.studentId}`"
                 class="flex items-center gap-3 rounded border border-line px-3 py-2 hover:bg-surface-2 transition-colors"
               >
                 <PersonAvatar
@@ -367,6 +367,7 @@
               $t("common.cancel")
             }}</NuxtLink>
             <button type="submit" :disabled="isSubmitting" class="btn-primary">
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
               {{ isSubmitting ? $t("common.saving") : $t("common.save") }}
             </button>
           </div>

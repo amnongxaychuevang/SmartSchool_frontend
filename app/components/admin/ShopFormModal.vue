@@ -40,34 +40,28 @@
       </FormField>
 
       <FormField :label="$t('shops_admin.rental_type')" for="sh-rental-type">
-        <select id="sh-rental-type" v-model="form.rentalBillingType" class="input-field">
+        <AppSelect id="sh-rental-type" v-model="form.rentalBillingType" class="input-field">
           <option value="none">{{ $t('shops_admin.rental_type_none') }}</option>
           <option value="annual">{{ $t('shops_admin.rental_type_annual') }}</option>
           <option value="monthly">{{ $t('shops_admin.rental_type_monthly') }}</option>
           <option value="installment">{{ $t('shops_admin.rental_type_installment') }}</option>
-        </select>
+        </AppSelect>
       </FormField>
 
-      <div>
-        <div class="flex items-center justify-between mb-1">
-          <label for="sh-rental-amount" class="text-xs font-semibold text-slate-700 dark:text-slate-300">{{ $t('shops_admin.rental_amount') }} (LAK)</label>
-          <span v-if="form.rentalAmount" class="text-xs font-mono font-bold text-teal-600 dark:text-teal-400">
-            {{ format.kip(form.rentalAmount) }}
-          </span>
-        </div>
+      <FormField v-slot="{ id }" :label="`${$t('shops_admin.rental_amount')} (LAK)`">
         <div class="relative">
-          <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400 select-none">₭</span>
+          <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-ink-subtle select-none">₭</span>
           <input
-            id="sh-rental-amount"
+            :id="id"
             v-model="displayRentalAmount"
             type="text"
             inputmode="numeric"
             :placeholder="form.rentalBillingType === 'none' ? '—' : '0'"
             :disabled="form.rentalBillingType === 'none'"
-            class="input-field pl-7 font-mono font-semibold"
+            class="input-field pl-7 tnum font-semibold"
           >
         </div>
-      </div>
+      </FormField>
 
       <FormField class="sm:col-span-2" :label="$t('shops_admin.rental_notes')" for="sh-rental-notes">
         <input
@@ -85,8 +79,8 @@
       <p v-if="error" role="alert" class="sm:col-span-2 rounded border border-danger-line bg-danger-soft px-3 py-2 text-xs text-danger">{{ error }}</p>
     </form>
     <template #footer>
-      <button type="button" class="btn-secondary" :disabled="saving" @click="isOpen = false">{{ $t('common.cancel') }}</button>
-      <button type="submit" form="shop-form" class="btn-primary" :disabled="saving">{{ saving ? $t('common.saving') : $t('common.save') }}</button>
+      <button type="button" class="btn-secondary" :disabled="saving" @click="isOpen = false"><svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg> {{ $t('common.cancel') }}</button>
+      <button type="submit" form="shop-form" class="btn-primary" :disabled="saving"><svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg> {{ saving ? $t('common.saving') : $t('common.save') }}</button>
     </template>
   </AppModal>
 </template>
@@ -98,7 +92,6 @@ import AppModal from '../AppModal.vue';
 import type { Shop } from '../../domain/models/Finance';
 import { useFinanceStore } from '../../application/stores/finance';
 import { getErrorMessage } from '../../utils/errors';
-import { useFormat } from '../../composables/useFormat';
 
 const props = defineProps<{
   open: boolean;
@@ -110,7 +103,6 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
-const format = useFormat();
 const financeStore = useFinanceStore();
 
 const isOpen = computed({

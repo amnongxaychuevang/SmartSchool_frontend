@@ -81,6 +81,7 @@
                 <input id="reset-confirm" v-model="reset.confirm" type="password" required autocomplete="new-password" class="input-field h-10">
               </FormField>
               <button type="submit" class="btn-primary w-full h-10" :disabled="reset.busy || reset.code.length !== 6 || !reset.password">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
                 {{ reset.busy ? t('common.saving') : t('password.reset_btn') }}
               </button>
               <button type="button" class="w-full text-sm text-primary hover:underline" :disabled="reset.busy" @click="sendCode">{{ t('password.resend') }}</button>

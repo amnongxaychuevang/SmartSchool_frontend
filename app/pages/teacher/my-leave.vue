@@ -29,9 +29,9 @@
     <AppModal :open="formOpen" :title="$t('teacher_leave.request')" @update:open="formOpen = $event">
       <form class="flex flex-col gap-4" @submit.prevent="submit">
         <FormField :label="$t('teacher_leave.type')" required for="tl-type">
-          <select id="tl-type" v-model="form.leaveType" class="input-field" required>
+          <AppSelect id="tl-type" v-model="form.leaveType" class="input-field" required>
             <option v-for="type in TYPES" :key="type" :value="type">{{ $t(`teacher_leave.type_${type}`) }}</option>
-          </select>
+          </AppSelect>
         </FormField>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <FormField :label="$t('teacher_leave.start')" required for="tl-start">
@@ -46,7 +46,7 @@
           <textarea id="tl-reason" v-model.trim="form.reason" class="input-field" rows="3" maxlength="2000" />
         </div>
         <div class="flex justify-end gap-3 pt-4 border-t border-line">
-          <button type="button" class="btn-secondary" @click="formOpen = false">{{ $t('common.cancel') }}</button>
+          <button type="button" class="btn-secondary" @click="formOpen = false"><svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg> {{ $t('common.cancel') }}</button>
           <button type="submit" class="btn-primary" :disabled="saving">{{ saving ? $t('common.loading') : $t('teacher_leave.submit') }}</button>
         </div>
       </form>

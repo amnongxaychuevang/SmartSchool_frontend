@@ -3,12 +3,12 @@
     <!-- Header + Search / Filters -->
     <div class="flex flex-col sm:flex-row sm:items-center gap-4">
       <SearchInput v-model="search" class="flex-1 max-w-md" :placeholder="$t('teacher_leave.search_ph')" :aria-label="$t('teacher_leave.search_ph')" @input="onSearch" @clear="load(1)" />
-      <select v-model="status" class="input-field w-full sm:w-44" :aria-label="$t('leave_admin.col_status')" @change="load(1)">
+      <AppSelect v-model="status" class="input-field w-full sm:w-44" :aria-label="$t('leave_admin.col_status')" @change="load(1)">
         <option value="all">{{ $t('leave_admin.tab_all') }}</option>
         <option value="pending">{{ $t('status.pending') }}</option>
         <option value="approved">{{ $t('status.approved') }}</option>
         <option value="rejected">{{ $t('status.rejected') }}</option>
-      </select>
+      </AppSelect>
     </div>
 
     <section class="panel overflow-hidden">
@@ -54,8 +54,28 @@
               <td class="text-right whitespace-nowrap">
                 <template v-if="l.status === 'pending'">
                   <div class="inline-flex items-center gap-1.5">
-                    <button type="button" class="btn-secondary h-7 px-2.5 text-xs" @click="decide(l, 'rejected')">{{ $t('leave_admin.reject') }}</button>
-                    <button type="button" class="btn-primary h-7 px-2.5 text-xs" @click="decide(l, 'approved')">{{ $t('leave_admin.approve') }}</button>
+                    <button
+                      type="button"
+                      class="w-8 h-8 rounded-lg border border-danger-line bg-danger-soft text-danger hover:bg-danger/15 flex items-center justify-center transition-colors"
+                      :title="$t('leave_admin.reject')"
+                      :aria-label="$t('leave_admin.reject')"
+                      @click="decide(l, 'rejected')"
+                    >
+                      <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                      </svg>
+                    </button>
+                    <button
+                      type="button"
+                      class="w-8 h-8 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 flex items-center justify-center transition-colors"
+                      :title="$t('leave_admin.approve')"
+                      :aria-label="$t('leave_admin.approve')"
+                      @click="decide(l, 'approved')"
+                    >
+                      <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                      </svg>
+                    </button>
                   </div>
                 </template>
                 <span v-else class="text-xs text-ink-subtle">—</span>

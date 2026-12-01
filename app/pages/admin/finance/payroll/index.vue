@@ -162,56 +162,52 @@
     </section>
 
     <!-- Generate Period Modal -->
-    <ModalShell :open="showModal" @close="showModal = false">
-      <div class="panel max-w-md w-full p-4 sm:p-5 shadow-2xl relative">
-        <div class="flex items-center justify-between pb-2.5 border-b border-line mb-3">
-          <h3 class="font-bold text-base text-ink">{{ $t('payroll.generate_period') }}</h3>
-          <button type="button" class="text-ink-subtle hover:text-ink transition-colors p-1" @click="showModal = false">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
+    <AppModal
+      :open="showModal"
+      :title="$t('payroll.generate_period')"
+      size="md"
+      @update:open="showModal = $event"
+    >
+      <p class="text-xs text-ink-muted mb-3 leading-relaxed">{{ $t('payroll.generate_desc') }}</p>
+
+      <form id="payroll-generate-form" class="flex flex-col gap-3" @submit.prevent="handleGenerate">
+        <FormField v-slot="{ id }" :label="$t('payroll.select_month')" required>
+          <input
+            :id="id"
+            v-model="newMonth"
+            type="month"
+            required
+            class="input-field"
+          >
+        </FormField>
+
+        <FormField v-slot="{ id }" :label="$t('payroll.notes')">
+          <input
+            :id="id"
+            v-model.trim="newNotes"
+            type="text"
+            class="input-field"
+            :placeholder="$t('payroll.notes_placeholder')"
+          >
+        </FormField>
+
+        <div v-if="genError" class="p-2.5 bg-red-500/10 border border-red-500/20 rounded text-xs text-red-500">
+          {{ genError }}
         </div>
+      </form>
 
-        <p class="text-xs text-ink-muted mb-3 leading-relaxed">{{ $t('payroll.generate_desc') }}</p>
-
-        <form class="flex flex-col gap-3" @submit.prevent="handleGenerate">
-          <FormField v-slot="{ id }" :label="$t('payroll.select_month')" required>
-            <input
-              :id="id"
-              v-model="newMonth"
-              type="month"
-              required
-              class="input-field w-full"
-            >
-          </FormField>
-
-          <FormField v-slot="{ id }" :label="$t('payroll.notes')">
-            <input
-              :id="id"
-              v-model.trim="newNotes"
-              type="text"
-              class="input-field w-full text-sm"
-              :placeholder="$t('payroll.notes_placeholder')"
-            >
-          </FormField>
-
-          <div v-if="genError" class="p-2.5 bg-red-500/10 border border-red-500/20 rounded-lg text-xs text-red-500">
-            {{ genError }}
-          </div>
-
-          <div class="flex items-center justify-end gap-2.5 pt-2.5 border-t border-line mt-1">
-            <button type="button" class="btn-secondary !py-1.5 !px-3.5 text-xs" @click="showModal = false">
-              {{ $t('payroll.cancel') }}
-            </button>
-            <button type="submit" class="btn-primary !py-1.5 !px-3.5 text-xs" :disabled="submitting">
-              <span v-if="submitting">{{ $t('common.processing') }}</span>
-              <span v-else>{{ $t('payroll.generate_period') }}</span>
-            </button>
-          </div>
-        </form>
-      </div>
-    </ModalShell>
+      <template #footer>
+        <button type="button" class="btn-secondary" @click="showModal = false">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+          {{ $t('payroll.cancel') }}
+        </button>
+        <button type="submit" form="payroll-generate-form" class="btn-primary" :disabled="submitting">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+          <span v-if="submitting">{{ $t('common.processing') }}</span>
+          <span v-else>{{ $t('payroll.generate_period') }}</span>
+        </button>
+      </template>
+    </AppModal>
   </div>
 </template>
 
@@ -223,6 +219,7 @@ import { payrollRepository } from '../../../../infrastructure/api/PayrollReposit
 import type { PayrollPeriod } from '../../../../domain/models/Payroll';
 import { useFormat } from '../../../../composables/useFormat';
 import LoadingSpinner from '../../../../components/LoadingSpinner.vue';
+import AppModal from '../../../../components/AppModal.vue';
 
 definePageMeta({
   layout: 'admin',

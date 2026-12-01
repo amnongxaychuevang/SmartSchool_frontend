@@ -9,7 +9,7 @@
         <button
           type="button"
           class="btn-secondary flex items-center gap-2 text-xs"
-          :class="soundEnabled ? 'text-teal-600 dark:text-teal-400 font-semibold' : 'text-slate-400'"
+          :class="soundEnabled ? 'text-primary font-semibold' : 'text-ink-subtle'"
           @click="soundEnabled = !soundEnabled"
         >
           <svg v-if="soundEnabled" xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -29,26 +29,26 @@
       <div class="lg:col-span-2 flex flex-col gap-5">
         <!-- Shop selector & Mode -->
         <section class="panel p-5">
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
             <FormField v-slot="{ id }" :label="$t('pos.select_shop')">
-              <select :id="id" v-model.number="shopId" class="input-field" @change="focusUid">
+              <AppSelect :id="id" v-model.number="shopId" @change="focusUid">
                 <option :value="0" disabled>{{ $t('pos.choose_shop') }}</option>
                 <option v-for="s in shops" :key="s.shopId" :value="s.shopId">
                   {{ locale === 'lo' ? s.shopNameLo : s.shopNameEn }}
                   <template v-if="s.locationLo || s.locationEn"> — {{ locale === 'lo' ? (s.locationLo || s.locationEn) : (s.locationEn || s.locationLo) }}</template>
                 </option>
-              </select>
+              </AppSelect>
             </FormField>
 
             <!-- Fixed price mode toggle for rapid lunch queue -->
-            <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 flex flex-col gap-2">
-              <div class="flex items-center justify-between">
-                <span class="text-xs font-bold text-slate-700 dark:text-slate-300">
+            <div class="min-h-9 px-3 py-2 rounded border border-line bg-surface-2/60 flex flex-col gap-2">
+              <div class="flex items-center justify-between gap-3">
+                <span class="text-xs font-semibold text-ink">
                   {{ locale === 'lo' ? 'ໂໝດລາຄາຄົງທີ່ (ຄິວຍາວ)' : 'Fixed Price Mode (Rapid Queue)' }}
                 </span>
-                <label class="relative inline-flex items-center cursor-pointer">
+                <label class="relative inline-flex items-center cursor-pointer shrink-0">
                   <input v-model="fixedPriceMode" type="checkbox" class="sr-only peer">
-                  <div class="w-9 h-5 bg-slate-300 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-teal-500" />
+                  <div class="w-9 h-5 bg-slate-300 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-primary" />
                 </label>
               </div>
               <div v-if="fixedPriceMode" class="flex items-center gap-2">
@@ -57,7 +57,7 @@
                   type="number"
                   min="1000"
                   step="1000"
-                  class="input-field text-sm font-bold py-1 px-2.5 tnum text-teal-600 dark:text-teal-400"
+                  class="input-field text-sm font-bold py-1 px-2.5 tnum text-primary"
                   placeholder="15000"
                 >
                 <span class="text-xs text-ink-muted">₭</span>
@@ -67,13 +67,13 @@
         </section>
 
         <!-- Card scan input with live indicator -->
-        <section class="panel p-5 relative overflow-hidden" :class="{ 'ring-2 ring-teal-500/50': !student }">
-          <div class="flex items-center justify-between mb-1.5">
-            <label class="text-sm font-semibold flex items-center gap-2">
+        <section class="panel p-5">
+          <div class="flex items-center justify-between mb-2">
+            <label class="text-sm font-semibold text-ink flex items-center gap-2">
               <span>{{ $t('pos.card_uid') }}</span>
-              <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping" />
+              <span class="w-2 h-2 rounded-full bg-success" />
             </label>
-            <span class="text-xs text-teal-600 dark:text-teal-400 font-medium">{{ $t('pos.ready_to_scan') }}</span>
+            <span class="text-xs text-primary font-medium">{{ $t('pos.ready_to_scan') }}</span>
           </div>
 
           <div class="flex gap-3">
@@ -81,7 +81,7 @@
               ref="uidInput"
               v-model.trim="cardUid"
               type="text"
-              class="input-field flex-1 font-mono text-base"
+              class="input-field flex-1"
               :placeholder="$t('pos.scan_placeholder')"
               :disabled="!shopId"
               autofocus
@@ -89,13 +89,16 @@
             >
             <button
               type="button"
-              class="btn-primary"
+              class="btn-primary shrink-0"
               :disabled="!shopId || !cardUid || lookingUp"
               @click="lookupCard"
             >
-              <svg v-if="lookingUp" class="animate-spin h-4 w-4" fill="none" viewBox="0 0 24 24">
+              <svg v-if="lookingUp" class="animate-spin h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24">
                 <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" />
                 <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+              </svg>
+              <svg v-else xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M10.5 18a7.5 7.5 0 100-15 7.5 7.5 0 000 15z" />
               </svg>
               <span>{{ $t('pos.lookup') }}</span>
             </button>
@@ -104,20 +107,20 @@
         </section>
 
         <!-- Student info + Amount presets & charge -->
-        <section v-if="student" class="panel p-5 flex flex-col gap-4 border-2 border-teal-500/30">
+        <section v-if="student" class="panel p-5 flex flex-col gap-4 border-primary/40">
           <div class="flex items-center gap-4">
             <PersonAvatar :name="studentDisplayName" :photo-url="student.photoUrl" size="lg" />
             <div class="flex-1 min-w-0">
-              <p class="text-lg font-bold truncate text-slate-800 dark:text-white">{{ studentDisplayName }}</p>
-              <p class="text-sm text-ink-muted font-mono">{{ student.studentCode }}</p>
-              <p v-if="student.class" class="text-sm text-teal-600 dark:text-teal-400 font-medium">
+              <p class="text-lg font-bold truncate text-ink">{{ studentDisplayName }}</p>
+              <p class="text-sm text-ink-muted tnum">{{ student.studentCode }}</p>
+              <p v-if="student.class" class="text-sm text-primary font-medium">
                 {{ locale === 'lo' ? (student.class.classNameLo || student.class.classNameEn) : (student.class.classNameEn || student.class.classNameLo) }}
               </p>
             </div>
             <div class="text-right">
               <p class="text-xs font-semibold text-ink-subtle uppercase">{{ $t('pos.balance') }}</p>
               <template v-if="wallet">
-                <p class="text-2xl font-bold tnum" :class="wallet.status === 'frozen' ? 'text-danger' : 'text-emerald-500'">
+                <p class="text-2xl font-bold tnum" :class="wallet.status === 'frozen' ? 'text-danger' : 'text-success'">
                   {{ f.kip(wallet.balance) }}
                 </p>
                 <p v-if="wallet.status === 'frozen'" class="text-xs text-danger font-semibold">{{ $t('pos.frozen') }}</p>
@@ -134,7 +137,7 @@
                 <button
                   v-if="amount"
                   type="button"
-                  class="text-xs text-red-500 hover:underline font-medium"
+                  class="text-xs text-danger hover:underline font-medium"
                   @click="clearAmount"
                 >
                   {{ $t('pos.clear_amount') }}
@@ -145,8 +148,8 @@
                   v-for="preset in PRESET_AMOUNTS"
                   :key="preset"
                   type="button"
-                  class="py-2 px-1 text-center rounded-lg border text-xs font-bold transition-all shadow-sm active:scale-95"
-                  :class="amount === preset ? 'bg-teal-500 text-white border-teal-500 shadow-teal-500/25' : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-teal-500/50'"
+                  class="py-2 px-1 text-center rounded border text-xs font-bold transition-all active:scale-95 tnum"
+                  :class="amount === preset ? 'bg-primary text-white border-primary' : 'bg-surface-2 text-ink border-line hover:border-primary/50'"
                   @click="setPreset(preset)"
                 >
                   {{ preset >= 1000 ? (preset / 1000) + 'k' : preset }}
@@ -155,7 +158,7 @@
             </div>
 
             <div class="flex flex-col gap-2">
-              <label class="text-sm font-semibold">{{ $t('pos.amount') }}</label>
+              <label class="text-sm font-semibold text-ink">{{ $t('pos.amount') }}</label>
               <div class="relative">
                 <input
                   ref="amountInput"
@@ -163,7 +166,7 @@
                   type="number"
                   min="1000"
                   step="1000"
-                  class="input-field text-2xl font-bold tnum text-center py-3 bg-white dark:bg-slate-900 border-teal-500/50"
+                  class="input-field text-2xl font-bold tnum text-center py-3 border-primary/50"
                   :placeholder="$t('pos.enter_amount')"
                   @keydown.enter.prevent="handlePurchase"
                 >
@@ -176,6 +179,7 @@
                 class="btn-secondary flex-1 py-3 text-sm font-semibold"
                 @click="resetStudent"
               >
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
                 {{ $t('common.cancel') }}
               </button>
               <button
@@ -227,7 +231,7 @@
         <section class="panel p-5">
           <div class="flex items-center justify-between mb-3">
             <h3 class="text-sm font-semibold uppercase tracking-wider text-ink-subtle">{{ $t('pos.session_history') }}</h3>
-            <span class="text-xs text-ink-muted font-mono">{{ history.length }} {{ $t('pos.transactions') }}</span>
+            <span class="text-xs text-ink-muted tnum">{{ history.length }} {{ $t('pos.transactions') }}</span>
           </div>
           <EmptyState v-if="!history.length" :title="$t('pos.no_transactions')" size="sm" />
           <EmptyState v-else-if="!filteredHistory.length" icon="search" :title="$t('common.empty')" size="sm" />
@@ -257,9 +261,9 @@
           </ul>
         </section>
 
-        <section class="panel p-5 bg-gradient-to-br from-teal-500/10 via-transparent to-transparent">
+        <section class="panel p-5 bg-gradient-to-br from-primary/10 via-transparent to-transparent">
           <h3 class="text-sm font-semibold uppercase tracking-wider text-ink-subtle mb-1">{{ $t('pos.session_total') }}</h3>
-          <p class="text-3xl font-extrabold tnum text-teal-600 dark:text-teal-400">{{ f.kip(sessionTotal) }}</p>
+          <p class="text-3xl font-extrabold tnum text-primary">{{ f.kip(sessionTotal) }}</p>
           <p class="text-xs text-ink-muted mt-1">{{ successCount }} {{ $t('pos.successful') }}</p>
         </section>
       </div>

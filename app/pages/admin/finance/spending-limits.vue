@@ -27,7 +27,17 @@
               <td class="font-semibold">{{ studentName(s) }}</td>
               <td class="text-ink-muted">{{ className(s) }}</td>
               <td class="text-right">
-                <button type="button" class="btn-secondary min-h-8 px-3" @click="openLimits(s)">{{ $t('limits_admin.manage') }}</button>
+                <button
+                  type="button"
+                  class="inline-flex items-center justify-center w-8 h-8 rounded border border-line bg-surface text-ink-muted hover:bg-surface-2 hover:text-ink transition-colors"
+                  :title="$t('limits_admin.manage')"
+                  :aria-label="$t('limits_admin.manage')"
+                  @click="openLimits(s)"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+                  </svg>
+                </button>
               </td>
             </tr>
           </tbody>
@@ -78,8 +88,8 @@
         <p v-if="modal.error" role="alert" class="sm:col-span-2 rounded border border-danger-line bg-danger-soft px-3 py-2 text-sm text-danger">{{ modal.error }}</p>
       </form>
       <template #footer>
-        <button type="button" class="btn-secondary" :disabled="modal.saving" @click="modal.open = false">{{ $t('common.cancel') }}</button>
-        <button type="submit" form="limits-form" class="btn-primary" :disabled="modal.saving || modal.loading">{{ modal.saving ? $t('common.saving') : $t('common.save') }}</button>
+        <button type="button" class="btn-secondary" :disabled="modal.saving" @click="modal.open = false"><svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg> {{ $t('common.cancel') }}</button>
+        <button type="submit" form="limits-form" class="btn-primary" :disabled="modal.saving || modal.loading"><svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg> {{ modal.saving ? $t('common.saving') : $t('common.save') }}</button>
       </template>
     </AppModal>
   </div>

@@ -3,7 +3,7 @@ import { academicsRepository } from '../../infrastructure/api/AcademicsRepositor
 import type { Subject, Grade, GradeType, Card, AppNotification, Payload } from '../../domain/models/Academics';
 import { getErrorMessage } from '../../utils/errors';
 
-export const GRADES_PER_PAGE = 15;
+export const GRADES_PER_PAGE = 20;
 export const NOTIFICATIONS_PER_PAGE = 15;
 export const SUBJECTS_PER_PAGE = 15;
 export const CARDS_PER_PAGE = 15;
@@ -91,11 +91,11 @@ export const useAcademicsStore = defineStore('academics', {
     },
 
     // Grades
-    async fetchGrades(params?: { classId?: number; subjectId?: number; studentId?: number; academicYear?: string; search?: string; gradeMonth?: string; page?: number }) {
+    async fetchGrades(params?: { classId?: number; subjectId?: number; studentId?: number; academicYear?: string; search?: string; gradeMonth?: string; page?: number; limit?: number }) {
       this.gradesLoading = true;
       if (params?.page !== undefined) this.gradesPage = params.page;
       try {
-        const res = await academicsRepository.getGrades({ search: this.gradesSearch, ...params, limit: GRADES_PER_PAGE });
+        const res = await academicsRepository.getGrades({ search: this.gradesSearch, limit: GRADES_PER_PAGE, ...params });
         this.grades = res.grades;
         this.gradesTotal = res.total;
       } catch (err) {

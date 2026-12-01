@@ -25,11 +25,11 @@
     <div class="flex flex-col sm:flex-row sm:items-center gap-4">
       <SearchInput v-model="searchQuery" class="flex-1 max-w-md" :placeholder="t('wallet_report.search_placeholder')" @input="handleSearch" @clear="clearSearch" />
       <div class="flex items-center gap-3">
-        <select v-model="filterStatus" class="input-field w-auto" @change="applyFilter">
+        <AppSelect v-model="filterStatus" class="input-field w-auto" @change="applyFilter">
           <option value="all">{{ t('wallet_report.all_status') }}</option>
           <option value="active">{{ t('wallet_report.active') }}</option>
           <option value="frozen">{{ t('wallet_report.frozen') }}</option>
-        </select>
+        </AppSelect>
       </div>
       <div class="flex items-center gap-3 ml-auto">
         <button class="btn-secondary" @click="refreshData">
@@ -76,8 +76,9 @@
         :current-page="currentPage"
         :total-pages="totalPages"
         :total="financeStore.walletsTotal"
-        :page-size="WALLETS_PER_PAGE"
+        :page-size="pageSize"
         @update:page="onPageChange"
+        @update:page-size="onPageSizeChange"
       />
     </section>
   </div>
@@ -98,7 +99,8 @@ const financeStore = useFinanceStore();
 const filterStatus = ref('all');
 const searchQuery = ref('');
 const currentPage = ref(1);
-const totalPages = computed(() => Math.ceil((financeStore.walletsTotal || 1) / WALLETS_PER_PAGE));
+const pageSize = ref(WALLETS_PER_PAGE);
+const totalPages = computed(() => Math.ceil((financeStore.walletsTotal || 1) / pageSize.value));
 
 let searchTimer: ReturnType<typeof setTimeout> | null = null;
 const handleSearch = () => {
@@ -108,10 +110,16 @@ const handleSearch = () => {
 const clearSearch = () => { searchQuery.value = ''; currentPage.value = 1; refreshData(); };
 const applyFilter = () => { currentPage.value = 1; refreshData(); };
 const onPageChange = (page: number) => { currentPage.value = page; };
+const onPageSizeChange = (size: number) => {
+  pageSize.value = size;
+  currentPage.value = 1;
+  refreshData();
+};
 
 const refreshData = async () => {
   await financeStore.fetchWallets({
     page: currentPage.value,
+    limit: pageSize.value,
     search: searchQuery.value || undefined,
     status: filterStatus.value === 'all' ? undefined : filterStatus.value
   });

@@ -38,8 +38,7 @@
           <FormField class="flex flex-col gap-1.5" :label="$t('notification_settings.phone_number_id')" required for="wa-phone-id">
             <input id="wa-phone-id" v-model="waForm.phoneNumberId" type="text" required maxlength="50" class="input-field" placeholder="123456789012345">
           </FormField>
-          <div class="flex flex-col gap-1.5">
-            <label for="wa-token" class="text-xs font-semibold text-ink-muted uppercase tracking-wider">{{ $t("notification_settings.access_token") }}</label>
+          <FormField class="flex flex-col gap-1.5" :label="$t('notification_settings.access_token')" required for="wa-token">
             <div class="relative">
               <input id="wa-token" v-model="waForm.accessToken" :type="showSecret ? 'text' : 'password'" required maxlength="500" class="input-field pr-10" placeholder="EAAxxxxxxx...">
               <button
@@ -54,7 +53,7 @@
                 </svg>
               </button>
             </div>
-          </div>
+          </FormField>
         </div>
       </section>
 
@@ -74,8 +73,7 @@
           <FormField class="flex flex-col gap-1.5" :label="$t('notification_settings.smtp_username')" required for="smtp-user">
             <input id="smtp-user" v-model="emailForm.user" type="text" required maxlength="255" class="input-field" placeholder="noreply@school.com">
           </FormField>
-          <div class="flex flex-col gap-1.5">
-            <label for="smtp-pass" class="text-xs font-semibold text-ink-muted uppercase tracking-wider">{{ $t("notification_settings.smtp_password") }}</label>
+          <FormField class="flex flex-col gap-1.5" :label="$t('notification_settings.smtp_password')" required for="smtp-pass">
             <div class="relative">
               <input id="smtp-pass" v-model="emailForm.pass" :type="showSecret ? 'text' : 'password'" required maxlength="255" class="input-field pr-10" placeholder="••••••••">
               <button
@@ -90,15 +88,15 @@
                 </svg>
               </button>
             </div>
-          </div>
+          </FormField>
           <FormField class="flex flex-col gap-1.5" :label="$t('notification_settings.smtp_from')" required for="smtp-from">
             <input id="smtp-from" v-model="emailForm.from" type="text" required maxlength="255" class="input-field" placeholder="noreply@school.com">
           </FormField>
           <FormField class="flex flex-col gap-1.5" :label="$t('notification_settings.smtp_secure')" for="smtp-secure">
-            <select id="smtp-secure" v-model="emailForm.secure" class="input-field">
+            <AppSelect id="smtp-secure" v-model="emailForm.secure" class="input-field">
               <option :value="false">{{ $t("notification_settings.smtp_secure_no") }}</option>
               <option :value="true">{{ $t("notification_settings.smtp_secure_yes") }}</option>
-            </select>
+            </AppSelect>
           </FormField>
         </div>
       </section>
@@ -106,6 +104,7 @@
       <div class="flex items-center justify-end gap-3">
         <span v-if="success" class="text-xs text-success">{{ $t("notification_settings.saved") }}</span>
         <button type="submit" :disabled="saving" class="btn-primary">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
           {{ saving ? $t("common.saving") : $t("common.save") }}
         </button>
       </div>

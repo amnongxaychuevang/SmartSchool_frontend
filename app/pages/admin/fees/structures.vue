@@ -25,7 +25,7 @@
       <div class="flex flex-col sm:flex-row sm:items-center gap-4 flex-1">
         <SearchInput v-model="searchQuery" class="flex-1 max-w-md" :placeholder="activeTab === 'structures' ? $t('fee_structures.search_placeholder') : $t('fee_structures.search_type_placeholder')" @input="onSearchInput" @clear="clearSearch" />
 
-        <select
+        <AppSelect
           v-if="activeTab === 'structures'"
           v-model="yearFilter"
           class="input-field w-full sm:w-44"
@@ -34,7 +34,7 @@
         >
           <option value="">{{ $t('fee_structures.all_years') }}</option>
           <option v-for="y in academicYears" :key="y" :value="y">{{ y }}</option>
-        </select>
+        </AppSelect>
       </div>
 
       <div class="flex items-center gap-2 sm:ml-auto">
@@ -185,8 +185,9 @@
         <p v-if="typeForm.error" role="alert" class="rounded border border-danger-line bg-danger-soft px-3 py-2 text-sm text-danger">{{ typeForm.error }}</p>
       </form>
       <template #footer>
-        <button type="button" class="btn-secondary" :disabled="typeForm.busy" @click="typeForm.open = false">{{ $t('common.cancel') }}</button>
+        <button type="button" class="btn-secondary" :disabled="typeForm.busy" @click="typeForm.open = false"><svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg> {{ $t('common.cancel') }}</button>
         <button type="submit" form="type-form" class="btn-primary" :disabled="typeForm.busy || !typeForm.nameEn || !typeForm.nameLo">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
           {{ typeForm.busy ? $t('common.saving') : $t('common.save') }}
         </button>
       </template>
@@ -209,28 +210,28 @@
     <AppModal :open="structForm.open" :title="structForm.editing ? $t('fee_structures.edit_structure') : $t('fee_structures.add_structure')" size="md" @update:open="structForm.open = $event">
       <form id="struct-form" class="grid grid-cols-1 sm:grid-cols-2 gap-4" @submit.prevent="handleStructSave">
         <FormField :label="$t('fee_structures.field_type')" required for="sf-type">
-          <select id="sf-type" v-model.number="structForm.feeTypeId" required class="input-field" :disabled="!!(structForm.editing && structForm.hasInvoices)">
+          <AppSelect id="sf-type" v-model.number="structForm.feeTypeId" required class="input-field" :disabled="!!(structForm.editing && structForm.hasInvoices)">
             <option value="" disabled>—</option>
             <option v-for="ft in activeFeeTypes" :key="ft.feeTypeId" :value="ft.feeTypeId">{{ pick(ft.nameLo, ft.nameEn) }}</option>
-          </select>
+          </AppSelect>
         </FormField>
         <FormField :label="$t('fee_structures.field_year')" required for="sf-year">
-          <select id="sf-year" v-model="structForm.academicYear" required class="input-field" :disabled="!!(structForm.editing && structForm.hasInvoices)">
+          <AppSelect id="sf-year" v-model="structForm.academicYear" required class="input-field" :disabled="!!(structForm.editing && structForm.hasInvoices)">
             <option value="" disabled>—</option>
             <option v-for="y in academicYears" :key="y" :value="y">{{ y }}</option>
-          </select>
+          </AppSelect>
         </FormField>
         <FormField :label="$t('fee_structures.field_term')" for="sf-term">
-          <select id="sf-term" v-model="structForm.termId" class="input-field" :disabled="!!(structForm.editing && structForm.hasInvoices)">
+          <AppSelect id="sf-term" v-model="structForm.termId" class="input-field" :disabled="!!(structForm.editing && structForm.hasInvoices)">
             <option :value="null">{{ $t('fee_structures.all_terms') }}</option>
             <option v-for="tm in terms" :key="tm.termId" :value="tm.termId">{{ pick(tm.termNameLo, tm.termNameEn) }}</option>
-          </select>
+          </AppSelect>
         </FormField>
         <FormField :label="$t('fee_structures.field_class')" for="sf-class">
-          <select id="sf-class" v-model="structForm.classId" class="input-field" :disabled="!!(structForm.editing && structForm.hasInvoices)">
+          <AppSelect id="sf-class" v-model="structForm.classId" class="input-field" :disabled="!!(structForm.editing && structForm.hasInvoices)">
             <option :value="null">{{ $t('fee_structures.all_classes') }}</option>
             <option v-for="c in classes" :key="c.classId" :value="c.classId">{{ pick(c.classNameLo, c.classNameEn) }}</option>
-          </select>
+          </AppSelect>
         </FormField>
         <FormField :label="$t('fee_structures.field_amount')" required for="sf-amount">
           <input id="sf-amount" v-model.number="structForm.amount" required type="number" min="1000" step="1000" class="input-field tnum" :disabled="!!(structForm.editing && structForm.hasInvoices)">
@@ -245,8 +246,9 @@
         <p v-if="structForm.error" role="alert" class="sm:col-span-2 rounded border border-danger-line bg-danger-soft px-3 py-2 text-sm text-danger">{{ structForm.error }}</p>
       </form>
       <template #footer>
-        <button type="button" class="btn-secondary" :disabled="structForm.busy" @click="structForm.open = false">{{ $t('common.cancel') }}</button>
+        <button type="button" class="btn-secondary" :disabled="structForm.busy" @click="structForm.open = false"><svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg> {{ $t('common.cancel') }}</button>
         <button type="submit" form="struct-form" class="btn-primary" :disabled="structForm.busy || !structForm.feeTypeId || !structForm.academicYear || !structForm.amount">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
           {{ structForm.busy ? $t('common.saving') : $t('common.save') }}
         </button>
       </template>

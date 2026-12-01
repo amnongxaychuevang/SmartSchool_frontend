@@ -22,10 +22,10 @@
           {{ tab.label }}
         </button>
       </div>
-      <select v-model="classFilter" class="input-field w-auto mb-2" :aria-label="$t('assignments.col_class')" @change="load(1)">
+      <AppSelect v-model="classFilter" class="input-field w-auto mb-2" :aria-label="$t('assignments.col_class')" @change="load(1)">
         <option :value="null">{{ $t('assignments.all_classes') }}</option>
         <option v-for="c in classes" :key="c.classId" :value="c.classId">{{ className(c) }} · {{ c.academicYear }}</option>
-      </select>
+      </AppSelect>
     </div>
 
     <section class="panel overflow-hidden">
@@ -83,32 +83,34 @@
       <form class="flex flex-col gap-4" @submit.prevent="save">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <FormField :label="$t('assignments.col_class')" required for="as-class">
-            <select id="as-class" v-model="form.classId" class="input-field" required @change="loadSubjects">
+            <AppSelect id="as-class" v-model="form.classId" class="input-field" required @change="loadSubjects">
               <option :value="null" disabled>{{ $t('assignments.select_class') }}</option>
               <option v-for="c in classes" :key="c.classId" :value="c.classId">{{ className(c) }} · {{ c.academicYear }}</option>
-            </select>
+            </AppSelect>
           </FormField>
           <FormField :label="$t('assignments.col_subject')" for="as-subject">
-            <select id="as-subject" v-model="form.subjectId" class="input-field" :disabled="!form.classId">
+            <AppSelect id="as-subject" v-model="form.subjectId" class="input-field" :disabled="!form.classId">
               <option :value="null">—</option>
               <option v-for="s in subjects" :key="s.subjectId" :value="s.subjectId">{{ pick(s.subjectNameLo, s.subjectNameEn) }}</option>
-            </select>
+            </AppSelect>
           </FormField>
         </div>
-        <FormField :label="$t('assignments.col_title')" required for="as-title">
-          <input id="as-title" v-model.trim="form.title" type="text" class="input-field" required maxlength="200">
-        </FormField>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <FormField :label="$t('assignments.col_title')" required for="as-title">
+            <input id="as-title" v-model.trim="form.title" type="text" class="input-field" required maxlength="200">
+          </FormField>
+          <FormField :label="$t('assignments.col_due')" required for="as-due">
+            <input id="as-due" v-model="form.dueDate" type="date" class="input-field" required>
+          </FormField>
+        </div>
         <div>
           <label for="as-desc" class="block mb-1.5 text-sm font-semibold">{{ $t('assignments.description') }}</label>
           <textarea id="as-desc" v-model.trim="form.description" class="input-field" rows="4" maxlength="5000" />
         </div>
-        <FormField class="sm:max-w-xs" :label="$t('assignments.col_due')" required for="as-due">
-          <input id="as-due" v-model="form.dueDate" type="date" class="input-field" required>
-        </FormField>
         <p v-if="!editingId" class="text-xs text-ink-muted">{{ $t('assignments.notify_hint') }}</p>
         <div class="flex justify-end gap-3 pt-4 border-t border-line">
-          <button type="button" class="btn-secondary" @click="formOpen = false">{{ $t('common.cancel') }}</button>
-          <button type="submit" class="btn-primary" :disabled="saving">{{ saving ? $t('common.loading') : $t('common.save') }}</button>
+          <button type="button" class="btn-secondary" @click="formOpen = false"><svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg> {{ $t('common.cancel') }}</button>
+          <button type="submit" class="btn-primary" :disabled="saving"><svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg> {{ saving ? $t('common.loading') : $t('common.save') }}</button>
         </div>
       </form>
     </AppModal>

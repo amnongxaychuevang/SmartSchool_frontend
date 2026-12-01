@@ -3,29 +3,29 @@
     <form id="grade-form" class="grid grid-cols-2 gap-4" @submit.prevent="handleSubmit">
       <template v-if="!gradeId">
         <FormField class="col-span-2 sm:col-span-1" :label="$t('grades_admin.class')" required for="g-class">
-          <select id="g-class" v-model.number="form.classId" required class="input-field" @change="loadClassStudents">
+          <AppSelect id="g-class" v-model.number="form.classId" required class="input-field" @change="loadClassStudents">
             <option value="" disabled>—</option>
             <option v-for="c in classes" :key="c.classId" :value="c.classId">{{ className(c) }}</option>
-          </select>
+          </AppSelect>
         </FormField>
         <FormField class="col-span-2 sm:col-span-1" :label="$t('grades_admin.subject')" required for="g-subject">
-          <select id="g-subject" v-model.number="form.subjectId" required class="input-field">
+          <AppSelect id="g-subject" v-model.number="form.subjectId" required class="input-field">
             <option value="" disabled>—</option>
             <option v-for="s in academicsStore.subjects" :key="s.subjectId" :value="s.subjectId">{{ subjectName(s) }}</option>
-          </select>
+          </AppSelect>
         </FormField>
         <FormField class="col-span-2" :label="$t('grades_admin.student')" required for="g-student">
-          <select id="g-student" v-model.number="form.studentId" required class="input-field" :disabled="!classStudents.length">
+          <AppSelect id="g-student" v-model.number="form.studentId" required class="input-field" :disabled="!classStudents.length">
             <option value="" disabled>{{ form.classId ? '—' : $t('grades_admin.choose_class_first') }}</option>
             <option v-for="s in classStudents" :key="s.studentId" :value="s.studentId">{{ personName(s) }} · {{ s.studentCode }}</option>
-          </select>
+          </AppSelect>
         </FormField>
       </template>
       <FormField class="col-span-2 sm:col-span-1" :label="$t('grades_admin.type')" required for="g-type">
-        <select id="g-type" v-model.number="form.gradeTypeId" required class="input-field">
+        <AppSelect id="g-type" v-model.number="form.gradeTypeId" required class="input-field">
           <option value="" disabled>—</option>
           <option v-for="gt in academicsStore.gradeTypes" :key="gt.typeId" :value="gt.typeId">{{ locale === 'lo' ? gt.typeNameLo : gt.typeNameEn }}</option>
-        </select>
+        </AppSelect>
       </FormField>
       <FormField class="col-span-2 sm:col-span-1" :label="$t('grades_admin.month')" for="g-month">
         <input id="g-month" v-model="form.gradeMonth" type="month" class="input-field">
@@ -43,8 +43,8 @@
       <p v-if="error" role="alert" class="col-span-2 rounded border border-danger-line bg-danger-soft px-3 py-2 text-sm text-danger">{{ error }}</p>
     </form>
     <template #footer>
-      <button type="button" class="btn-secondary" :disabled="saving" @click="isOpen = false">{{ $t('common.cancel') }}</button>
-      <button type="submit" form="grade-form" class="btn-primary" :disabled="saving">{{ saving ? $t('common.saving') : $t('common.save') }}</button>
+      <button type="button" class="btn-secondary" :disabled="saving" @click="isOpen = false"><svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg> {{ $t('common.cancel') }}</button>
+      <button type="submit" form="grade-form" class="btn-primary" :disabled="saving"><svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg> {{ saving ? $t('common.saving') : $t('common.save') }}</button>
     </template>
   </AppModal>
 </template>
@@ -87,7 +87,7 @@ const subjectName = (s: { subjectNameEn: string; subjectNameLo: string }) => (lo
 
 const emptyForm = () => ({
   classId: '' as number | '', subjectId: '' as number | '', studentId: '' as number | '',
-  gradeTypeId: '' as number | '', gradeMonth: schoolToday().slice(0, 7), score: 0, maxScore: 100, isPublished: false,
+  gradeTypeId: '' as number | '', gradeMonth: schoolToday().slice(0, 7), score: 0, maxScore: 10, isPublished: false,
 });
 
 const form = reactive(emptyForm());
@@ -108,7 +108,7 @@ watch(() => props.open, (newVal) => {
         gradeTypeId: props.grade.gradeTypeId ?? '',
         gradeMonth: props.grade.gradeMonth ?? '',
         score: Number(props.grade.score ?? 0),
-        maxScore: Number(props.grade.maxScore ?? 100),
+        maxScore: Number(props.grade.maxScore ?? 10),
         isPublished: props.grade.isPublished,
       });
     } else {

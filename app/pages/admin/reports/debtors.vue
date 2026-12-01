@@ -8,14 +8,14 @@
       <!-- Filters -->
       <div class="flex flex-wrap items-center gap-2">
         <SearchInput v-model="search" class="w-full sm:w-80" :placeholder="$t('leave_admin.search_ph')" :aria-label="$t('leave_admin.search_ph')" @input="page = 1" @clear="page = 1" />
-        <select v-model="classFilter" class="input-field w-auto" :aria-label="$t('fee_report.col_class')" @change="page = 1">
+        <AppSelect v-model="classFilter" class="input-field w-auto" :aria-label="$t('fee_report.col_class')" @change="page = 1">
           <option :value="null">{{ $t('assignments.all_classes') }}</option>
           <option v-for="c in classOptions" :key="c.classId" :value="c.classId">{{ pick(c.classNameLo, c.classNameEn) }}</option>
-        </select>
-        <select v-model="year" class="input-field w-auto" :aria-label="$t('fee_report.year')" @change="page = 1">
+        </AppSelect>
+        <AppSelect v-model="year" class="input-field w-auto" :aria-label="$t('fee_report.year')" @change="page = 1">
           <option :value="null">{{ $t('report_debtors.all_years') }}</option>
           <option v-for="y in yearOptions" :key="y" :value="y">{{ y }}</option>
-        </select>
+        </AppSelect>
         <ExportButton path="/reports/fees/debtors/export" permission="reports.export" :filters="{ academicYear: year, classId: classFilter, search: search }" :file-base="`debtors-${year ?? 'all'}`" class="ml-auto" :disabled="!filtered.length" />
       </div>
 

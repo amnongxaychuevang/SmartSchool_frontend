@@ -78,7 +78,7 @@
         <h3 class="text-xs sm:text-sm font-semibold text-slate-300">
           {{ $t("admin.attendance_trend") }}
         </h3>
-        <TrendBarChart
+        <TrendLineChart
           v-if="hasAttendanceTrend"
           :categories="attendanceTrendCategories"
           :tooltip-titles="attendanceTrendTitles"
@@ -201,6 +201,7 @@ import StatCard from "../../components/StatCard.vue";
 import { useFormat } from "../../composables/useFormat";
 import LiveFeed from "../../components/LiveFeed.vue";
 import TrendBarChart from "../../components/TrendBarChart.vue";
+import TrendLineChart from "../../components/TrendLineChart.vue";
 import FinanceOverviewCards from "../../components/dashboard/FinanceOverviewCards.vue";
 import TopPerformers from "../../components/dashboard/TopPerformers.vue";
 import AnnouncementsSection from "../../components/dashboard/AnnouncementsSection.vue";

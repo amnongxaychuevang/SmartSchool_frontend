@@ -3,7 +3,7 @@
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
       <div class="flex items-center gap-4">
         <h1 class="text-2xl font-bold text-white">{{ $t('parentPortal.leave_requests') }}</h1>
-        <select
+        <AppSelect
 v-model="selectedChildId" class="bg-slate-800 border border-slate-700 text-slate-300 text-sm rounded-lg px-3 py-2.5 focus:outline-none focus:border-teal-500"
           @change="loadLeaves"
         >
@@ -11,7 +11,7 @@ v-model="selectedChildId" class="bg-slate-800 border border-slate-700 text-slate
           <option v-for="child in parentStore.children" :key="child.studentId" :value="child.studentId">
             {{ ($i18n.locale === 'lo' ? child.fullNameLo : child.fullNameEn) || child.fullNameEn }}
           </option>
-        </select>
+        </AppSelect>
       </div>
       <button :disabled="!selectedChildId" class="px-4 py-2.5 bg-teal-600 hover:bg-teal-500 text-white text-sm font-semibold rounded-lg flex items-center gap-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed" @click="leaveModal.open = true">
         {{ $t('parentPortal.request_leave') }}
@@ -98,8 +98,9 @@ class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium cap
         </FormField>
         
         <div class="flex justify-end gap-3 pt-4 border-t border-slate-800">
-          <button type="button" class="px-4 py-2 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-800 transition-colors" @click="leaveModal.open = false">{{ $t('common.cancel') }}</button>
+          <button type="button" class="px-4 py-2 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-800 transition-colors" @click="leaveModal.open = false"><svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg> {{ $t('common.cancel') }}</button>
           <button type="submit" :disabled="leaveModal.saving" class="px-4 py-2 rounded-lg text-sm font-semibold bg-teal-600 hover:bg-teal-500 text-white transition-colors disabled:opacity-50">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
             {{ leaveModal.saving ? $t('common.saving') : $t('common.save') }}
           </button>
         </div>

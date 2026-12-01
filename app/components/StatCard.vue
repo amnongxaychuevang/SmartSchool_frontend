@@ -5,7 +5,7 @@
       <h3 class="mt-2 text-3xl font-bold tracking-tight text-ink tnum">{{ value }}</h3>
       <p v-if="hint" class="mt-1 text-xs text-ink-muted truncate">{{ hint }}</p>
     </div>
-    <div data-stat-icon class="w-9 h-9 rounded flex items-center justify-center shrink-0 text-white" :class="colorClass">
+    <div data-stat-icon class="w-9 h-9 rounded flex items-center justify-center shrink-0 text-white" :class="colorClass" style="color: #ffffff">
       <slot name="icon">
         <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
@@ -36,3 +36,11 @@ defineProps({
   }
 });
 </script>
+
+<style scoped>
+[data-stat-icon],
+[data-stat-icon] :deep(svg) {
+  color: #ffffff !important;
+  stroke: #ffffff !important;
+}
+</style>

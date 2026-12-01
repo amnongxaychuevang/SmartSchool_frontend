@@ -318,7 +318,7 @@
             </td>
             <td>
               <div class="flex items-center justify-end gap-2">
-                <IconButton icon="edit" :label="$t('common.edit')" @click="navigateTo(`/admin/teachers/${teacher.teacherId}`)" />
+                <IconButton icon="edit" :label="$t('common.edit')" @click="navigateTo(`/admin/teachers/${teacher.teacherId}?edit=true`)" />
                 <!-- Deactivate / reactivate (accounts are never deleted) -->
                 <button
                   :disabled="togglingId === teacher.teacherId"

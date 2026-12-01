@@ -2,14 +2,14 @@
   <div class="flex flex-col gap-6">
     <PageHeader :title="$t('promotion.title')" :subtitle="$t('promotion.subtitle')">
       <FormField class="flex items-center gap-2" :label="$t('promotion.from_year')" for="from-year">
-        <select id="from-year" v-model="fromYear" class="input-field w-auto tnum" @change="onFromYearChange">
+        <AppSelect id="from-year" v-model="fromYear" class="input-field w-auto tnum" @change="onFromYearChange">
           <option v-for="y in years" :key="y" :value="y">{{ y }}</option>
-        </select>
+        </AppSelect>
         <span class="text-ink-subtle" aria-hidden="true">→</span>
         <label for="to-year" class="sr-only">{{ $t('promotion.to_year') }}</label>
-        <select id="to-year" v-model="toYear" class="input-field w-auto tnum" @change="load">
+        <AppSelect id="to-year" v-model="toYear" class="input-field w-auto tnum" @change="load">
           <option v-for="y in toYearOptions" :key="y" :value="y">{{ y }}</option>
-        </select>
+        </AppSelect>
       </FormField>
     </PageHeader>
 
@@ -68,10 +68,10 @@
           <div v-if="openStudents(cls).length" class="flex items-center gap-2 text-sm">
             <label :for="`whole-${cls.classId}`" class="text-ink-muted">{{ $t('promotion.whole_class') }}</label>
             <div class="select-wrap">
-              <select :id="`whole-${cls.classId}`" class="input-field select-fit" :value="classChoice[cls.classId] || ''" @change="onWholeClassChange(cls, $event)">
+              <AppSelect :id="`whole-${cls.classId}`" class="input-field select-fit" :value="classChoice[cls.classId] || ''" @change="onWholeClassChange(cls, $event)">
                 <option value="">{{ $t('promotion.choose') }}</option>
                 <option v-for="opt in options" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
-              </select>
+              </AppSelect>
               <button
                 v-if="classChoice[cls.classId]"
                 type="button"
@@ -106,7 +106,7 @@
                 <td class="py-1 col-fit">
                   <span v-if="s.placedInClassId" class="badge-success">{{ $t('promotion.placed_in', { cls: targetName(s.placedInClassId) }) }}</span>
                   <div v-else class="select-wrap">
-                    <select
+                    <AppSelect
                       v-model="choice[s.studentId]"
                       class="input-field select-fit select-compact"
                       :class="choice[s.studentId] === 'graduate' || choice[s.studentId] === 'transfer' ? 'text-warning' : ''"
@@ -114,7 +114,7 @@
                     >
                       <option value="">{{ $t('promotion.choose') }}</option>
                       <option v-for="opt in options" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
-                    </select>
+                    </AppSelect>
                     <button
                       v-if="choice[s.studentId]"
                       type="button"

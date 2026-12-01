@@ -4,7 +4,7 @@
       <h1 class="text-2xl font-bold text-slate-900 dark:text-white">{{ $t('teacherPortal.class_attendance') }}</h1>
       <div class="flex items-center gap-2">
         <div class="relative">
-          <select
+          <AppSelect
             v-model="selectedClass"
             class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-300 text-sm rounded-lg pl-3 pr-10 py-2.5 focus:outline-none focus:border-amber-500 appearance-none w-full"
             @change="loadStudents"
@@ -13,7 +13,7 @@
             <option v-for="c in teacherStore.myClasses" :key="c.classId" :value="c.classId">
               {{ locale === 'lo' ? c.classNameLo : c.classNameEn }}
             </option>
-          </select>
+          </AppSelect>
           <svg class="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
         </div>
         <input
@@ -59,12 +59,12 @@
             </td>
             <td class="">
               <div class="relative w-full max-w-[140px]">
-                <select v-model="attendanceMap[student.studentId]" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-300 text-sm rounded-lg pl-3 pr-9 py-1.5 focus:outline-none focus:border-amber-500 appearance-none w-full">
+                <AppSelect v-model="attendanceMap[student.studentId]" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-300 text-sm rounded-lg pl-3 pr-9 py-1.5 focus:outline-none focus:border-amber-500 appearance-none w-full">
                   <option value="present">{{ $t('teacherPortal.present') }}</option>
                   <option value="absent">{{ $t('teacherPortal.absent') }}</option>
                   <option value="late">{{ $t('teacherPortal.late') }}</option>
                   <option value="excused">{{ $t('teacherPortal.excused') }}</option>
-                </select>
+                </AppSelect>
                 <svg class="absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
               </div>
             </td>

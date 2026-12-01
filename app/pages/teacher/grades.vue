@@ -4,7 +4,7 @@
       <h1 class="text-2xl font-bold text-slate-900 dark:text-white">{{ $t('teacherPortal.student_grades') }}</h1>
       <div class="flex items-center gap-2">
         <div class="relative">
-          <select
+          <AppSelect
             v-model="selectedClass"
             class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-300 text-sm rounded-lg pl-3 pr-10 py-2.5 focus:outline-none focus:border-amber-500 appearance-none w-full"
             @change="loadStudents"
@@ -13,11 +13,11 @@
             <option v-for="c in myClasses" :key="c.classId" :value="c.classId">
               {{ locale === 'lo' ? c.classNameLo : c.classNameEn }}
             </option>
-          </select>
+          </AppSelect>
           <svg class="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
         </div>
         <div class="relative">
-          <select
+          <AppSelect
             v-model="selectedSubject"
             class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-300 text-sm rounded-lg pl-3 pr-10 py-2.5 focus:outline-none focus:border-amber-500 appearance-none w-full"
           >
@@ -25,7 +25,7 @@
             <option v-for="cs in subjectsForClass" :key="cs.id" :value="cs.id">
               {{ locale === 'lo' ? cs.subject.subjectNameLo : cs.subject.subjectNameEn }}
             </option>
-          </select>
+          </AppSelect>
           <svg class="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
         </div>
       </div>
@@ -66,7 +66,7 @@
               {{ student.studentCode }}
             </td>
             <td class="">
-              <input v-model.number="gradesMap[student.studentId]" type="number" step="0.01" class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-300 text-sm rounded-lg px-3 py-1.5 focus:outline-none focus:border-amber-500" placeholder="0 - 100" >
+              <input v-model.number="gradesMap[student.studentId]" type="number" step="0.01" class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-300 text-sm rounded-lg px-3 py-1.5 focus:outline-none focus:border-amber-500" placeholder="0 - 10" >
             </td>
             <td class="text-right">
               <NuxtLink

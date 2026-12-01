@@ -105,9 +105,9 @@
           <input id="ev-title-en" v-model.trim="form.titleEn" required maxlength="150" class="input-field">
         </FormField>
         <FormField class="flex flex-col gap-1.5" :label="$t('calendar.type')" for="ev-type">
-          <select id="ev-type" v-model="form.type" class="input-field" @change="form.schoolClosed = form.type === 'holiday'">
+          <AppSelect id="ev-type" v-model="form.type" class="input-field" @change="form.schoolClosed = form.type === 'holiday'">
             <option v-for="type in TYPES" :key="type" :value="type">{{ $t(`calendar.types.${type}`) }}</option>
-          </select>
+          </AppSelect>
         </FormField>
         <label class="flex items-start gap-3 cursor-pointer sm:pt-6">
           <input v-model="form.schoolClosed" type="checkbox" class="mt-0.5 h-4 w-4 accent-primary">
@@ -131,8 +131,8 @@
       </form>
       <template #footer>
         <button v-if="form.eventId" type="button" class="btn-danger mr-auto" :disabled="form.saving" @click="remove">{{ $t('common.delete') }}</button>
-        <button type="button" class="btn-secondary" :disabled="form.saving" @click="form.open = false">{{ $t('common.cancel') }}</button>
-        <button type="submit" form="event-form" class="btn-primary" :disabled="form.saving">{{ form.saving ? $t('common.saving') : $t('settings.save') }}</button>
+        <button type="button" class="btn-secondary" :disabled="form.saving" @click="form.open = false"><svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg> {{ $t('common.cancel') }}</button>
+        <button type="submit" form="event-form" class="btn-primary" :disabled="form.saving"><svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg> {{ form.saving ? $t('common.saving') : $t('settings.save') }}</button>
       </template>
     </AppModal>
   </div>

@@ -36,12 +36,12 @@
               <template v-if="mode === 'add' && accountType === 'teacher'">
                 <label v-if="teacherCandidates.length" class="field">
                   <span class="field-label">{{ L('Teacher', 'ຄູສອນ') }} <b class="text-danger">*</b></span>
-                  <select v-model.number="form.teacherId" required class="input-field">
+                  <AppSelect v-model.number="form.teacherId" required class="input-field">
                     <option :value="0" disabled>{{ L('Please select a teacher', 'ກະລຸນາເລືອກຄູສອນ') }}</option>
                     <option v-for="c in teacherCandidates" :key="c.teacherId" :value="c.teacherId">
                       {{ personName(c.user) }} · {{ c.employeeCode }}
                     </option>
-                  </select>
+                  </AppSelect>
                 </label>
                 <div v-else class="rounded border border-dashed border-line px-3 py-4 text-center text-sm text-ink-subtle">
                   {{ L('Every teacher already has an account.', 'ຄູທຸກຄົນມີບັນຊີເຂົ້າລະບົບແລ້ວ.') }}
@@ -85,10 +85,10 @@
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <label class="field">
                   <span class="field-label">{{ $t('users.role') }} <b class="text-danger">*</b></span>
-                  <select v-model.number="form.roleId" required class="input-field">
+                  <AppSelect v-model.number="form.roleId" required class="input-field">
                     <option value="" disabled>{{ $t('users.select_role') }}</option>
                     <option v-for="r in roles" :key="r.roleId" :value="r.roleId">{{ locale === 'lo' ? r.nameLo : r.nameEn }}</option>
-                  </select>
+                  </AppSelect>
                 </label>
                 <label class="field">
                   <span class="field-label">
@@ -115,8 +115,9 @@
             </div>
 
             <div class="px-5 py-3.5 border-t border-line flex justify-end gap-2">
-              <button type="button" class="btn-secondary" @click="emit('update:open', false)">{{ $t('common.cancel') }}</button>
+              <button type="button" class="btn-secondary" @click="emit('update:open', false)"><svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg> {{ $t('common.cancel') }}</button>
               <button type="submit" :disabled="saving || (mode === 'add' && accountType === 'teacher' && !teacherCandidates.length)" class="btn-primary min-w-24">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
                 {{ saving ? $t('common.saving') : $t('common.save') }}
               </button>
             </div>

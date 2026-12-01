@@ -1,11 +1,11 @@
 <template>
   <div class="flex flex-col gap-6">
     <PageHeader :title="$t('parentPortal.childs_wallet')">
-      <select v-model="selectedChildId" class="input-field w-auto" :aria-label="$t('parentPortal.select_child')" @change="loadChild">
+      <AppSelect v-model="selectedChildId" class="input-field w-auto" :aria-label="$t('parentPortal.select_child')" @change="loadChild">
         <option v-for="child in parentStore.children" :key="child.studentId" :value="child.studentId">
           {{ personName(child) }}
         </option>
-      </select>
+      </AppSelect>
       <button type="button" class="btn-primary" :disabled="!selectedChildId" @click="openTopUp">
         {{ $t('parentPortal.top_up') }}
       </button>
@@ -123,10 +123,10 @@
     <AppModal v-model:open="topUp.open" :title="$t('parentPortal.request_top_up')" :subtitle="selectedChildName">
       <form id="topup-form" class="flex flex-col gap-4" @submit.prevent="submitTopUp">
         <FormField class="flex flex-col gap-1.5" :label="$t('parentPortal.top_up_method')" for="topup-method">
-          <select id="topup-method" v-model="topUp.method" class="input-field">
+          <AppSelect id="topup-method" v-model="topUp.method" class="input-field">
             <option value="mobile_banking">{{ $t('parentPortal.method_mobile_banking') }}</option>
             <option value="cash">{{ $t('parentPortal.method_cash') }}</option>
-          </select>
+          </AppSelect>
         </FormField>
 
         <!-- Where to transfer -->
@@ -190,8 +190,9 @@
         <p v-if="topUp.error" role="alert" class="text-sm text-danger">{{ topUp.error }}</p>
       </form>
       <template #footer>
-        <button type="button" class="btn-secondary" :disabled="topUp.saving" @click="topUp.open = false">{{ $t('common.cancel') }}</button>
+        <button type="button" class="btn-secondary" :disabled="topUp.saving" @click="topUp.open = false"><svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg> {{ $t('common.cancel') }}</button>
         <button type="submit" form="topup-form" class="btn-primary" :disabled="topUp.saving || (topUp.method === 'mobile_banking' && !paymentInfo)">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
           {{ topUp.saving ? $t('common.saving') : $t('parentPortal.submit_request') }}
         </button>
       </template>
@@ -208,8 +209,9 @@
         <p v-if="limits.error" role="alert" class="text-sm text-danger">{{ limits.error }}</p>
       </form>
       <template #footer>
-        <button type="button" class="btn-secondary" :disabled="limits.saving" @click="limits.open = false">{{ $t('common.cancel') }}</button>
+        <button type="button" class="btn-secondary" :disabled="limits.saving" @click="limits.open = false"><svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg> {{ $t('common.cancel') }}</button>
         <button type="submit" form="limits-form" class="btn-primary" :disabled="limits.saving">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
           {{ limits.saving ? $t('common.saving') : $t('parentPortal.save_limits') }}
         </button>
       </template>

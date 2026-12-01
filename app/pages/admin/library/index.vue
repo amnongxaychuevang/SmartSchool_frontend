@@ -89,18 +89,18 @@
     </div>
 
     <!-- TAB 1: SMART CARD BORROW TERMINAL -->
-    <section v-if="activeTab === 'terminal'" class="panel p-6 flex flex-col gap-6 max-w-4xl">
-      <div class="border-b border-slate-200 dark:border-slate-800 pb-4">
-        <h3 class="font-bold text-lg text-slate-800 dark:text-white">{{ $t('library.terminal_title') }}</h3>
+    <section v-if="activeTab === 'terminal'" class="panel p-6 flex flex-col gap-6">
+      <div class="border-b border-line pb-4">
+        <h3 class="font-bold text-lg text-ink">{{ $t('library.terminal_title') }}</h3>
         <p class="text-xs text-ink-muted">{{ $t('library.terminal_subtitle') }}</p>
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
         <!-- Borrower Identification -->
-        <div class="p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/40 flex flex-col gap-4">
+        <div class="p-5 rounded-xl border border-line bg-surface-2/40 flex flex-col gap-4">
           <div class="flex items-center gap-2">
-            <span class="w-6 h-6 rounded-full bg-teal-500 text-white font-bold text-xs flex items-center justify-center">1</span>
-            <h4 class="font-bold text-sm">{{ $t('library.step_borrower') }}</h4>
+            <span class="w-6 h-6 rounded-full bg-primary text-white font-bold text-xs flex items-center justify-center">1</span>
+            <h4 class="font-bold text-sm text-ink">{{ $t('library.step_borrower') }}</h4>
           </div>
 
           <FormField v-slot="{ id }" :label="$t('library.step_borrower_card')">
@@ -114,31 +114,30 @@
           </FormField>
 
           <div class="relative flex py-1 items-center">
-            <div class="flex-grow border-t border-slate-200 dark:border-slate-800" />
+            <div class="flex-grow border-t border-line" />
             <span class="flex-shrink mx-2 text-[11px] text-ink-muted uppercase">{{ $t('library.or_manual_student') }}</span>
-            <div class="flex-grow border-t border-slate-200 dark:border-slate-800" />
+            <div class="flex-grow border-t border-line" />
           </div>
 
-          <div>
-            <label class="block mb-1 text-xs font-semibold">{{ $t('transport.col_student') }}</label>
+          <FormField :label="$t('transport.col_student')" for="borrow-student">
             <StudentPicker v-model="borrowForm.studentId" input-id="borrow-student" />
-          </div>
+          </FormField>
         </div>
 
         <!-- Book Selection -->
-        <div class="p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/40 flex flex-col gap-4">
+        <div class="p-5 rounded-xl border border-line bg-surface-2/40 flex flex-col gap-4">
           <div class="flex items-center gap-2">
-            <span class="w-6 h-6 rounded-full bg-teal-500 text-white font-bold text-xs flex items-center justify-center">2</span>
-            <h4 class="font-bold text-sm">{{ $t('library.step_book') }}</h4>
+            <span class="w-6 h-6 rounded-full bg-primary text-white font-bold text-xs flex items-center justify-center">2</span>
+            <h4 class="font-bold text-sm text-ink">{{ $t('library.step_book') }}</h4>
           </div>
 
           <FormField v-slot="{ id }" :label="$t('library.select_book')" required>
-            <select :id="id" v-model="borrowForm.bookId" class="input-field" required>
+            <AppSelect :id="id" v-model="borrowForm.bookId" class="input-field" required>
               <option :value="undefined">{{ $t('library.select_book_ph') }}</option>
               <option v-for="b in books" :key="b.bookId" :value="b.bookId" :disabled="b.availableCopies <= 0">
                 {{ locale === 'lo' ? b.titleLo : (b.titleEn || b.titleLo) }} [{{ b.isbn || 'No ISBN' }}] ({{ $t('library.remaining_copies', { count: b.availableCopies }) }})
               </option>
-            </select>
+            </AppSelect>
           </FormField>
 
           <div class="grid grid-cols-2 gap-3">
@@ -168,20 +167,17 @@
 
     <!-- TAB 2: BOOK CATALOG -->
     <section v-if="activeTab === 'books'" class="panel overflow-hidden">
-      <div class="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-4 flex-wrap">
-        <input
+      <div class="p-4 border-b border-line flex items-center justify-between gap-4 flex-wrap">
+        <SearchInput
           v-model="bookSearch"
-          type="text"
-          class="input-field max-w-sm"
+          class="flex-1 max-w-sm"
           :placeholder="$t('library.search_books_ph')"
           @input="fetchBooks"
-        >
+          @clear="fetchBooks"
+        />
         <div class="flex items-center gap-2">
           <button type="button" class="btn-secondary text-xs" @click="categoryModalOpen = true">
             {{ $t('library.manage_categories') }}
-          </button>
-          <button type="button" class="btn-primary text-xs" @click="openBookModal()">
-            + {{ $t('library.add_book') }}
           </button>
         </div>
       </div>
@@ -205,21 +201,18 @@
               <td colspan="8" class="text-center py-10 text-ink-muted">{{ $t('library.empty_books') }}</td>
             </tr>
             <tr v-for="b in books" :key="b.bookId">
-              <td class="font-mono text-xs text-ink-muted">{{ b.isbn || '—' }}</td>
+              <td class="tnum text-xs text-ink-muted">{{ b.isbn || '—' }}</td>
               <td>
-                <p class="font-bold text-sm text-slate-800 dark:text-white">
+                <p class="font-bold text-sm text-ink">
                   {{ locale === 'lo' ? b.titleLo : (b.titleEn || b.titleLo) }}
                 </p>
-                <p class="text-xs text-ink-muted">
-                  {{ locale === 'lo' ? b.titleEn : b.titleLo }}
-                </p>
               </td>
-              <td class="text-xs font-semibold text-slate-700 dark:text-slate-300">
+              <td class="text-xs font-semibold text-ink-muted">
                 {{ (locale === 'lo' ? b.category?.nameLo : b.category?.nameEn) || b.category?.nameLo || '—' }}
               </td>
               <td class="text-xs text-ink-muted">{{ b.author }}</td>
-              <td class="text-xs font-mono font-semibold text-teal-500">{{ b.shelfLocation || '—' }}</td>
-              <td class="text-xs font-bold">{{ b.totalCopies }}</td>
+              <td class="text-xs tnum font-semibold text-primary">{{ b.shelfLocation || '—' }}</td>
+              <td class="text-xs font-bold tnum">{{ b.totalCopies }}</td>
               <td>
                 <span
                   class="badge text-xs px-2 py-0.5 rounded font-bold"
@@ -229,12 +222,10 @@
                 </span>
               </td>
               <td class="text-right whitespace-nowrap">
-                <button type="button" class="btn-secondary text-xs px-2.5 py-1 mr-2" @click="openBookModal(b)">
-                  {{ $t('common.edit') }}
-                </button>
-                <button type="button" class="btn-danger text-xs px-2.5 py-1" @click="deleteBook(b.bookId)">
-                  {{ $t('common.delete') }}
-                </button>
+                <div class="inline-flex items-center justify-end gap-1">
+                  <IconButton icon="edit" :label="$t('common.edit')" @click="openBookModal(b)" />
+                  <IconButton icon="delete" :label="$t('common.delete')" @click="deleteBook(b.bookId)" />
+                </div>
               </td>
             </tr>
           </tbody>
@@ -246,12 +237,12 @@
     <section v-if="activeTab === 'loans'" class="panel overflow-hidden">
       <div class="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-4 flex-wrap">
         <div class="flex items-center gap-3">
-          <select v-model="loanStatusFilter" class="input-field w-auto text-xs" @change="fetchLoans">
+          <AppSelect v-model="loanStatusFilter" class="input-field w-auto text-xs" @change="fetchLoans">
             <option value="">{{ $t('library.all_status') }}</option>
             <option value="borrowed">{{ $t('library.borrowed_status') }}</option>
             <option value="overdue">{{ $t('library.overdue_status') }}</option>
             <option value="returned">{{ $t('library.returned_status') }}</option>
-          </select>
+          </AppSelect>
         </div>
         <button type="button" class="btn-secondary text-xs" @click="fetchLoans">{{ $t('transport.refresh') }}</button>
       </div>
@@ -325,23 +316,25 @@
 
     <!-- Modal: Add Book -->
     <!-- Modal: Manage categories -->
-    <AppModal :open="categoryModalOpen" :title="$t('library.manage_categories')" @update:open="categoryModalOpen = $event">
+    <AppModal :open="categoryModalOpen" :title="$t('library.manage_categories')" size="lg" @update:open="categoryModalOpen = $event">
       <div class="flex flex-col gap-4">
         <ul v-if="categories.length" class="flex flex-col divide-y divide-line border border-line rounded-lg">
           <li v-for="c in categories" :key="c.categoryId" class="flex items-center gap-3 px-3 py-2">
             <template v-if="editingCategoryId === c.categoryId">
               <input v-model.trim="categoryEdit.nameLo" type="text" class="input-field flex-1" :aria-label="$t('library.category_name_lo')" >
               <input v-model.trim="categoryEdit.nameEn" type="text" class="input-field flex-1" :aria-label="$t('library.category_name_en')" >
-              <button type="button" class="btn-primary text-xs px-2.5 py-1" :disabled="!categoryEdit.nameLo || !categoryEdit.nameEn" @click="saveCategory(c.categoryId)">{{ $t('common.save') }}</button>
-              <button type="button" class="btn-secondary text-xs px-2.5 py-1" @click="editingCategoryId = null">{{ $t('common.cancel') }}</button>
+              <button type="button" class="btn-primary text-xs px-2.5 py-1" :disabled="!categoryEdit.nameLo || !categoryEdit.nameEn" @click="saveCategory(c.categoryId)"><svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg> {{ $t('common.save') }}</button>
+              <button type="button" class="btn-secondary text-xs px-2.5 py-1" @click="editingCategoryId = null"><svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg> {{ $t('common.cancel') }}</button>
             </template>
             <template v-else>
-              <div class="flex-1 min-w-0">
+              <div class="flex-1 min-w-0 flex items-center justify-between gap-2">
                 <p class="text-sm font-semibold truncate">{{ locale === 'lo' ? c.nameLo : c.nameEn }}</p>
-                <p class="text-xs text-ink-muted truncate">{{ locale === 'lo' ? c.nameEn : c.nameLo }} · {{ $t('library.category_books', { count: c._count?.books ?? 0 }) }}</p>
+                <span class="text-xs text-ink-muted shrink-0 tnum">{{ $t('library.category_books', { count: c._count?.books ?? 0 }) }}</span>
               </div>
-              <button type="button" class="btn-secondary text-xs px-2.5 py-1" @click="startEditCategory(c)">{{ $t('common.edit') }}</button>
-              <button type="button" class="btn-danger text-xs px-2.5 py-1" @click="deleteCategory(c)">{{ $t('common.delete') }}</button>
+              <div class="flex items-center gap-1 shrink-0">
+                <IconButton icon="edit" :label="$t('common.edit')" @click="startEditCategory(c)" />
+                <IconButton icon="delete" :label="$t('common.delete')" @click="deleteCategory(c)" />
+              </div>
             </template>
           </li>
         </ul>
@@ -356,27 +349,29 @@
     </AppModal>
 
     <AppModal :open="bookModalOpen" :title="editingBookId ? $t('library.modal_edit_book') : $t('library.modal_add_book')" @update:open="bookModalOpen = $event">
-      <form class="flex flex-col gap-4" @submit.prevent="submitBook">
+      <form id="library-book-form" class="flex flex-col gap-4" @submit.prevent="submitBook">
         <FormField v-slot="{ id }" :label="$t('library.col_isbn')">
           <input :id="id" v-model.trim="bookForm.isbn" type="text" class="input-field" :placeholder="$t('library.isbn_ph')" >
         </FormField>
-        <FormField v-slot="{ id }" :label="$t('library.title_lo')" required>
-          <input :id="id" v-model.trim="bookForm.titleLo" type="text" class="input-field" required >
-        </FormField>
-        <FormField v-slot="{ id }" :label="$t('library.title_en')" required>
-          <input :id="id" v-model.trim="bookForm.titleEn" type="text" class="input-field" required >
-        </FormField>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <FormField v-slot="{ id }" :label="$t('library.title_lo')" required>
+            <input :id="id" v-model.trim="bookForm.titleLo" type="text" class="input-field" required >
+          </FormField>
+          <FormField v-slot="{ id }" :label="$t('library.title_en')" required>
+            <input :id="id" v-model.trim="bookForm.titleEn" type="text" class="input-field" required >
+          </FormField>
+        </div>
         <div class="grid grid-cols-2 gap-4">
           <FormField v-slot="{ id }" :label="$t('library.author_label')" required>
             <input :id="id" v-model.trim="bookForm.author" type="text" class="input-field" required >
           </FormField>
           <FormField v-slot="{ id }" :label="$t('library.col_category')">
-            <select :id="id" v-model="bookForm.categoryId" class="input-field">
+            <AppSelect :id="id" v-model="bookForm.categoryId" class="input-field">
               <option :value="undefined">{{ $t('library.select_category') }}</option>
               <option v-for="c in categories" :key="c.categoryId" :value="c.categoryId">
                 {{ locale === 'lo' ? c.nameLo : (c.nameEn || c.nameLo) }}
               </option>
-            </select>
+            </AppSelect>
           </FormField>
         </div>
         <div class="grid grid-cols-2 gap-4">
@@ -387,11 +382,11 @@
             <input :id="id" v-model.number="bookForm.totalCopies" type="number" min="1" max="1000" class="input-field" required >
           </FormField>
         </div>
-        <div class="flex justify-end gap-3 pt-4 border-t border-slate-200 dark:border-slate-800">
-          <button type="button" class="btn-secondary" @click="bookModalOpen = false">{{ $t('common.cancel') }}</button>
-          <button type="submit" class="btn-primary">{{ $t('common.save') }}</button>
-        </div>
       </form>
+      <template #footer>
+        <button type="button" class="btn-secondary" @click="bookModalOpen = false"><svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg> {{ $t('common.cancel') }}</button>
+        <button type="submit" form="library-book-form" class="btn-primary"><svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg> {{ $t('common.save') }}</button>
+      </template>
     </AppModal>
   </div>
 </template>

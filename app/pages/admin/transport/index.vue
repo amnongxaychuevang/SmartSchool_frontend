@@ -70,9 +70,8 @@
         <!-- Driver Console Link -->
         <NuxtLink
           to="/driver/bus"
-          class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 transition-colors shadow-sm"
+          class="inline-flex items-center justify-center gap-2 min-h-9 px-3.5 py-1.5 rounded text-sm font-semibold bg-amber-500 hover:bg-amber-400 text-slate-950 transition-colors shadow-sm"
         >
-          <span>🚌</span>
           <span>{{ $t('driver_console.launch_btn') }}</span>
         </NuxtLink>
 
@@ -96,28 +95,7 @@
           <span>+ {{ $t('transport.assign_student') }}</span>
         </button>
 
-        <!-- Logs Tab Action -->
-        <template v-else-if="activeTab === 'logs'">
-          <button
-            type="button"
-            class="btn-secondary inline-flex items-center gap-1.5"
-            @click="fetchLogs"
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-            </svg>
-            <span>{{ $t('transport.refresh') }}</span>
-          </button>
-          <button
-            type="button"
-            class="btn-primary inline-flex items-center gap-1.5"
-            @click="scanModalOpen = true"
-          >
-            <span>{{ $t('transport.tap_card') }}</span>
-          </button>
-        </template>
-
-        <!-- Manifest / Map Tab Action -->
+        <!-- Logs / Manifest / Map Tab Action -->
         <button
           v-else
           type="button"
@@ -136,12 +114,6 @@
           <h3 class="font-bold text-base text-slate-800 dark:text-white">{{ $t('transport.manifest_title') }}</h3>
           <p class="text-xs text-ink-muted">{{ $t('transport.manifest_subtitle') }}</p>
         </div>
-        <button type="button" class="btn-secondary text-xs flex items-center gap-1.5" @click="fetchManifest">
-          <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-          </svg>
-          {{ $t('transport.refresh') }}
-        </button>
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -201,12 +173,12 @@
               </div>
               <p class="font-bold text-sm text-slate-800 dark:text-white">{{ v.model || 'Van/Bus' }}</p>
               <p class="text-xs text-ink-muted mt-1">{{ $t('transport.capacity_label') }}: {{ v.capacity }} {{ $t('transport.seats') }}</p>
-              <div class="mt-3 pt-3 border-t border-slate-100 dark:border-slate-800 text-xs">
+              <div class="mt-3 pt-1 text-xs">
                 <p class="text-ink-muted">{{ $t('transport.driver') }}: <span class="font-semibold text-slate-700 dark:text-slate-300">{{ v.driverName }}</span></p>
                 <p class="text-ink-muted mt-0.5">{{ $t('transport.phone') }}: <span class="font-medium text-slate-700 dark:text-slate-300 tnum">{{ v.driverPhone }}</span></p>
               </div>
             </div>
-            <div class="flex justify-end gap-2 mt-4 pt-3 border-t border-slate-100 dark:border-slate-800">
+            <div class="flex justify-end gap-2 mt-3">
               <button type="button" class="btn-secondary text-xs px-2.5 py-1" @click="openVehicleModal(v)">
                 {{ $t('common.edit') }}
               </button>
@@ -219,33 +191,30 @@
       </div>
 
       <!-- Routes -->
-      <div class="border-t border-slate-200 dark:border-slate-800 pt-6">
+      <div class="border-t border-line pt-6">
         <div class="flex items-center justify-between mb-4">
-          <h3 class="font-bold text-base text-slate-800 dark:text-white">{{ $t('transport.routes_title') }}</h3>
+          <h3 class="font-bold text-base text-ink">{{ $t('transport.routes_title') }}</h3>
           <button type="button" class="btn-secondary text-xs" @click="openRouteModal()">
             + {{ $t('transport.add_route') }}
           </button>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div v-for="r in routes" :key="r.routeId" class="p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 shadow-sm flex flex-col">
-            <h4 class="font-bold text-base text-slate-800 dark:text-white">
+          <div v-for="r in routes" :key="r.routeId" class="p-5 rounded-xl border border-line bg-surface shadow-sm flex flex-col">
+            <h4 class="font-bold text-base text-ink">
               {{ locale === 'lo' ? r.routeNameLo : (r.routeNameEn || r.routeNameLo) }}
             </h4>
-            <p class="text-xs text-ink-muted">
-              {{ locale === 'lo' ? r.routeNameEn : r.routeNameLo }}
-            </p>
-            <p v-if="r.vehicle" class="text-xs font-semibold text-teal-500 mt-2">
+            <p v-if="r.vehicle" class="text-xs font-semibold text-primary mt-2">
               {{ $t('transport.assigned_vehicle') }}: {{ r.vehicle.plateNumber }} ({{ r.vehicle.model }})
             </p>
             <div v-if="r.stops && r.stops.length" class="mt-3 text-xs space-y-1">
-              <p class="font-semibold text-slate-700 dark:text-slate-300">{{ $t('transport.stops_label') }}:</p>
+              <p class="font-semibold text-ink">{{ $t('transport.stops_label') }}:</p>
               <div v-for="(stop, idx) in r.stops" :key="idx" class="flex items-center gap-2 text-ink-muted">
-                <span class="w-1.5 h-1.5 rounded-full bg-teal-400" />
+                <span class="w-1.5 h-1.5 rounded-full bg-primary" />
                 <span>{{ locale === 'lo' ? stop.nameLo : (stop.nameEn || stop.nameLo) }} ({{ stop.time }})</span>
               </div>
             </div>
-            <div class="flex justify-end gap-2 mt-auto pt-3 border-t border-slate-100 dark:border-slate-800">
+            <div class="flex justify-end gap-2 mt-auto pt-3">
               <button type="button" class="btn-secondary text-xs px-2.5 py-1" @click="openRouteModal(r)">
                 {{ $t('common.edit') }}
               </button>
@@ -301,9 +270,7 @@
               <td class="text-xs text-ink-muted">{{ bs.pickupStop || '—' }}</td>
               <td class="text-xs text-ink-muted">{{ bs.dropoffStop || '—' }}</td>
               <td class="text-right">
-                <button type="button" class="btn-danger text-xs px-2.5 py-1" @click="removeBusStudent(bs.studentId)">
-                  {{ $t('common.delete') }}
-                </button>
+                <IconButton icon="delete" :label="$t('common.delete')" @click="removeBusStudent(bs.studentId)" />
               </td>
             </tr>
           </tbody>
@@ -362,17 +329,17 @@
 
     <!-- Modal: Card Tap Simulator -->
     <AppModal :open="scanModalOpen" :title="$t('transport.modal_simulator')" @update:open="scanModalOpen = $event">
-      <form class="flex flex-col gap-4" @submit.prevent="submitCardScan">
+      <form id="transport-scan-form" class="flex flex-col gap-4" @submit.prevent="submitCardScan">
         <div class="p-3 rounded-xl bg-teal-500/10 border border-teal-500/20 text-xs text-teal-600 dark:text-teal-400">
           💡 {{ $t('transport.simulator_tip') }}
         </div>
 
         <FormField v-slot="{ id }" :label="$t('transport.select_vehicle')" required>
-          <select :id="id" v-model="scanForm.vehicleId" class="input-field" required>
+          <AppSelect :id="id" v-model="scanForm.vehicleId" class="input-field" required>
             <option v-for="v in vehicles" :key="v.vehicleId" :value="v.vehicleId">
               {{ v.plateNumber }} ({{ v.model }}) - {{ $t('transport.driver') }}: {{ v.driverName }}
             </option>
-          </select>
+          </AppSelect>
         </FormField>
 
         <FormField v-slot="{ id }" :label="$t('transport.card_uid')" required>
@@ -388,16 +355,16 @@
 
         <div class="grid grid-cols-2 gap-4">
           <FormField v-slot="{ id }" :label="$t('transport.col_action')" required>
-            <select :id="id" v-model="scanForm.logType" class="input-field" required>
+            <AppSelect :id="id" v-model="scanForm.logType" class="input-field" required>
               <option value="board">{{ $t('transport.board_action') }}</option>
               <option value="alight">{{ $t('transport.alight_action') }}</option>
-            </select>
+            </AppSelect>
           </FormField>
           <FormField v-slot="{ id }" :label="$t('transport.col_direction')" required>
-            <select :id="id" v-model="scanForm.direction" class="input-field" required>
+            <AppSelect :id="id" v-model="scanForm.direction" class="input-field" required>
               <option value="to_school">{{ $t('transport.to_school') }}</option>
               <option value="to_home">{{ $t('transport.to_home') }}</option>
-            </select>
+            </AppSelect>
           </FormField>
         </div>
 
@@ -408,19 +375,22 @@
         <div v-if="scanFeedback" class="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-500 font-semibold">
           {{ scanFeedback }}
         </div>
-
-        <div class="flex justify-end gap-3 pt-4 border-t border-slate-200 dark:border-slate-800">
-          <button type="button" class="btn-secondary" @click="scanModalOpen = false">{{ $t('common.close') }}</button>
-          <button type="submit" class="btn-primary" :disabled="scanning">
-            {{ scanning ? $t('common.loading') : $t('transport.tap_card') }}
-          </button>
-        </div>
       </form>
+      <template #footer>
+        <button type="button" class="btn-secondary" @click="scanModalOpen = false">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+          {{ $t('common.close') }}
+        </button>
+        <button type="submit" form="transport-scan-form" class="btn-primary" :disabled="scanning">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+          {{ scanning ? $t('common.loading') : $t('transport.tap_card') }}
+        </button>
+      </template>
     </AppModal>
 
     <!-- Modal: Add Vehicle -->
     <AppModal :open="vehicleModalOpen" :title="editingVehicleId ? $t('transport.modal_edit_vehicle') : $t('transport.modal_add_vehicle')" @update:open="vehicleModalOpen = $event">
-      <form class="flex flex-col gap-4" @submit.prevent="submitVehicle">
+      <form id="transport-vehicle-form" class="flex flex-col gap-4" @submit.prevent="submitVehicle">
         <FormField v-slot="{ id }" :label="$t('transport.plate_number')" required>
           <input :id="id" v-model.trim="vehicleForm.plateNumber" type="text" class="input-field" required :placeholder="$t('transport.plate_ph')" >
         </FormField>
@@ -432,10 +402,10 @@
             <input :id="id" v-model.number="vehicleForm.capacity" type="number" min="5" max="60" class="input-field" required >
           </FormField>
           <FormField v-slot="{ id }" :label="$t('transport.col_status')" required>
-            <select :id="id" v-model="vehicleForm.status" class="input-field" required>
+            <AppSelect :id="id" v-model="vehicleForm.status" class="input-field" required>
               <option value="active">{{ $t('transport.status_active') }}</option>
               <option value="maintenance">{{ $t('transport.status_maintenance') }}</option>
-            </select>
+            </AppSelect>
           </FormField>
         </div>
         <FormField v-slot="{ id }" :label="$t('transport.driver_name')" required>
@@ -444,16 +414,16 @@
         <FormField v-slot="{ id }" :label="$t('transport.driver_phone')" required>
           <input :id="id" v-model.trim="vehicleForm.driverPhone" type="text" class="input-field" required :placeholder="$t('transport.driver_phone_ph')" >
         </FormField>
-        <div class="flex justify-end gap-3 pt-4 border-t border-slate-200 dark:border-slate-800">
-          <button type="button" class="btn-secondary" @click="vehicleModalOpen = false">{{ $t('common.cancel') }}</button>
-          <button type="submit" class="btn-primary">{{ $t('common.save') }}</button>
-        </div>
       </form>
+      <template #footer>
+        <button type="button" class="btn-secondary" @click="vehicleModalOpen = false"><svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg> {{ $t('common.cancel') }}</button>
+        <button type="submit" form="transport-vehicle-form" class="btn-primary"><svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg> {{ $t('common.save') }}</button>
+      </template>
     </AppModal>
 
     <!-- Modal: Add Route -->
     <AppModal :open="routeModalOpen" :title="editingRouteId ? $t('transport.modal_edit_route') : $t('transport.modal_add_route')" @update:open="routeModalOpen = $event">
-      <form class="flex flex-col gap-4" @submit.prevent="submitRoute">
+      <form id="transport-route-form" class="flex flex-col gap-4" @submit.prevent="submitRoute">
         <FormField v-slot="{ id }" :label="$t('transport.route_name_lo')" required>
           <input :id="id" v-model.trim="routeForm.routeNameLo" type="text" class="input-field" required :placeholder="$t('transport.route_name_lo_ph')" >
         </FormField>
@@ -461,37 +431,37 @@
           <input :id="id" v-model.trim="routeForm.routeNameEn" type="text" class="input-field" required :placeholder="$t('transport.route_name_en_ph')" >
         </FormField>
         <FormField v-slot="{ id }" :label="$t('transport.assigned_vehicle')">
-          <select :id="id" v-model="routeForm.vehicleId" class="input-field">
+          <AppSelect :id="id" v-model="routeForm.vehicleId" class="input-field">
             <option :value="undefined">{{ $t('transport.select_vehicle_ph') }}</option>
             <option v-for="v in vehicles" :key="v.vehicleId" :value="v.vehicleId">
               {{ v.plateNumber }} ({{ v.model }})
             </option>
-          </select>
+          </AppSelect>
         </FormField>
         <div>
           <label class="block mb-1.5 text-sm font-semibold">{{ $t('transport.route_desc') }}</label>
           <textarea v-model.trim="routeForm.description" class="input-field" rows="2" />
         </div>
-        <div class="flex justify-end gap-3 pt-4 border-t border-slate-200 dark:border-slate-800">
-          <button type="button" class="btn-secondary" @click="routeModalOpen = false">{{ $t('common.cancel') }}</button>
-          <button type="submit" class="btn-primary">{{ $t('common.save') }}</button>
-        </div>
       </form>
+      <template #footer>
+        <button type="button" class="btn-secondary" @click="routeModalOpen = false"><svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg> {{ $t('common.cancel') }}</button>
+        <button type="submit" form="transport-route-form" class="btn-primary"><svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg> {{ $t('common.save') }}</button>
+      </template>
     </AppModal>
 
     <!-- Modal: Assign Student -->
     <AppModal :open="assignModalOpen" :title="$t('transport.modal_assign')" @update:open="assignModalOpen = $event">
-      <form class="flex flex-col gap-4" @submit.prevent="submitAssign">
+      <form id="transport-assign-form" class="flex flex-col gap-4" @submit.prevent="submitAssign">
         <div>
           <label class="block mb-1.5 text-sm font-semibold">{{ $t('transport.col_student') }} *</label>
           <StudentPicker v-model="assignForm.studentId" input-id="bus-student" />
         </div>
         <FormField v-slot="{ id }" :label="$t('transport.col_route')" required>
-          <select :id="id" v-model="assignForm.routeId" class="input-field" required>
+          <AppSelect :id="id" v-model="assignForm.routeId" class="input-field" required>
             <option v-for="r in routes" :key="r.routeId" :value="r.routeId">
               {{ locale === 'lo' ? r.routeNameLo : (r.routeNameEn || r.routeNameLo) }}
             </option>
-          </select>
+          </AppSelect>
         </FormField>
         <div class="grid grid-cols-2 gap-4">
           <FormField v-slot="{ id }" :label="$t('transport.pickup_stop')">
@@ -501,17 +471,17 @@
             <input :id="id" v-model.trim="assignForm.dropoffStop" type="text" class="input-field" >
           </FormField>
         </div>
-        <div class="flex justify-end gap-3 pt-4 border-t border-slate-200 dark:border-slate-800">
-          <button type="button" class="btn-secondary" @click="assignModalOpen = false">{{ $t('common.cancel') }}</button>
-          <button type="submit" class="btn-primary">{{ $t('common.save') }}</button>
-        </div>
       </form>
+      <template #footer>
+        <button type="button" class="btn-secondary" @click="assignModalOpen = false"><svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg> {{ $t('common.cancel') }}</button>
+        <button type="submit" form="transport-assign-form" class="btn-primary"><svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg> {{ $t('common.save') }}</button>
+      </template>
     </AppModal>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue';
+import { ref, reactive, onMounted, onUnmounted } from 'vue';
 import AppModal from '../../../components/AppModal.vue';
 import StudentPicker from '../../../components/StudentPicker.vue';
 import AdminFleetMap from '../../../components/transport/AdminFleetMap.vue';
@@ -782,11 +752,29 @@ const removeBusStudent = (studentId: number) => {
   });
 };
 
+let livePollTimer: ReturnType<typeof setInterval> | null = null;
+
 onMounted(() => {
   fetchVehicles();
   fetchRoutes();
   fetchBusStudents();
   fetchManifest();
   fetchLogs();
+
+  livePollTimer = setInterval(() => {
+    if (document.hidden) return;
+    if (activeTab.value === 'manifest' || activeTab.value === 'map') {
+      fetchManifest();
+    } else if (activeTab.value === 'logs') {
+      fetchLogs();
+    }
+  }, 10000);
+});
+
+onUnmounted(() => {
+  if (livePollTimer) {
+    clearInterval(livePollTimer);
+    livePollTimer = null;
+  }
 });
 </script>

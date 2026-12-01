@@ -25,6 +25,7 @@
 
           <div :class="['mt-5 w-full grid gap-2', isConfirm ? 'grid-cols-2' : 'grid-cols-1']">
             <button v-if="isConfirm" type="button" class="btn-secondary w-full" :disabled="state.busy" @click="cancel">
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
               {{ state.cancelLabel || $t('common.cancel') }}
             </button>
             <button ref="primaryBtn" type="button" :class="[look.button, 'w-full']" :disabled="state.busy" @click="accept">

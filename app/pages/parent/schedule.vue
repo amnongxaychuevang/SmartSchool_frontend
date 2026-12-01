@@ -3,7 +3,7 @@
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
       <h1 class="text-2xl font-bold text-white">{{ $t('parentPortal.schedule') }}</h1>
       <div class="flex items-center gap-2">
-        <select
+        <AppSelect
 v-model="selectedChildId" class="bg-slate-800 border border-slate-700 text-slate-300 text-sm rounded-lg px-3 py-2.5 focus:outline-none focus:border-indigo-500"
           @change="loadSchedule"
         >
@@ -11,7 +11,7 @@ v-model="selectedChildId" class="bg-slate-800 border border-slate-700 text-slate
           <option v-for="child in parentStore.children" :key="child.studentId" :value="child.studentId">
             {{ ($i18n.locale === 'lo' ? child.fullNameLo : child.fullNameEn) || child.fullNameEn }}
           </option>
-        </select>
+        </AppSelect>
       </div>
     </div>
 

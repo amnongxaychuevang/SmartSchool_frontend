@@ -110,7 +110,7 @@
             </td>
             <td>
               <div class="flex items-center justify-end gap-2">
-                <IconButton icon="edit" :label="$t('common.edit')" @click="navigateTo(`/admin/parents/${parent.parentId}`)" />
+                <IconButton icon="edit" :label="$t('common.edit')" @click="navigateTo(`/admin/parents/${parent.parentId}?edit=true`)" />
                 <!-- Deactivate / reactivate (accounts are never deleted) -->
                 <button
                   :disabled="togglingId === parent.parentId"

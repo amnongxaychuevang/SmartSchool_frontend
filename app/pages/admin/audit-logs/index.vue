@@ -6,14 +6,14 @@
         <label for="a-actor" class="block mb-1.5 text-xs font-semibold text-ink-muted">{{ $t('audit_admin.actor') }}</label>
         <UserPicker :key="pickerKey" v-model="actorId" input-id="a-actor" @update:model-value="apply" />
       </div>
-      <select v-model="filters.action" class="input-field w-auto" :aria-label="$t('audit_admin.col_action')" @change="apply">
+      <AppSelect v-model="filters.action" class="input-field w-auto" :aria-label="$t('audit_admin.col_action')" @change="apply">
         <option value="">{{ $t('audit_admin.all_actions') }}</option>
         <option v-for="a in actions" :key="a" :value="a">{{ $t(`audit_admin.actions.${a}`) }}</option>
-      </select>
-      <select v-model="filters.entityType" class="input-field w-auto" :aria-label="$t('audit_admin.col_entity')" @change="apply">
+      </AppSelect>
+      <AppSelect v-model="filters.entityType" class="input-field w-auto" :aria-label="$t('audit_admin.col_entity')" @change="apply">
         <option value="">{{ $t('audit_admin.all_entities') }}</option>
         <option v-for="e in entities" :key="e" :value="e">{{ $t(`audit_admin.entities.${e}`) }}</option>
-      </select>
+      </AppSelect>
       <button v-if="hasFilters" type="button" class="p-2.5 rounded-lg text-slate-400 hover:text-danger hover:bg-danger-soft transition-colors self-end" :title="$t('audit_admin.clear')" @click="clearFilters">
         <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
@@ -63,8 +63,9 @@
         :current-page="adminStore.auditLogsPage"
         :total-pages="totalPages"
         :total="adminStore.auditLogsTotal"
-        :page-size="15"
-        @update:page="(page) => adminStore.fetchAuditLogs({ page })"
+        :page-size="pageSize"
+        @update:page="(page) => adminStore.fetchAuditLogs({ page, limit: pageSize })"
+        @update:page-size="(size) => { pageSize = size; adminStore.fetchAuditLogs({ page: 1, limit: size }); }"
       />
     </section>
   </div>
@@ -93,12 +94,13 @@ const entities = ['user', 'wallet', 'wallet_transaction', 'top_up_request', 'spe
 
 const actorId = ref<number | null>(null);
 const pickerKey = ref(0); // remounts the picker to clear its text
+const pageSize = ref(20);
 const filters = reactive({ search: '', action: '', entityType: '' });
-const totalPages = computed(() => Math.ceil(adminStore.auditLogsTotal / 15));
+const totalPages = computed(() => Math.ceil(adminStore.auditLogsTotal / pageSize.value));
 const hasFilters = computed(() => !!(filters.search || actorId.value || filters.action || filters.entityType));
 
-onMounted(() => adminStore.fetchAuditLogs());
-const apply = () => adminStore.fetchAuditLogs({ ...filters, userId: actorId.value ? String(actorId.value) : '', page: 1 });
+onMounted(() => adminStore.fetchAuditLogs({ limit: pageSize.value }));
+const apply = () => adminStore.fetchAuditLogs({ ...filters, userId: actorId.value ? String(actorId.value) : '', page: 1, limit: pageSize.value });
 const clearFilters = () => {
   actorId.value = null;
   pickerKey.value++;

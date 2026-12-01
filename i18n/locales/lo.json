@@ -87,13 +87,14 @@
     "teacherLeaves": "ການລາພັກຂອງຄູ",
     "expenses": "ລາຍຈ່າຍທົ່ວໄປ",
     "cashflow": "ລາຍຮັບ - ລາຍຈ່າຍ",
-    "summer": "ຮຽນເສີມ Summer"
+    "summer": "ຮຽນເສີມພາກລະດູຮ້ອນ"
   },
   "common": {
     "age": "ອາຍຸ",
     "date_of_birth": "ວ.ດ.ປ ເກີດ",
     "years_old": "ປີ",
     "parent": "ຜູ້ປົກຄອງ",
+    "phone": "ເບີໂທ",
     "parent_phone": "ເບີໂທຜູ້ປົກຄອງ",
     "refresh": "ໂຫຼດຄືນ",
     "save": "ບັນທຶກ",
@@ -106,6 +107,7 @@
     "filter": "ກັ່ນຕອງ",
     "loading": "ກຳລັງໂຫຼດ…",
     "saving": "ກຳລັງບັນທຶກ…",
+    "processing": "ກຳລັງດຳເນີນການ…",
     "deleting": "ກຳລັງລຶບ…",
     "error": "ເກີດຂໍ້ຜິດພາດ",
     "success": "ສຳເລັດ",
@@ -498,8 +500,8 @@
     "history": "ການແຕະບັດໃນຮອບນີ້",
     "history_empty": "ຍັງບໍ່ມີປະຫວັດການແຕະບັດໃນຮອບນີ້",
     "auto_direction": "ລະບົບຕັດສິນເອງວ່າເປັນການເຂົ້າ ຫຼື ອອກ",
-    "tab_kiosk": "ຕູ້ສະແກນປະຕູ (Gate Kiosk)",
-    "tab_simulator": "ຈຳລອງແຕະບັດ (Simulator)",
+    "tab_kiosk": "ຕູ້ສະແກນປະຕູ",
+    "tab_simulator": "ຈຳລອງແຕະບັດ",
     "kiosk_title": "ສະຖານີສະແກນບັດເຂົ້າ-ອອກໂຮງຮຽນ",
     "kiosk_instruction": "ກະລຸນາແຕະບັດ RFID ຫຼື ສະແກນບາໂຄດໃສ່ເຄື່ອງອ່ານ",
     "fullscreen": "ເຕັມຈໍ",
@@ -894,6 +896,7 @@
     "uid_placeholder": "ຕົວຢ່າງ: 04:A2:8B:19",
     "student": "ນັກຮຽນ",
     "expires": "ວັນໝົດອາຍຸ",
+    "notes": "ໝາຍເຫດ",
     "delete_title": "ລຶບບັດ",
     "delete_msg": "ລຶບບັດ {uid}? ປະຫວັດການແຕະບັດຈະຍັງຢູ່ ແຕ່ບໍ່ຜູກກັບບັດນີ້ອີກ."
   },
@@ -1465,11 +1468,11 @@
       "analytics_at_risk_manage": "ຈັດການການຊ່ວຍເຫຼືອນັກຮຽນສ່ຽງ",
       "assignments_view": "ເບິ່ງວຽກບ້ານ",
       "assignments_manage": "ມອບ ແລະ ແກ້ໄຂວຽກບ້ານ",
-      "students_export": "Export ຂໍ້ມູນນັກຮຽນ",
-      "teachers_export": "Export ຂໍ້ມູນຄູ",
-      "parents_export": "Export ຂໍ້ມູນຜູ້ປົກຄອງ",
-      "cards_export": "Export ຂໍ້ມູນບັດ",
-      "reports_export": "Export ລາຍງານ",
+      "students_export": "ສົ່ງອອກຂໍ້ມູນນັກຮຽນ",
+      "teachers_export": "ສົ່ງອອກຂໍ້ມູນຄູ",
+      "parents_export": "ສົ່ງອອກຂໍ້ມູນຜູ້ປົກຄອງ",
+      "cards_export": "ສົ່ງອອກຂໍ້ມູນບັດ",
+      "reports_export": "ສົ່ງອອກລາຍງານ",
       "teachers_leave_manage": "ອະນຸມັດການລາພັກຂອງຄູ"
     }
   },
@@ -2625,7 +2628,9 @@
     "alighted_tag": "ລົງແລ້ວ",
     "waiting": "ລໍຖ້າ",
     "board_btn": "ຂຶ້ນລົດ",
-    "alight_btn": "ລົງລົດ"
+    "alight_btn": "ລົງລົດ",
+    "scan_placeholder": "ສະແກນ ຫຼື ພິມລະຫັດບັດ NFC/RFID ນັກຮຽນ...",
+    "scan_btn": "ສະແກນ"
   },
   "database_backup": {
     "tab_title": "ສຳຮອງຖານຂໍ້ມູນ",
@@ -2647,14 +2652,14 @@
     "retention_desc": "ເກັບ 7 ມື້, 4 ອາທິດ, ແລະ 12 ເດືອນຫຼ້າສຸດ"
   },
   "summer": {
-    "title": "ຫຼັກສູດຮຽນເສີມພາກລະດູຮ້ອນ (Summer Classes)",
+    "title": "ຫຼັກສູດຮຽນເສີມພາກລະດູຮ້ອນ",
     "subtitle": "ລົງທະບຽນຮຽນເສີມລາຍວິຊາ, ອອກບັດເຂົ້າຮຽນຊົ່ວຄາວ ແລະ ບິນຮັບເງິນຄ່າຮຽນ",
     "tab_registrations": "ລາຍຊື່ລົງທະບຽນ",
-    "tab_courses": "ວິຊາຮຽນ Summer",
+    "tab_courses": "ວິຊາຮຽນເສີມ",
     "tab_stats": "ສະຖິຕິ & ລາຍຮັບ",
-    "btn_register": "ລົງທະບຽນນັກຮຽນ Summer",
+    "btn_register": "ລົງທະບຽນນັກຮຽນ",
     "btn_add_course": "ເພີ່ມວິຊາຮຽນໃໝ່",
-    "btn_print_pass": "ພິມບັດເຂົ້າຮຽນ (Pass)",
+    "btn_print_pass": "ພິມບັດເຂົ້າຮຽນ",
     "btn_print_receipt": "ພິມບິນຮັບເງິນ",
     "total_students": "ນັກຮຽນທັງໝົດ",
     "total_registrations": "ຈຳນວນລົງທະບຽນ",
@@ -2702,19 +2707,19 @@
     "search_placeholder": "ຄົ້ນຫາຊື່ນັກຮຽນ, ລະຫັດ, ເບີໂທ...",
     "filter_all_months": "-- ທຸກເດືອນ --",
     "no_registrations": "ຍັງບໍ່ມີຂໍ້ມູນການລົງທະບຽນ",
-    "no_courses": "ຍັງບໍ່ມີວິຊາຮຽນ Summer",
-    "pass_title": "ບັດອະນຸຍາດເຂົ້າຫ້ອງຮຽນ Summer",
+    "no_courses": "ຍັງບໍ່ມີວິຊາຮຽນເສີມ",
+    "pass_title": "ບັດອະນຸຍາດເຂົ້າຫ້ອງຮຽນເສີມ",
     "pass_school": "EduSmart",
     "pass_notice": "ກະລຸນາຖືບັດນີ້ຕິດໂຕມາຫ້ອງຮຽນທຸກຄັ້ງ ເພື່ອສະແດງຕໍ່ຄູປະຈຳວິຊາ",
-    "receipt_title": "ໃບຮັບເງິນຄ່າຮຽນ Summer (Tuition Receipt)",
+    "receipt_title": "ໃບຮັບເງິນຄ່າຮຽນເສີມ",
     "receipt_no": "ເລກທີໃບຮັບເງິນ",
     "date": "ວັນທີ",
     "received_by": "ຜູ້ຮັບເງິນ",
     "revenue_breakdown": "ລາຍຮັບແຍກຕາມວິຊາ",
     "months_breakdown": "ຍອດນັກຮຽນແຍກຕາມເດືອນ",
     "students_count": "ຄົນ",
-    "registered_success": "ລົງທະບຽນນັກຮຽນ Summer ສຳເລັດຮຽບຮ້ອຍແລ້ວ!",
-    "course_saved": "ບັນທຶກວິຊາຮຽນ Summer ສຳເລັດແລ້ວ",
-    "course_deleted": "ລຶບວິຊາຮຽນ Summer ສຳເລັດແລ້ວ"
+    "registered_success": "ລົງທະບຽນນັກຮຽນເສີມສຳເລັດຮຽບຮ້ອຍແລ້ວ!",
+    "course_saved": "ບັນທຶກວິຊາຮຽນເສີມສຳເລັດແລ້ວ",
+    "course_deleted": "ລຶບວິຊາຮຽນເສີມສຳເລັດແລ້ວ"
   }
 }

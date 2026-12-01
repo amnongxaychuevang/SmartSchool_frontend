@@ -8,6 +8,7 @@
       <span v-else-if="dirtyRoles.length" class="text-xs text-warning">{{ $t('permissions_ui.unsaved') }}</span>
       <button type="button" class="btn-secondary" @click="openCreate">{{ $t('permissions_ui.new_role') }}</button>
       <button type="button" class="btn-primary" :disabled="saving || !dirtyRoles.length" @click="savePermissions">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
         {{ saving ? $t('common.saving') : $t('settings.save_rules') }}
       </button>
     </PageHeader>
@@ -28,14 +29,16 @@
               <th class="sticky left-0 z-20 bg-surface min-w-[240px]">{{ $t('permissions_ui.permission') }}</th>
               <th v-for="role in matrixRoles" :key="role.roleId" class="text-center min-w-[120px] normal-case tracking-normal">
                 <div class="flex flex-col items-center gap-0.5">
-                  <span class="flex items-center gap-1 text-xs font-bold text-ink">
-                    <svg v-if="role.isSystem" xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 text-ink-subtle" fill="none" viewBox="0 0 24 24" stroke="currentColor" :aria-label="$t('permissions_ui.built_in')">
+                  <span class="inline-flex items-center justify-center gap-1 text-xs font-bold text-ink">
+                    <svg v-if="role.isSystem" xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 text-ink-subtle shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" :aria-label="$t('permissions_ui.built_in')">
                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
                     </svg>
-                    {{ roleName(role) }}
-                    <IconButton v-if="!role.isSystem" icon="delete" :label="role.userCount > 0 ? $t('permissions_ui.delete_in_use') : $t('common.delete')" :disabled="role.userCount > 0" @click="confirmDelete(role)" />
+                    <span>{{ roleName(role) }}</span>
                   </span>
-                  <span class="text-[11px] font-normal text-ink-subtle tnum">{{ $t('settings.users_count', { count: role.userCount }) }}</span>
+                  <div class="inline-flex items-center justify-center gap-1">
+                    <span class="text-[11px] font-normal text-ink-subtle tnum">{{ $t('settings.users_count', { count: role.userCount }) }}</span>
+                    <IconButton v-if="!role.isSystem" icon="delete" size="sm" :label="role.userCount > 0 ? $t('permissions_ui.delete_in_use') : $t('common.delete')" :disabled="role.userCount > 0" @click="confirmDelete(role)" />
+                  </div>
                 </div>
               </th>
             </tr>
@@ -83,8 +86,9 @@
         <p v-if="createError" role="alert" class="text-sm text-danger">{{ createError }}</p>
       </form>
       <template #footer>
-        <button type="button" class="btn-secondary" @click="createOpen = false">{{ $t('common.cancel') }}</button>
+        <button type="button" class="btn-secondary" @click="createOpen = false"><svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg> {{ $t('common.cancel') }}</button>
         <button type="submit" form="role-create-form" class="btn-primary" :disabled="creating">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
           {{ creating ? $t('common.saving') : $t('common.save') }}
         </button>
       </template>

@@ -5,7 +5,7 @@
       <div class="flex flex-col sm:flex-row sm:items-center gap-4 flex-1">
         <SearchInput v-model="searchQuery" class="flex-1 max-w-md" :placeholder="$t('notifications_admin.search_placeholder')" @input="onSearchInput" @clear="clearSearch" />
 
-        <select
+        <AppSelect
           v-model="statusFilter"
           class="input-field w-full sm:w-44"
           :aria-label="$t('common.status')"
@@ -13,7 +13,7 @@
         >
           <option value="">{{ $t('notifications_admin.all_status') }}</option>
           <option v-for="s in statuses" :key="s" :value="s">{{ $t(`status.${s}`) }}</option>
-        </select>
+        </AppSelect>
       </div>
 
       <div class="flex items-center gap-2 sm:ml-auto">
@@ -80,14 +80,14 @@
           <UserPicker v-model="modal.form.recipientUserId" input-id="n-recipient" />
         </div>
         <FormField :label="$t('notifications_admin.type')" for="n-type">
-          <select id="n-type" v-model="modal.form.type" class="input-field">
+          <AppSelect id="n-type" v-model="modal.form.type" class="input-field">
             <option v-for="ty in types" :key="ty" :value="ty">{{ $t(`notifications_admin.types.${ty}`) }}</option>
-          </select>
+          </AppSelect>
         </FormField>
         <FormField :label="$t('notifications_admin.channel')" for="n-channel">
-          <select id="n-channel" v-model="modal.form.channel" class="input-field">
+          <AppSelect id="n-channel" v-model="modal.form.channel" class="input-field">
             <option v-for="c in channels" :key="c" :value="c">{{ $t(`notifications_admin.channels.${c}`) }}</option>
-          </select>
+          </AppSelect>
         </FormField>
         <div class="col-span-2">
           <label for="n-lo" class="block mb-1.5 text-sm font-semibold">{{ $t('notifications_admin.message_lo') }}</label>
@@ -100,8 +100,9 @@
         <p v-if="modal.error" role="alert" class="col-span-2 rounded border border-danger-line bg-danger-soft px-3 py-2 text-sm text-danger">{{ modal.error }}</p>
       </form>
       <template #footer>
-        <button type="button" class="btn-secondary" :disabled="modal.saving" @click="modal.open = false">{{ $t('common.cancel') }}</button>
+        <button type="button" class="btn-secondary" :disabled="modal.saving" @click="modal.open = false"><svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg> {{ $t('common.cancel') }}</button>
         <button type="submit" form="notify-form" class="btn-primary" :disabled="modal.saving || !modal.form.recipientUserId">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
           {{ modal.saving ? $t('common.saving') : $t('notifications_admin.send') }}
         </button>
       </template>

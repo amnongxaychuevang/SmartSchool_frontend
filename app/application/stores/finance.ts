@@ -5,7 +5,7 @@ import type { Wallet, TopUpRequest, Shop, FeeType, FeeStructure, Invoice } from 
 import { getErrorMessage } from '../../utils/errors';
 
 export const INVOICES_PER_PAGE = 15;
-export const WALLETS_PER_PAGE = 15;
+export const WALLETS_PER_PAGE = 20;
 export const TOPUPS_PER_PAGE = 15;
 export const SHOPS_PER_PAGE = 15;
 export const FEE_STRUCTURES_PER_PAGE = 10;
@@ -58,13 +58,13 @@ export const useFinanceStore = defineStore('finance', {
     error: null as string | null,
   }),
   actions: {
-    async fetchWallets(params?: { search?: string; status?: string; page?: number }) {
+    async fetchWallets(params?: { search?: string; status?: string; page?: number; limit?: number }) {
       this.walletsLoading = true;
       if (params?.search !== undefined) this.walletsSearch = params.search;
       if (params?.status !== undefined) this.walletsStatusFilter = params.status;
       if (params?.page !== undefined) this.walletsPage = params.page;
       try {
-        const res = await financeRepository.getWallets({ search: this.walletsSearch, status: this.walletsStatusFilter, page: this.walletsPage, limit: WALLETS_PER_PAGE });
+        const res = await financeRepository.getWallets({ search: this.walletsSearch, status: this.walletsStatusFilter, page: this.walletsPage, limit: params?.limit ?? WALLETS_PER_PAGE });
         this.wallets = res.wallets;
         this.walletsTotal = res.total;
       } catch (err) {

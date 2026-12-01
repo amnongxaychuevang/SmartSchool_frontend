@@ -101,6 +101,7 @@
           </FormField>
           <div class="flex items-end">
             <button type="submit" class="w-full h-9 bg-teal-500 hover:bg-teal-600 text-white text-xs font-semibold rounded-lg flex items-center justify-center gap-1" :disabled="addingPeriod">
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
               {{ addingPeriod ? $t('common.saving') : $t('common.save') }}
             </button>
           </div>
@@ -273,8 +274,9 @@
       </form>
 
       <template #footer>
-        <button type="button" class="btn-secondary" :disabled="submittingPayment" @click="selectedRental = null">{{ $t('common.cancel') }}</button>
+        <button type="button" class="btn-secondary" :disabled="submittingPayment" @click="selectedRental = null"><svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg> {{ $t('common.cancel') }}</button>
         <button type="submit" form="payment-form" class="btn-primary" :disabled="submittingPayment">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
           {{ submittingPayment ? $t('common.saving') : $t('shops_admin.confirm_payment') }}
         </button>
       </template>

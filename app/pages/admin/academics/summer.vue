@@ -258,7 +258,7 @@
                       <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V8a2 2 0 00-2-2h-5m-4 0V5a2 2 0 114 0v1m-4 0a2 2 0 104 0m-5 8a2 2 0 100-4 2 2 0 000 4zm0 0c1.306 0 2.417.835 2.83 2M9 14a3.001 3.001 0 00-2.83 2M15 11h3m-3 4h2" />
                       </svg>
-                      <span>Pass</span>
+                      <span>{{ $t('summer.btn_print_pass') }}</span>
                     </button>
 
                     <!-- Print Receipt -->
@@ -271,7 +271,7 @@
                       <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                       </svg>
-                      <span>Receipt</span>
+                      <span>{{ $t('summer.btn_print_receipt') }}</span>
                     </button>
                   </div>
                 </td>
@@ -294,7 +294,6 @@
             <div class="flex items-start justify-between gap-2">
               <div>
                 <h3 class="font-bold text-base text-ink">{{ pick(c.subjectNameLo, c.subjectNameEn) }}</h3>
-                <p class="text-xs text-ink-muted">{{ c.subjectNameEn }}</p>
               </div>
               <span
                 class="px-2 py-0.5 rounded text-[11px] font-semibold"
@@ -392,195 +391,203 @@
     </div>
 
     <!-- MODAL 1: REGISTER STUDENT MODAL -->
-    <ModalShell :open="showRegisterModal" @close="showRegisterModal = false">
-      <div class="panel w-full max-w-xl max-h-[90vh] overflow-y-auto p-6 flex flex-col gap-5 my-8">
-        <div class="flex items-center justify-between border-b border-line pb-3">
-          <h2 class="text-lg font-bold text-ink">{{ $t('summer.btn_register') }}</h2>
-          <button type="button" class="text-ink-muted hover:text-ink text-2xl font-bold leading-none" @click="showRegisterModal = false">&times;</button>
+    <AppModal
+      :open="showRegisterModal"
+      :title="$t('summer.btn_register')"
+      size="lg"
+      @update:open="showRegisterModal = $event"
+    >
+      <form id="summer-register-form" class="flex flex-col gap-4" @submit.prevent="submitRegistration">
+        <!-- Student Info -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <FormField v-slot="{ id }" :label="$t('summer.student_name_lo')" required>
+            <input :id="id" v-model.trim="regForm.fullNameLo" type="text" class="input-field" required placeholder="ຕົວຢ່າງ: ທ້າວ ສົມພອນ ວົງສາ" >
+          </FormField>
+          <FormField v-slot="{ id }" :label="$t('summer.student_name_en')" required>
+            <input :id="id" v-model.trim="regForm.fullNameEn" type="text" class="input-field" required placeholder="e.g. Somphone Vongsa" >
+          </FormField>
         </div>
 
-        <form class="flex flex-col gap-4" @submit.prevent="submitRegistration">
-          <!-- Student Info -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <FormField v-slot="{ id }" :label="$t('summer.student_name_lo')" required>
-              <input :id="id" v-model.trim="regForm.fullNameLo" type="text" class="input-text text-sm" required placeholder="ຕົວຢ່າງ: ທ້າວ ສົມພອນ ວົງສາ" >
-            </FormField>
-            <FormField v-slot="{ id }" :label="$t('summer.student_name_en')" required>
-              <input :id="id" v-model.trim="regForm.fullNameEn" type="text" class="input-text text-sm" required placeholder="e.g. Somphone Vongsa" >
-            </FormField>
-          </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <FormField v-slot="{ id }" :label="$t('summer.parent_name')" required>
+            <input :id="id" v-model.trim="regForm.parentName" type="text" class="input-field" required placeholder="ຕົວຢ່າງ: ທ່ານ ສົມຫວັງ (ພໍ່)" >
+          </FormField>
+          <FormField v-slot="{ id }" :label="$t('summer.phone')" required>
+            <input :id="id" v-model.trim="regForm.phoneNumber" type="text" class="input-field" required placeholder="020 xxxx xxxx" >
+          </FormField>
+        </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <FormField v-slot="{ id }" :label="$t('summer.parent_name')" required>
-              <input :id="id" v-model.trim="regForm.parentName" type="text" class="input-text text-sm" required placeholder="ຕົວຢ່າງ: ທ່ານ ສົມຫວັງ (ພໍ່)" >
-            </FormField>
-            <FormField v-slot="{ id }" :label="$t('summer.phone')" required>
-              <input :id="id" v-model.trim="regForm.phoneNumber" type="text" class="input-text text-sm" required placeholder="020 xxxx xxxx" >
-            </FormField>
-          </div>
-
-          <!-- Select Enrolled Months -->
-          <div class="border border-line rounded-xl p-4 bg-slate-500/5">
-            <label class="block text-xs font-bold text-ink uppercase tracking-wider mb-2">
-              {{ $t('summer.select_months') }} *
-            </label>
-            <div class="grid grid-cols-3 gap-2">
-              <label
-                v-for="m in [1, 2, 3]"
-                :key="m"
-                class="flex items-center gap-2 p-2.5 rounded-lg border transition-colors cursor-pointer"
-                :class="regForm.monthsEnrolled.includes(m) ? 'bg-primary/10 border-primary text-primary font-semibold' : 'bg-surface border-line text-ink'"
+        <!-- Select Enrolled Months -->
+        <div class="border border-line rounded-xl p-4 bg-slate-500/5">
+          <label class="block text-xs font-bold text-ink uppercase tracking-wider mb-2">
+            {{ $t('summer.select_months') }} *
+          </label>
+          <div class="grid grid-cols-3 gap-2">
+            <label
+              v-for="m in [1, 2, 3]"
+              :key="m"
+              class="flex items-center gap-2 p-2.5 rounded-lg border transition-colors cursor-pointer"
+              :class="regForm.monthsEnrolled.includes(m) ? 'bg-primary/10 border-primary text-primary font-semibold' : 'bg-surface border-line text-ink'"
+            >
+              <input
+                v-model="regForm.monthsEnrolled"
+                type="checkbox"
+                :value="m"
+                class="rounded text-primary focus:ring-primary"
               >
+              <span class="text-xs">{{ $t(`summer.month_${m}`) }}</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Select Courses -->
+        <div class="border border-line rounded-xl p-4 bg-slate-500/5">
+          <label class="block text-xs font-bold text-ink uppercase tracking-wider mb-2">
+            {{ $t('summer.select_courses') }} *
+          </label>
+          <div class="flex flex-col gap-2 max-h-48 overflow-y-auto pr-1">
+            <label
+              v-for="c in courses.filter(x => x.isActive)"
+              :key="c.courseId"
+              class="flex items-center justify-between p-2.5 rounded-lg border transition-colors cursor-pointer"
+              :class="regForm.courseIds.includes(c.courseId) ? 'bg-primary/10 border-primary' : 'bg-surface border-line'"
+            >
+              <div class="flex items-center gap-2">
                 <input
-                  v-model="regForm.monthsEnrolled"
+                  v-model="regForm.courseIds"
                   type="checkbox"
-                  :value="m"
+                  :value="c.courseId"
                   class="rounded text-primary focus:ring-primary"
                 >
-                <span class="text-xs">{{ $t(`summer.month_${m}`) }}</span>
-              </label>
-            </div>
-          </div>
-
-          <!-- Select Courses -->
-          <div class="border border-line rounded-xl p-4 bg-slate-500/5">
-            <label class="block text-xs font-bold text-ink uppercase tracking-wider mb-2">
-              {{ $t('summer.select_courses') }} *
-            </label>
-            <div class="flex flex-col gap-2 max-h-48 overflow-y-auto pr-1">
-              <label
-                v-for="c in courses.filter(x => x.isActive)"
-                :key="c.courseId"
-                class="flex items-center justify-between p-2.5 rounded-lg border transition-colors cursor-pointer"
-                :class="regForm.courseIds.includes(c.courseId) ? 'bg-primary/10 border-primary' : 'bg-surface border-line'"
-              >
-                <div class="flex items-center gap-2">
-                  <input
-                    v-model="regForm.courseIds"
-                    type="checkbox"
-                    :value="c.courseId"
-                    class="rounded text-primary focus:ring-primary"
-                  >
-                  <div>
-                    <p class="text-xs font-semibold text-ink">{{ pick(c.subjectNameLo, c.subjectNameEn) }}</p>
-                    <p class="text-[11px] text-ink-muted">{{ c.timeSlot || c.roomNumber || '' }}</p>
-                  </div>
+                <div>
+                  <p class="text-xs font-semibold text-ink">{{ pick(c.subjectNameLo, c.subjectNameEn) }}</p>
+                  <p class="text-[11px] text-ink-muted">{{ c.timeSlot || c.roomNumber || '' }}</p>
                 </div>
-                <span class="text-xs font-bold text-primary tnum">{{ f.kip(c.monthlyFee) }} / {{ $t('summer.month_short') }}</span>
-              </label>
-            </div>
+              </div>
+              <span class="text-xs font-bold text-primary tnum">{{ f.kip(c.monthlyFee) }} / {{ $t('summer.month_short') }}</span>
+            </label>
           </div>
+        </div>
 
-          <!-- Live Total Calculation Box -->
-          <div class="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-between">
-            <div>
-              <p class="text-xs font-bold text-emerald-800 dark:text-emerald-400 uppercase tracking-wider">{{ $t('summer.total_amount') }}</p>
-              <p class="text-xs text-ink-muted">
-                {{ regForm.courseIds.length }} ວິຊາ &times; {{ regForm.monthsEnrolled.length }} ເດືອນ
-              </p>
-            </div>
-            <p class="text-2xl font-black text-emerald-600 dark:text-emerald-400 tnum">
-              {{ f.kip(calculatedTotal) }}
+        <!-- Live Total Calculation Box -->
+        <div class="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-between">
+          <div>
+            <p class="text-xs font-bold text-emerald-800 dark:text-emerald-400 uppercase tracking-wider">{{ $t('summer.total_amount') }}</p>
+            <p class="text-xs text-ink-muted">
+              {{ regForm.courseIds.length }} {{ $t('summer.courses') }} &times; {{ regForm.monthsEnrolled.length }} {{ $t('summer.month_short') }}
             </p>
           </div>
+          <p class="text-2xl font-black text-emerald-600 dark:text-emerald-400 tnum">
+            {{ f.kip(calculatedTotal) }}
+          </p>
+        </div>
 
-          <!-- Payment Method -->
-          <div class="grid grid-cols-2 gap-3">
-            <FormField v-slot="{ id }" :label="$t('summer.payment_method')">
-              <select :id="id" v-model="regForm.paymentMethod" class="input-text text-sm">
-                <option value="cash">{{ $t('summer.cash') }}</option>
-                <option value="bank_transfer">{{ $t('summer.bank_transfer') }}</option>
-              </select>
-            </FormField>
-            <FormField v-slot="{ id }" :label="$t('summer.paid_amount')">
-              <input :id="id" v-model.number="regForm.paidAmount" type="number" class="input-text text-sm" >
-            </FormField>
-          </div>
+        <!-- Payment Method -->
+        <div class="grid grid-cols-2 gap-3">
+          <FormField v-slot="{ id }" :label="$t('summer.payment_method')">
+            <AppSelect :id="id" v-model="regForm.paymentMethod">
+              <option value="cash">{{ $t('summer.cash') }}</option>
+              <option value="bank_transfer">{{ $t('summer.bank_transfer') }}</option>
+            </AppSelect>
+          </FormField>
+          <FormField v-slot="{ id }" :label="$t('summer.paid_amount')">
+            <input :id="id" v-model.number="regForm.paidAmount" type="number" class="input-field" >
+          </FormField>
+        </div>
+      </form>
 
-          <!-- Actions -->
-          <div class="flex items-center justify-end gap-3 pt-3 border-t border-line mt-2">
-            <button type="button" class="btn-secondary text-sm" @click="showRegisterModal = false">
-              {{ $t('common.cancel') }}
-            </button>
-            <button
-              type="submit"
-              class="btn-primary text-sm shadow-sm"
-              :disabled="submitting || regForm.courseIds.length === 0 || regForm.monthsEnrolled.length === 0"
-            >
-              {{ submitting ? $t('common.saving') : $t('summer.btn_register') }}
-            </button>
-          </div>
-        </form>
-      </div>
-    </ModalShell>
+      <template #footer>
+        <button type="button" class="btn-secondary" @click="showRegisterModal = false">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+          {{ $t('common.cancel') }}
+        </button>
+        <button
+          type="submit"
+          form="summer-register-form"
+          class="btn-primary"
+          :disabled="submitting || regForm.courseIds.length === 0 || regForm.monthsEnrolled.length === 0"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+          {{ submitting ? $t('common.saving') : $t('summer.btn_register') }}
+        </button>
+      </template>
+    </AppModal>
 
     <!-- MODAL 2: COURSE ADD/EDIT MODAL -->
-    <ModalShell :open="showCourseModal" @close="showCourseModal = false">
-      <div class="panel w-full max-w-lg p-6 flex flex-col gap-4 my-8">
-        <div class="flex items-center justify-between border-b border-line pb-3">
-          <h2 class="text-lg font-bold text-ink">
-            {{ editingCourseId ? $t('common.edit') : $t('summer.btn_add_course') }}
-          </h2>
-          <button type="button" class="text-ink-muted hover:text-ink text-2xl font-bold leading-none" @click="showCourseModal = false">&times;</button>
+    <AppModal
+      :open="showCourseModal"
+      :title="editingCourseId ? $t('common.edit') : $t('summer.btn_add_course')"
+      size="md"
+      @update:open="showCourseModal = $event"
+    >
+      <form id="summer-course-form" class="flex flex-col gap-3" @submit.prevent="submitCourse">
+        <div class="grid grid-cols-2 gap-3">
+          <FormField v-slot="{ id }" :label="$t('summer.courses')" required>
+            <AppSelect :id="id" v-model="selectedSubjectKey" required @update:model-value="onSelectSubject">
+              <option value="" disabled>-- {{ $t('common.select') }} --</option>
+              <option v-for="s in subjectSelectOptions" :key="s.key" :value="s.key">
+                {{ pick(s.lo, s.en) }}
+              </option>
+            </AppSelect>
+          </FormField>
+          <FormField v-slot="{ id }" :label="`${$t('summer.monthly_fee')} (LAK)`" required>
+            <input :id="id" v-model.number="courseForm.monthlyFee" type="number" class="input-field" required min="1000" >
+          </FormField>
         </div>
 
-        <form class="flex flex-col gap-3" @submit.prevent="submitCourse">
-          <div class="grid grid-cols-2 gap-3">
-            <FormField v-slot="{ id }" :label="$t('summer.course_name_lo')" required>
-              <input :id="id" v-model.trim="courseForm.subjectNameLo" type="text" class="input-text text-sm" required placeholder="ເຊັ່ນ: ຄະນິດສາດ" >
-            </FormField>
-            <FormField v-slot="{ id }" :label="$t('summer.course_name_en')" required>
-              <input :id="id" v-model.trim="courseForm.subjectNameEn" type="text" class="input-text text-sm" required placeholder="e.g. Mathematics" >
-            </FormField>
-          </div>
-
-          <div class="grid grid-cols-2 gap-3">
-            <FormField v-slot="{ id }" :label="`${$t('summer.monthly_fee')} (LAK)`" required>
-              <input :id="id" v-model.number="courseForm.monthlyFee" type="number" class="input-text text-sm" required min="1000" >
-            </FormField>
-            <FormField v-slot="{ id }" :label="$t('summer.grade_level')">
-              <input :id="id" v-model.trim="courseForm.gradeLevel" type="text" class="input-text text-sm" placeholder="ເຊັ່ນ: ປ.1 - ປ.5" >
-            </FormField>
-          </div>
-
-          <div class="grid grid-cols-2 gap-3">
-            <FormField v-slot="{ id }" :label="$t('summer.teacher')">
-              <input :id="id" v-model.trim="courseForm.teacherName" type="text" class="input-text text-sm" placeholder="ເຊັ່ນ: ອາຈານ ສົມສັກ" >
-            </FormField>
-            <FormField v-slot="{ id }" :label="$t('summer.room')">
-              <input :id="id" v-model.trim="courseForm.roomNumber" type="text" class="input-text text-sm" placeholder="ເຊັ່ນ: ຫ້ອງ 201" >
-            </FormField>
-          </div>
-
-          <FormField v-slot="{ id }" :label="$t('summer.time_slot')">
-            <input :id="id" v-model.trim="courseForm.timeSlot" type="text" class="input-text text-sm" placeholder="ເຊັ່ນ: 08:30 - 10:00 (ຈັນ - ສຸກ)" >
+        <div class="grid grid-cols-2 gap-3">
+          <FormField v-slot="{ id }" :label="$t('summer.grade_level')">
+            <AppSelect :id="id" v-model="courseForm.gradeLevel">
+              <option value="">—</option>
+              <option v-for="g in gradeLevelOptions" :key="g" :value="g">{{ g }}</option>
+            </AppSelect>
           </FormField>
+          <FormField v-slot="{ id }" :label="$t('summer.teacher')">
+            <AppSelect :id="id" v-model="courseForm.teacherName">
+              <option value="">—</option>
+              <option v-for="tr in teacherSelectOptions" :key="tr" :value="tr">{{ tr }}</option>
+            </AppSelect>
+          </FormField>
+        </div>
 
-          <div class="flex items-center gap-2 mt-2">
-            <input id="course-active" v-model="courseForm.isActive" type="checkbox" class="rounded text-primary focus:ring-primary" >
-            <label for="course-active" class="text-xs font-medium text-ink cursor-pointer">{{ $t('summer.active') }}</label>
-          </div>
+        <div class="grid grid-cols-2 gap-3">
+          <FormField v-slot="{ id }" :label="$t('summer.room')">
+            <AppSelect :id="id" v-model="courseForm.roomNumber">
+              <option value="">—</option>
+              <option v-for="rm in roomOptions" :key="rm" :value="rm">{{ rm }}</option>
+            </AppSelect>
+          </FormField>
+          <FormField v-slot="{ id }" :label="$t('summer.time_slot')">
+            <input :id="id" v-model.trim="courseForm.timeSlot" type="text" class="input-field" placeholder="ເຊັ່ນ: 08:30 - 10:00 (ຈັນ - ສຸກ)" >
+          </FormField>
+        </div>
 
-          <div class="flex items-center justify-end gap-3 pt-3 border-t border-line mt-2">
-            <button type="button" class="btn-secondary text-sm" @click="showCourseModal = false">
-              {{ $t('common.cancel') }}
-            </button>
-            <button type="submit" class="btn-primary text-sm" :disabled="submittingCourse">
-              {{ submittingCourse ? $t('common.saving') : $t('common.save') }}
-            </button>
-          </div>
-        </form>
-      </div>
-    </ModalShell>
+        <div class="flex items-center gap-2 mt-2">
+          <input id="course-active" v-model="courseForm.isActive" type="checkbox" class="rounded text-primary focus:ring-primary" >
+          <label for="course-active" class="text-xs font-medium text-ink cursor-pointer">{{ $t('summer.active') }}</label>
+        </div>
+      </form>
+
+      <template #footer>
+        <button type="button" class="btn-secondary" @click="showCourseModal = false">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+          {{ $t('common.cancel') }}
+        </button>
+        <button type="submit" form="summer-course-form" class="btn-primary" :disabled="submittingCourse">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+          {{ submittingCourse ? $t('common.saving') : $t('common.save') }}
+        </button>
+      </template>
+    </AppModal>
 
     <!-- MODAL 3: PRINT CLASS PASS MODAL -->
-    <ModalShell v-if="selectedRegForPass" :open="true" @close="selectedRegForPass = null">
-      <div class="panel w-full max-w-lg p-6 flex flex-col gap-4 my-8">
-        <div class="flex items-center justify-between border-b border-line pb-3 no-print">
-          <h2 class="text-base font-bold text-ink">{{ $t('summer.btn_print_pass') }}</h2>
-          <button type="button" class="text-ink-muted hover:text-ink text-2xl font-bold leading-none" @click="selectedRegForPass = null">&times;</button>
-        </div>
-
+    <AppModal
+      :open="!!selectedRegForPass"
+      :title="$t('summer.btn_print_pass')"
+      size="md"
+      @update:open="val => { if (!val) selectedRegForPass = null }"
+    >
+      <template v-if="selectedRegForPass">
         <!-- The Printable Pass Card -->
         <div id="summer-pass-print" class="p-6 rounded-2xl bg-gradient-to-br from-blue-50 to-indigo-50/60 dark:from-slate-900 dark:to-slate-800 border-2 border-blue-500/30 flex flex-col gap-4 shadow-sm">
           <!-- Pass Header -->
@@ -602,7 +609,7 @@
             <div>
               <h4 class="font-bold text-base text-ink leading-tight">{{ selectedRegForPass.student?.fullNameLo }}</h4>
               <p class="text-xs text-ink-muted font-medium">{{ selectedRegForPass.student?.fullNameEn }}</p>
-              <p class="text-xs text-ink-muted mt-0.5">ຜູ້ປົກຄອງ: {{ selectedRegForPass.student?.parentName }} ({{ selectedRegForPass.student?.phoneNumber }})</p>
+              <p class="text-xs text-ink-muted mt-0.5">{{ $t('summer.parent_name') }}: {{ selectedRegForPass.student?.parentName }} ({{ selectedRegForPass.student?.phoneNumber }})</p>
             </div>
           </div>
 
@@ -646,30 +653,30 @@
             <p class="font-mono text-xs">{{ selectedRegForPass.regNo }}</p>
           </div>
         </div>
+      </template>
 
-        <!-- Print Action -->
-        <div class="flex items-center justify-end gap-3 pt-3 border-t border-line no-print">
-          <button type="button" class="btn-secondary text-sm" @click="selectedRegForPass = null">
-            {{ $t('common.close') }}
-          </button>
-          <button type="button" class="btn-primary text-sm flex items-center gap-2" @click="printCard">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
-            </svg>
-            <span>{{ $t('summer.btn_print_pass') }}</span>
-          </button>
-        </div>
-      </div>
-    </ModalShell>
+      <template #footer>
+        <button type="button" class="btn-secondary no-print" @click="selectedRegForPass = null">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+          {{ $t('common.close') }}
+        </button>
+        <button type="button" class="btn-primary no-print" @click="printCard">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+          </svg>
+          <span>{{ $t('summer.btn_print_pass') }}</span>
+        </button>
+      </template>
+    </AppModal>
 
     <!-- MODAL 4: PRINT RECEIPT MODAL -->
-    <ModalShell v-if="selectedRegForReceipt" :open="true" @close="selectedRegForReceipt = null">
-      <div class="panel w-full max-w-lg p-6 flex flex-col gap-4 my-8">
-        <div class="flex items-center justify-between border-b border-line pb-3 no-print">
-          <h2 class="text-base font-bold text-ink">{{ $t('summer.btn_print_receipt') }}</h2>
-          <button type="button" class="text-ink-muted hover:text-ink text-2xl font-bold leading-none" @click="selectedRegForReceipt = null">&times;</button>
-        </div>
-
+    <AppModal
+      :open="!!selectedRegForReceipt"
+      :title="$t('summer.btn_print_receipt')"
+      size="md"
+      @update:open="val => { if (!val) selectedRegForReceipt = null }"
+    >
+      <template v-if="selectedRegForReceipt">
         <!-- The Printable Receipt Voucher -->
         <div id="summer-receipt-print" class="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-line flex flex-col gap-4 text-ink">
           <!-- Header -->
@@ -737,21 +744,21 @@
             </div>
           </div>
         </div>
+      </template>
 
-        <!-- Action -->
-        <div class="flex items-center justify-end gap-3 pt-3 border-t border-line no-print">
-          <button type="button" class="btn-secondary text-sm" @click="selectedRegForReceipt = null">
-            {{ $t('common.close') }}
-          </button>
-          <button type="button" class="btn-primary text-sm flex items-center gap-2" @click="printCard">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
-            </svg>
-            <span>{{ $t('summer.btn_print_receipt') }}</span>
-          </button>
-        </div>
-      </div>
-    </ModalShell>
+      <template #footer>
+        <button type="button" class="btn-secondary no-print" @click="selectedRegForReceipt = null">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+          {{ $t('common.close') }}
+        </button>
+        <button type="button" class="btn-primary no-print" @click="printCard">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+          </svg>
+          <span>{{ $t('summer.btn_print_receipt') }}</span>
+        </button>
+      </template>
+    </AppModal>
   </div>
 </template>
 
@@ -759,12 +766,17 @@
 import { ref, computed, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import LoadingSpinner from '../../../components/LoadingSpinner.vue';
+import AppModal from '../../../components/AppModal.vue';
 import {
   summerRepository,
   type SummerCourse,
   type SummerRegistration,
   type SummerStats,
 } from '../../../infrastructure/api/SummerRepository';
+import { academicsRepository } from '../../../infrastructure/api/AcademicsRepository';
+import { adminRepository } from '../../../infrastructure/api/AdminRepository';
+import type { Subject } from '../../../domain/models/Academics';
+import type { SchoolClass, TeacherOption } from '../../../domain/models/SchoolClass';
 import { useFormat } from '../../../composables/useFormat';
 
 definePageMeta({
@@ -808,6 +820,11 @@ const regForm = ref({
 const showCourseModal = ref(false);
 const submittingCourse = ref(false);
 const editingCourseId = ref<number | null>(null);
+const selectedSubjectKey = ref('');
+const systemSubjects = ref<Subject[]>([]);
+const systemTeachers = ref<TeacherOption[]>([]);
+const systemClasses = ref<SchoolClass[]>([]);
+
 const courseForm = ref({
   academicYear: '2025-2026',
   subjectNameLo: '',
@@ -819,6 +836,59 @@ const courseForm = ref({
   timeSlot: '',
   isActive: true,
 });
+
+const subjectSelectOptions = computed(() => {
+  const list = systemSubjects.value.map((s) => ({
+    key: String(s.subjectId),
+    lo: s.subjectNameLo,
+    en: s.subjectNameEn,
+  }));
+  const curLo = courseForm.value.subjectNameLo;
+  const curEn = courseForm.value.subjectNameEn;
+  if (curLo && !list.some((x) => x.lo === curLo || x.en === curEn)) {
+    list.unshift({ key: `custom:${curLo}`, lo: curLo, en: curEn || curLo });
+  }
+  return list;
+});
+
+const gradeLevelOptions = computed(() => {
+  const set = new Set<string>();
+  for (const c of systemClasses.value) {
+    const label = pick(c.classNameLo, c.classNameEn);
+    if (label && label !== '—') set.add(label);
+  }
+  if (courseForm.value.gradeLevel) set.add(courseForm.value.gradeLevel);
+  return Array.from(set);
+});
+
+const teacherSelectOptions = computed(() => {
+  const set = new Set<string>();
+  for (const tr of systemTeachers.value) {
+    const name = pick(tr.fullNameLo, tr.fullNameEn);
+    if (name && name !== '—') set.add(name);
+  }
+  if (courseForm.value.teacherName) set.add(courseForm.value.teacherName);
+  return Array.from(set);
+});
+
+const roomOptions = computed(() => {
+  const set = new Set<string>();
+  // Rooms already used by summer courses (classes have no room field)
+  for (const c of courses.value) {
+    if (c.roomNumber) set.add(c.roomNumber);
+  }
+  if (courseForm.value.roomNumber) set.add(courseForm.value.roomNumber);
+  return Array.from(set);
+});
+
+const onSelectSubject = (val: unknown) => {
+  const key = String(val ?? '');
+  const found = subjectSelectOptions.value.find((s) => s.key === key);
+  if (found) {
+    courseForm.value.subjectNameLo = found.lo;
+    courseForm.value.subjectNameEn = found.en;
+  }
+};
 
 const selectedRegForPass = ref<SummerRegistration | null>(null);
 const selectedRegForReceipt = ref<SummerRegistration | null>(null);
@@ -937,6 +1007,10 @@ const openCourseModal = (course?: SummerCourse) => {
       timeSlot: course.timeSlot || '',
       isActive: course.isActive,
     };
+    const matched = subjectSelectOptions.value.find(
+      (s) => s.lo === course.subjectNameLo || s.en === course.subjectNameEn
+    );
+    selectedSubjectKey.value = matched ? matched.key : '';
   } else {
     editingCourseId.value = null;
     courseForm.value = {
@@ -950,6 +1024,7 @@ const openCourseModal = (course?: SummerCourse) => {
       timeSlot: '',
       isActive: true,
     };
+    selectedSubjectKey.value = '';
   }
   showCourseModal.value = true;
 };
@@ -984,10 +1059,26 @@ const printCard = () => {
   window.print();
 };
 
+const loadOptions = async () => {
+  try {
+    const [subs, teachers, classes] = await Promise.all([
+      academicsRepository.getAllSubjects(),
+      adminRepository.getTeacherOptions(),
+      adminRepository.getAllClasses(),
+    ]);
+    systemSubjects.value = subs || [];
+    systemTeachers.value = teachers || [];
+    systemClasses.value = classes || [];
+  } catch (e) {
+    console.error('Failed to load system options', e);
+  }
+};
+
 onMounted(() => {
   loadCourses();
   loadRegistrations();
   loadStats();
+  loadOptions();
 });
 </script>
 

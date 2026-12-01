@@ -4,9 +4,9 @@
     <div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 print:hidden">
       <TabBar v-model="activeTab" :tabs="tabs.map((tab) => ({ value: tab.id, label: tab.label }))" />
       <div class="flex flex-wrap items-center gap-2">
-        <select v-model="year" class="input-field w-auto" :aria-label="$t('fee_report.year')" @change="load">
+        <AppSelect v-model="year" class="input-field w-auto" :aria-label="$t('fee_report.year')" @change="load">
           <option v-for="y in years" :key="y" :value="y">{{ y }}</option>
-        </select>
+        </AppSelect>
         <ExportButton path="/reports/fees/export" permission="reports.export" :filters="{ academicYear: year }" :file-base="`fees-${year}`" :disabled="!report" />
       </div>
     </div>

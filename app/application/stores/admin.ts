@@ -363,7 +363,7 @@ export const useAdminStore = defineStore('admin', {
       }
     },
 
-    async fetchAuditLogs(params?: { search?: string; userId?: string; entityType?: string; action?: string; page?: number }) {
+    async fetchAuditLogs(params?: { search?: string; userId?: string; entityType?: string; action?: string; page?: number; limit?: number }) {
       this.auditLogsLoading = true;
       if (params?.search !== undefined) this.auditLogsFilters.search = params.search;
       if (params?.userId !== undefined) this.auditLogsFilters.userId = params.userId;
@@ -377,7 +377,7 @@ export const useAdminStore = defineStore('admin', {
           entityType: this.auditLogsFilters.entityType || undefined,
           action: this.auditLogsFilters.action || undefined,
           page: this.auditLogsPage,
-          limit: 15,
+          limit: params?.limit ?? 20,
         });
         this.auditLogs = res.logs;
         this.auditLogsTotal = res.total;

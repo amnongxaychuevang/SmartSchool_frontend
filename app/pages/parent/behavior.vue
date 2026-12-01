@@ -1,9 +1,9 @@
 <template>
   <div class="flex flex-col gap-6">
     <PageHeader :title="$t('parent_behavior.title')" :subtitle="$t('parent_behavior.subtitle')">
-      <select v-if="parentStore.children.length > 1" v-model="selectedChildId" class="input-field w-auto" :aria-label="$t('parentPortal.select_child')" @change="loadChild">
+      <AppSelect v-if="parentStore.children.length > 1" v-model="selectedChildId" class="input-field w-auto" :aria-label="$t('parentPortal.select_child')" @change="loadChild">
         <option v-for="child in parentStore.children" :key="child.studentId" :value="child.studentId">{{ personName(child) }}</option>
-      </select>
+      </AppSelect>
     </PageHeader>
 
     <p v-if="loadError" role="alert" class="panel border-danger-line bg-danger-soft text-danger px-4 py-3 text-sm">{{ loadError }}</p>

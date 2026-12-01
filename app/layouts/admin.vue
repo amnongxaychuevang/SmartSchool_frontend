@@ -16,7 +16,7 @@
         'fixed inset-y-0 left-0 z-50 flex flex-col transition-all duration-300 ease-in-out',
         sidebarOpen ? 'w-64 translate-x-0' : 'w-[68px] -translate-x-full lg:translate-x-0'
       ]"
-      class="bg-white dark:bg-[#080e1a] border-r border-slate-200 dark:border-slate-800"
+      class="print:hidden bg-white dark:bg-[#080e1a] border-r border-slate-200 dark:border-slate-800"
     >
       <!-- Logo -->
       <div class="h-16 flex items-center gap-3 px-4 shrink-0 border-b border-slate-200 dark:border-slate-800">
@@ -76,7 +76,7 @@
               :to="item.to"
               :class="['nav-item', isActive(item.to) ? 'active' : '']"
               :title="!sidebarOpen ? $t(item.key) : ''"
-              @click="closeSidebarOnMobile"
+              @click="closeAllMenus(); closeSidebarOnMobile()"
             >
               <component :is="item.icon" class="h-[18px] w-[18px] shrink-0" />
               <transition name="fade-slide">
@@ -107,10 +107,10 @@ v-if="sidebarOpen && isActive(item.to)"
     </aside>
 
     <!-- ── Main Content ─────────────────────────────────── -->
-    <div :class="['flex flex-col flex-1 min-w-0 min-h-screen transition-all duration-300', sidebarOpen ? 'lg:ml-64' : 'lg:ml-[68px]']">
+    <div :class="['flex flex-col flex-1 min-w-0 min-h-screen transition-all duration-300 print:!ml-0', sidebarOpen ? 'lg:ml-64' : 'lg:ml-[68px]']">
       <!-- Topbar -->
       <header
-class="h-16 flex items-center gap-3 sm:gap-4 px-3 sm:px-4 md:px-6 sticky top-0 z-40 shrink-0 bg-white/90 dark:bg-[#080e1a]/85 border-b border-slate-200 dark:border-slate-800 backdrop-blur-md">
+class="print:hidden h-16 flex items-center gap-3 sm:gap-4 px-3 sm:px-4 md:px-6 sticky top-0 z-40 shrink-0 bg-white/90 dark:bg-[#080e1a]/85 border-b border-slate-200 dark:border-slate-800 backdrop-blur-md">
         <!-- Toggle -->
         <button class="w-8 h-8 flex items-center justify-center rounded-lg text-slate-500 hover:text-white hover:bg-slate-800 transition-all shrink-0" @click="sidebarOpen = !sidebarOpen">
           <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -296,11 +296,19 @@ const openMenus = reactive<Record<string, boolean>>({
   'nav.academic': false,
 });
 
+const closeAllMenus = () => {
+  for (const k of Object.keys(openMenus)) {
+    openMenus[k] = false;
+  }
+};
+
 const toggleMenu = (key: string) => {
   if (!sidebarOpen.value) {
     sidebarOpen.value = true;
   }
-  openMenus[key] = !openMenus[key];
+  const willOpen = !openMenus[key];
+  closeAllMenus();
+  openMenus[key] = willOpen;
 };
 
 // Close sidebar on mobile when navigating

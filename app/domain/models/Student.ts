@@ -41,6 +41,7 @@ export interface Student {
   bloodType?: string | null;
   birthPlace?: string | null;
   village?: string | null;
+  unit?: string | null;
   provinceId?: number | null;
   districtId?: number | null;
   province?: Omit<Province, 'districts'> | null;
@@ -51,6 +52,14 @@ export interface Student {
   notes?: string | null;
   // The API returns only the current academic year's class here.
   classStudents?: { class: { classId?: number; classNameEn: string; classNameLo: string } }[];
+  invoices?: {
+    feeStructure?: {
+      feeStructureId: number;
+      amount: number;
+      academicYear: string;
+      feeType?: { nameEn: string; nameLo: string } | null;
+    } | null;
+  }[];
   parentStudents?: {
     parentUserId: number;
     relationship: string;

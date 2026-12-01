@@ -2,12 +2,12 @@
   <div class="flex flex-col gap-6">
     <div class="flex flex-wrap items-center justify-end gap-2 print:hidden">
       <div class="flex items-center gap-3">
-        <select v-model="rangePreset" class="input-field w-auto" @change="applyPreset">
+        <AppSelect v-model="rangePreset" class="input-field w-auto" @change="applyPreset">
           <option value="today">{{ $t('shop_sales.today') }}</option>
           <option value="week">{{ $t('shop_sales.this_week') }}</option>
           <option value="month">{{ $t('shop_sales.this_month') }}</option>
           <option value="custom">{{ $t('shop_sales.custom') }}</option>
-        </select>
+        </AppSelect>
         <template v-if="rangePreset === 'custom'">
           <DateRangeFilter v-model:from="dateFrom" v-model:to="dateTo" @change="load" />
         </template>

@@ -5,31 +5,21 @@
       <!-- Filters -->
       <div class="flex flex-wrap items-center gap-2.5 text-xs">
         <div>
-          <select v-model="filterYear" class="input-field text-xs py-1.5" @change="loadData">
+          <AppSelect v-model="filterYear" class="input-field text-xs py-1.5" @change="loadData">
             <option value="">{{ $t('cashflow.all_years') }}</option>
             <option v-for="y in yearOptions" :key="y" :value="y">{{ y }}</option>
-          </select>
+          </AppSelect>
         </div>
         <DateRangeFilter v-model:from="filterStartDate" v-model:to="filterEndDate" />
         <button
           type="button"
-          class="h-8 px-3 bg-teal-500 hover:bg-teal-600 text-white font-semibold rounded-lg flex items-center gap-1 transition-colors shadow-sm"
+          class="btn-primary min-h-8 py-1 px-3 text-xs"
           @click="loadData"
         >
-          <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
           </svg>
           {{ $t('common.filter') }}
-        </button>
-        <button
-          type="button"
-          class="h-8 px-2.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 rounded-lg flex items-center justify-center transition-colors"
-          :title="$t('common.refresh')"
-          @click="resetFilters"
-        >
-          <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-          </svg>
         </button>
       </div>
     </div>
@@ -293,6 +283,8 @@
         </div>
       </div>
     </div>
+
+    <EmptyState v-else :title="$t('common.empty')" class="panel py-12" />
   </div>
 </template>
 
@@ -342,13 +334,6 @@ async function loadData() {
   } finally {
     loading.value = false;
   }
-}
-
-function resetFilters() {
-  filterYear.value = '';
-  filterStartDate.value = '';
-  filterEndDate.value = '';
-  loadData();
 }
 
 onMounted(() => {
