@@ -203,6 +203,7 @@ import IconStudents from '../components/IconStudents.vue';
 import IconTeachers from '../components/IconTeachers.vue';
 import IconUsers from '../components/IconUsers.vue';
 import IconWallet from '../components/IconWallet.vue';
+import IconShop from '../components/IconShop.vue';
 import IconLeave from '../components/IconLeave.vue';
 import IconBehavior from '../components/IconBehavior.vue';
 import IconBus from '../components/IconBus.vue';
@@ -264,6 +265,7 @@ const SECTION_GROUP: Record<string, { key: string; icon: string }> = {
   attendance: { key: 'nav.attendance', icon: 'IconAttendance' },
   academics: { key: 'nav.academic', icon: 'IconClasses' },
   finance: { key: 'nav.finance', icon: 'IconWallet' },
+  shops: { key: 'nav.shopsGroup', icon: 'IconShop' },
   fees: { key: 'nav.fees', icon: 'IconReports' },
   communication: { key: 'nav.communication', icon: 'IconNotifications' },
   reports: { key: 'nav.reports', icon: 'IconReports' },
@@ -274,7 +276,7 @@ const SECTION_GROUP: Record<string, { key: string; icon: string }> = {
 // a literal name, so map each name to an imported component; a bare name renders nothing.
 const ICONS: Record<string, Component> = {
   IconAttendance, IconClasses, IconDashboard, IconNotifications, IconParents, IconReports,
-  IconSchedule, IconSettings, IconStudents, IconTeachers, IconUsers, IconWallet,
+  IconSchedule, IconSettings, IconStudents, IconTeachers, IconUsers, IconWallet, IconShop,
   IconLeave, IconBehavior, IconBus, IconBook, IconChat,
 };
 

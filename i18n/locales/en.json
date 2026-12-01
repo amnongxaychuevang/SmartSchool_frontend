@@ -50,7 +50,7 @@
     "general": "General",
     "academic": "Academic",
     "permissions": "Permissions",
-    "shops": "Shops",
+    "shops": "Manage shops",
     "notifications": "Notifications",
     "announcements": "Announcements",
     "wallet": "Wallet",
@@ -89,7 +89,8 @@
     "cashflow": "Income & Expense",
     "summer": "Summer Classes",
     "classDismissals": "Early dismissals",
-    "shopProducts": "Shop products"
+    "shopProducts": "Shop products",
+    "shopsGroup": "Shops"
   },
   "common": {
     "age": "Age",
@@ -733,12 +734,13 @@
     "people": "People",
     "attendance": "Cards & Attendance",
     "academics": "Academics",
-    "finance": "Wallet & Canteen",
+    "finance": "Finance",
     "communication": "Communication",
     "reports": "Reports",
     "system": "System & Security",
     "classroom": "My Classroom",
-    "my_child": "My Child"
+    "my_child": "My Child",
+    "shops": "Shops"
   },
   "layout": {
     "brand": "EduSmart",

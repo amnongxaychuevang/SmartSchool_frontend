@@ -50,7 +50,7 @@
     "general": "ທົ່ວໄປ",
     "academic": "ວິຊາການ",
     "permissions": "ກຳນົດສິດຜູ້ໃຊ້",
-    "shops": "ຮ້ານຄ້າ",
+    "shops": "ຈັດການຮ້ານຄ້າ",
     "notifications": "ການແຈ້ງເຕືອນ",
     "announcements": "ປະກາດຂ່າວສານ",
     "wallet": "ກະເປົາເງິນ",
@@ -89,7 +89,8 @@
     "cashflow": "ລາຍຮັບ - ລາຍຈ່າຍ",
     "summer": "ຮຽນເສີມພາກລະດູຮ້ອນ",
     "classDismissals": "ປ່ອຍຫ້ອງກ່ອນເວລາ",
-    "shopProducts": "ສິນຄ້າຂອງຮ້ານ"
+    "shopProducts": "ສິນຄ້າຂອງຮ້ານ",
+    "shopsGroup": "ຮ້ານຄ້າ"
   },
   "common": {
     "age": "ອາຍຸ",
@@ -733,12 +734,13 @@
     "people": "ບຸກຄະລາກອນ",
     "attendance": "ບັດ & ການເຂົ້າຮຽນ",
     "academics": "ການຮຽນ-ການສອນ",
-    "finance": "ການເງິນ & ຮ້ານຄ້າ",
+    "finance": "ການເງິນ",
     "communication": "ການສື່ສານ",
     "reports": "ລາຍງານ",
     "system": "ລະບົບ & ຄວາມປອດໄພ",
     "classroom": "ຫ້ອງຮຽນຂອງຂ້ອຍ",
-    "my_child": "ລູກຂອງຂ້ອຍ"
+    "my_child": "ລູກຂອງຂ້ອຍ",
+    "shops": "ຮ້ານຄ້າ"
   },
   "layout": {
     "brand": "EduSmart",

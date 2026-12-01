@@ -48,14 +48,17 @@ export const ADMIN_NAV: AdminNavSection[] = [
     { to: '/admin/academics/summer', key: 'nav.summer', icon: 'IconStudents', permission: 'academics.view' },
   ] },
   { key: 'finance', items: [
-    { to: '/admin/finance/pos', key: 'nav.pos', icon: 'IconWallet', permission: 'finance.pos' },
-    { to: '/admin/finance/products', key: 'nav.shopProducts', icon: 'IconDashboard', permission: ['finance.pos', 'finance.shops_manage'] },
     { to: '/admin/finance/payroll', key: 'nav.payroll', icon: 'IconReports', permission: 'finance.view' },
     { to: '/admin/finance/expenses', key: 'nav.expenses', icon: 'IconReports', permission: 'finance.view' },
     { to: '/admin/finance/top-ups', key: 'nav.topUps', icon: 'IconWallet', permission: 'finance.view' },
     { to: '/admin/finance', key: 'nav.wallets', icon: 'IconWallet', permission: 'finance.view' },
     { to: '/admin/finance/spending-limits', key: 'nav.spendingLimits', icon: 'IconSettings', permission: 'finance.view' },
-    { to: '/admin/finance/shops', key: 'nav.shops', icon: 'IconDashboard', permission: 'finance.view' },
+  ] },
+  // The school's shops: selling, their products, and the shops themselves (sales figures stay under Reports).
+  { key: 'shops', items: [
+    { to: '/admin/finance/pos', key: 'nav.pos', icon: 'IconShop', permission: 'finance.pos' },
+    { to: '/admin/finance/products', key: 'nav.shopProducts', icon: 'IconShop', permission: ['finance.pos', 'finance.shops_manage'] },
+    { to: '/admin/finance/shops', key: 'nav.shops', icon: 'IconShop', permission: 'finance.view' },
   ] },
   { key: 'fees', items: [
     { to: '/admin/fees', key: 'nav.invoices', icon: 'IconReports', permission: 'fees.view' },
