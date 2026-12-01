@@ -44,8 +44,8 @@
             </tr>
           </thead>
           <tbody>
-            <tr v-for="(p, i) in filtered" :key="p.productId" :class="p.isAvailable ? '' : 'opacity-60'">
-              <td class="text-center tnum text-ink-subtle text-xs">{{ i + 1 }}</td>
+            <tr v-for="(p, i) in paged" :key="p.productId" :class="p.isAvailable ? '' : 'opacity-60'">
+              <td class="text-center tnum text-ink-subtle text-xs">{{ (page - 1) * pageSize + i + 1 }}</td>
               <td>
                 <img v-if="p.photoUrl" :src="mediaUrl(p.photoUrl) ?? ''" :alt="p.nameLo" loading="lazy" class="w-14 h-14 max-w-none shrink-0 rounded-lg object-cover border border-line">
                 <div v-else class="w-14 h-14 rounded-lg bg-surface-2 border border-line flex items-center justify-center text-ink-subtle text-sm font-bold">{{ p.nameLo.charAt(0) }}</div>
@@ -72,6 +72,15 @@
           </tbody>
         </table>
       </div>
+      <PaginationBar
+        v-if="filtered.length"
+        :current-page="page"
+        :total-pages="totalPages"
+        :total="filtered.length"
+        :page-size="pageSize"
+        @update:page="(p) => (page = p)"
+        @update:page-size="(size) => { pageSize = size; page = 1; }"
+      />
     </section>
 
     <!-- Add / edit -->
@@ -121,7 +130,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted } from 'vue';
+import { ref, reactive, computed, watch, onMounted } from 'vue';
 import { financeRepository, type PosShop, type ShopCategory, type ShopProduct } from '../../../infrastructure/api/FinanceRepository';
 import { useAuthStore } from '../../../application/stores/auth';
 import { hasPermission } from '../../../components/layout/adminNav';
@@ -173,6 +182,13 @@ const filtered = computed(() => {
     (category.value === 'all' || (category.value === 'none' ? !p.categoryId : p.categoryId === category.value))
     && (!q || p.nameLo.toLowerCase().includes(q) || (p.nameEn ?? '').toLowerCase().includes(q)));
 });
+// Pages of the filtered list; a new filter or shop starts again at page 1.
+const page = ref(1);
+const pageSize = ref(15);
+const totalPages = computed(() => Math.max(1, Math.ceil(filtered.value.length / pageSize.value)));
+const paged = computed(() => filtered.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value));
+watch([search, category, shopId], () => { page.value = 1; });
+watch(totalPages, (n) => { if (page.value > n) page.value = n; });
 
 async function load() {
   if (!shopId.value) return;
