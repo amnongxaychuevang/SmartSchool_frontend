@@ -39,17 +39,17 @@
             </tr>
           </thead>
           <tbody>
-            <tr v-for="(c, i) in categories" :key="c.categoryId">
-              <td class="text-center tnum text-ink-subtle text-xs">{{ i + 1 }}</td>
+            <tr v-for="(c, i) in paged" :key="c.categoryId">
+              <td class="text-center tnum text-ink-subtle text-xs">{{ offset + i + 1 }}</td>
               <td class="text-sm font-semibold">{{ c.nameLo }}</td>
               <td class="text-sm text-ink-muted">{{ c.nameEn || '—' }}</td>
               <td class="text-right tnum text-sm">{{ c.productCount ?? 0 }}</td>
               <td v-if="canEdit" class="text-center whitespace-nowrap">
                 <div class="inline-flex gap-1">
-                  <button type="button" class="w-7 h-7 rounded border border-line hover:bg-surface-2 disabled:opacity-30" :disabled="i === 0 || moving" :aria-label="$t('shop_products.move_up')" :title="$t('shop_products.move_up')" @click="move(i, -1)">
+                  <button type="button" class="w-7 h-7 rounded border border-line hover:bg-surface-2 disabled:opacity-30" :disabled="offset + i === 0 || moving" :aria-label="$t('shop_products.move_up')" :title="$t('shop_products.move_up')" @click="move(offset + i, -1)">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mx-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7" /></svg>
                   </button>
-                  <button type="button" class="w-7 h-7 rounded border border-line hover:bg-surface-2 disabled:opacity-30" :disabled="i === categories.length - 1 || moving" :aria-label="$t('shop_products.move_down')" :title="$t('shop_products.move_down')" @click="move(i, 1)">
+                  <button type="button" class="w-7 h-7 rounded border border-line hover:bg-surface-2 disabled:opacity-30" :disabled="offset + i === categories.length - 1 || moving" :aria-label="$t('shop_products.move_down')" :title="$t('shop_products.move_down')" @click="move(offset + i, 1)">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mx-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
                   </button>
                 </div>
@@ -64,6 +64,15 @@
           </tbody>
         </table>
       </div>
+      <PaginationBar
+        v-if="categories.length"
+        :current-page="page"
+        :total-pages="totalPages"
+        :total="categories.length"
+        :page-size="pageSize"
+        @update:page="(p) => (page = p)"
+        @update:page-size="(size) => { pageSize = size; page = 1; }"
+      />
     </section>
 
     <!-- Add / rename -->
@@ -92,7 +101,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted } from 'vue';
+import { ref, reactive, computed, watch, onMounted } from 'vue';
 import { financeRepository, type PosShop, type ShopCategory } from '../../../infrastructure/api/FinanceRepository';
 import { useAuthStore } from '../../../application/stores/auth';
 import { hasPermission } from '../../../components/layout/adminNav';
@@ -118,6 +127,14 @@ const staffShopId = computed(() => (lockedShopId.value ? undefined : shopId.valu
 const categories = ref<ShopCategory[]>([]);
 const loading = ref(false);
 const moving = ref(false);
+// Pages; the order buttons work on the position in the whole list.
+const page = ref(1);
+const pageSize = ref(15);
+const offset = computed(() => (page.value - 1) * pageSize.value);
+const totalPages = computed(() => Math.max(1, Math.ceil(categories.value.length / pageSize.value)));
+const paged = computed(() => categories.value.slice(offset.value, offset.value + pageSize.value));
+watch(shopId, () => { page.value = 1; });
+watch(totalPages, (n) => { if (page.value > n) page.value = n; });
 
 async function load() {
   if (!shopId.value) return;
