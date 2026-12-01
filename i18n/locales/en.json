@@ -2972,7 +2972,6 @@
     "day_sales": "Net sales",
     "day_paid": "Paid",
     "day_owed": "Still to pay",
-    "older_owed": "Earlier days not paid yet: {total} in all",
     "shop": "Shop",
     "sales": "Sales",
     "net": "Net",
@@ -2997,7 +2996,10 @@
     "slip_optional": "Slip (optional)",
     "note": "Note",
     "amount_differs": "The amount differs from the net sales. Check it and give the reason in the note.",
-    "confirm_paid": "Confirm paid"
+    "confirm_paid": "Confirm paid",
+    "older_title": "Earlier days not paid yet",
+    "days_waiting": "{count} days ({from} – {to})",
+    "go_oldest": "Go to the oldest"
   },
   "my_sales": {
     "title": "Sales & payouts",

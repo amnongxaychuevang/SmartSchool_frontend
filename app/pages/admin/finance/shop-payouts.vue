@@ -16,13 +16,19 @@
     </div>
 
     <!-- Earlier days not paid yet -->
-    <section v-if="olderOwed.length" class="panel p-4 border-warning-line bg-warning-soft/40 flex flex-col gap-2">
-      <p class="text-sm font-semibold text-warning">{{ $t('shop_payouts.older_owed', { total: f.kip(olderOwedTotal) }) }}</p>
-      <ul class="flex flex-wrap gap-2">
-        <li v-for="d in olderOwed" :key="`${d.shopId}-${d.date}`">
-          <button type="button" class="text-xs rounded-full border border-warning-line bg-surface px-3 py-1 hover:bg-surface-2" @click="date = d.date; load()">
-            {{ pick(d.shopNameLo, d.shopNameEn) }} · {{ f.date(d.date) }} · <span class="font-bold tnum">{{ f.kip(d.owed) }}</span>
-          </button>
+    <!-- Earlier days not paid yet: one line per shop -->
+    <section v-if="olderByShop.length" class="panel overflow-hidden border-warning-line">
+      <div class="px-4 py-3 bg-warning-soft/60 border-b border-warning-line flex flex-wrap items-center gap-2">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-warning shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" /></svg>
+        <p class="text-sm font-semibold text-warning">{{ $t('shop_payouts.older_title') }}</p>
+        <span class="ml-auto text-sm font-bold tnum text-warning">{{ f.kip(olderOwedTotal) }}</span>
+      </div>
+      <ul class="divide-y divide-line">
+        <li v-for="g in olderByShop" :key="g.shopId" class="px-4 py-2.5 flex flex-wrap items-center gap-x-4 gap-y-1">
+          <span class="text-sm font-semibold min-w-[12rem]">{{ pick(g.shopNameLo, g.shopNameEn) }}</span>
+          <span class="text-xs text-ink-muted">{{ $t('shop_payouts.days_waiting', { count: g.days.length, from: f.date(g.days[0]!.date), to: f.date(g.days[g.days.length - 1]!.date) }) }}</span>
+          <span class="ml-auto text-sm font-bold tnum">{{ f.kip(g.owed) }}</span>
+          <button type="button" class="btn-secondary text-xs px-2.5 py-1" @click="date = g.days[0]!.date; load()">{{ $t('shop_payouts.go_oldest') }}</button>
         </li>
       </ul>
     </section>
@@ -42,7 +48,7 @@
             </tr>
           </thead>
           <tbody>
-            <tr v-for="(r, i) in day.shops" :key="r.shopId">
+            <tr v-for="(r, i) in day.shops" :key="r.shopId" :class="r.netAmount || r.payout ? '' : 'opacity-55'">
               <td class="text-center tnum text-ink-subtle text-xs">{{ i + 1 }}</td>
               <td>
                 <p class="text-sm font-semibold">{{ pick(r.shopNameLo, r.shopNameEn) }}</p>
@@ -148,6 +154,17 @@ const olderOwed = computed(() => (outstanding.value?.shops ?? [])
   .flatMap((s) => s.days.filter((d) => d.owed > 0 && d.date !== date.value).map((d) => ({ ...d, shopId: s.shopId, shopNameLo: s.shopNameLo, shopNameEn: s.shopNameEn })))
   .sort((a, b) => a.date.localeCompare(b.date)));
 const olderOwedTotal = computed(() => olderOwed.value.reduce((s, d) => s + d.owed, 0));
+// The same days grouped per shop (oldest first), for a short summary.
+const olderByShop = computed(() => {
+  const groups = new Map<number, { shopId: number; shopNameLo: string; shopNameEn: string; owed: number; days: { date: string; owed: number }[] }>();
+  for (const d of olderOwed.value) {
+    const g = groups.get(d.shopId) ?? { shopId: d.shopId, shopNameLo: d.shopNameLo, shopNameEn: d.shopNameEn, owed: 0, days: [] };
+    g.days.push({ date: d.date, owed: d.owed });
+    g.owed += d.owed;
+    groups.set(d.shopId, g);
+  }
+  return [...groups.values()].sort((a, b) => b.owed - a.owed);
+});
 
 async function load() {
   loading.value = true;
