@@ -91,7 +91,9 @@
     "classDismissals": "Early dismissals",
     "shopProducts": "Shop products",
     "shopsGroup": "Shops",
-    "shopCategories": "Product categories"
+    "shopCategories": "Product categories",
+    "shopPayouts": "Pay the shops",
+    "mySales": "Sales & payouts"
   },
   "common": {
     "age": "Age",
@@ -1116,10 +1118,10 @@
     "deducted": "Deducted {amount}",
     "new_balance": "New balance {balance}",
     "transaction_failed": "Transaction failed",
-    "session_history": "Session history",
+    "session_history": "Today's sales",
     "transactions": "transactions",
     "no_transactions": "No transactions yet",
-    "session_total": "Session total",
+    "session_total": "Sales today",
     "successful": "successful",
     "quick_presets": "Quick Amounts",
     "undo": "Undo / Refund",
@@ -1473,7 +1475,8 @@
       "parents_export": "Export parents",
       "cards_export": "Export cards",
       "reports_export": "Export reports",
-      "teachers_leave_manage": "Approve teacher leave"
+      "teachers_leave_manage": "Approve teacher leave",
+      "finance_shop_payouts": "Record payouts to shops"
     }
   },
   "page_titles": {
@@ -2960,5 +2963,53 @@
   },
   "users_admin": {
     "select_teacher_required": "Please select a teacher"
+  },
+  "shop_payouts": {
+    "title": "Pay the shops",
+    "date": "Sales date",
+    "today": "Today",
+    "hint": "Students pay by card; the money stays with the school. At the end of the day (about 17:00) pay each shop its net sales and record it here. Cancelled sales are not counted.",
+    "day_sales": "Net sales",
+    "day_paid": "Paid",
+    "day_owed": "Still to pay",
+    "older_owed": "Earlier days not paid yet: {total} in all",
+    "shop": "Shop",
+    "sales": "Sales",
+    "net": "Net",
+    "status": "Payout",
+    "refunded": "{count} cancelled",
+    "paid": "Paid",
+    "waiting": "Waiting",
+    "no_sales": "No sales",
+    "still_owed": "{amount} short",
+    "overpaid": "{amount} overpaid (a sale was cancelled after the payout)",
+    "slip": "Slip",
+    "record": "Record payout",
+    "undo": "Undo payout record",
+    "undo_confirm": "Undo the record of {amount} paid to {shop}? Only for a record made by mistake.",
+    "net_is": "Net sales {amount} ({count} sales).",
+    "amount": "Amount paid",
+    "method": "Method",
+    "method_bank_transfer": "Bank transfer",
+    "method_cash": "Cash",
+    "reference": "Reference",
+    "reference_ph": "Bank transaction number",
+    "slip_optional": "Slip (optional)",
+    "note": "Note",
+    "amount_differs": "The amount differs from the net sales. Check it and give the reason in the note.",
+    "confirm_paid": "Confirm paid"
+  },
+  "my_sales": {
+    "title": "Sales & payouts",
+    "month": "Month",
+    "hint": "Sales per day and what the school has paid you.",
+    "sales": "Sales this month",
+    "received": "Received",
+    "waiting": "Waiting",
+    "empty": "No sales this month yet",
+    "date": "Date",
+    "payment": "Payment",
+    "received_amount": "Received {amount}",
+    "not_yet": "Not yet"
   }
 }

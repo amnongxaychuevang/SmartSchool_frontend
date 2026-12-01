@@ -268,7 +268,7 @@
         <section class="panel p-5">
           <div class="flex items-center justify-between mb-3">
             <h3 class="text-sm font-semibold uppercase tracking-wider text-ink-subtle">{{ $t('pos.session_history') }}</h3>
-            <span class="text-xs text-ink-muted tnum">{{ history.length }} {{ $t('pos.transactions') }}</span>
+            <span class="text-xs text-ink-muted tnum">{{ todayTotals.saleCount }} {{ $t('pos.transactions') }}</span>
           </div>
           <EmptyState v-if="!history.length" :title="$t('pos.no_transactions')" size="sm" />
           <EmptyState v-else-if="!filteredHistory.length" icon="search" :title="$t('common.empty')" size="sm" />
@@ -276,7 +276,7 @@
             <li v-for="(h, i) in filteredHistory" :key="i" class="flex items-center justify-between gap-2 py-2.5">
               <div class="min-w-0">
                 <p class="text-sm font-semibold truncate">{{ h.studentName }}</p>
-                <p class="text-xs text-ink-muted">{{ h.time }} · {{ h.shopName }}</p>
+                <p class="text-xs text-ink-muted tnum">{{ h.time }}</p>
                 <p v-if="h.items" class="text-[11px] text-ink-subtle truncate" :title="h.items">{{ h.items }}</p>
                 <span v-if="h.refunded" class="inline-block mt-0.5 text-[10px] font-bold text-amber-500 uppercase tracking-wide">
                   {{ $t('wallets_admin.refunded') }}
@@ -301,8 +301,8 @@
 
         <section class="panel p-5 bg-gradient-to-br from-primary/10 via-transparent to-transparent">
           <h3 class="text-sm font-semibold uppercase tracking-wider text-ink-subtle mb-1">{{ $t('pos.session_total') }}</h3>
-          <p class="text-3xl font-extrabold tnum text-primary">{{ f.kip(sessionTotal) }}</p>
-          <p class="text-xs text-ink-muted mt-1">{{ successCount }} {{ $t('pos.successful') }}</p>
+          <p class="text-3xl font-extrabold tnum text-primary">{{ f.kip(todayTotals.netAmount) }}</p>
+          <p class="text-xs text-ink-muted mt-1">{{ todayTotals.saleCount }} {{ $t('pos.successful') }}</p>
         </section>
       </div>
     </div>
@@ -327,6 +327,7 @@ import { financeRepository, type PosCard, type PosShop, type ShopCategory, type 
 import { applyScannerKey } from '../../../utils/scannerKeys';
 import { isWrongKeyboardInput } from '../../../utils/errors';
 import ConfirmDialog from '../../../components/ConfirmDialog.vue';
+import { useAuthStore } from '../../../application/stores/auth';
 import { useFormat } from '../../../composables/useFormat';
 
 definePageMeta({ layout: 'admin' });
@@ -347,6 +348,8 @@ interface HistoryEntry {
   at?: number;
   /** What was bought ("Pho ×1, Juice ×2"), for a cart sale. */
   items?: string;
+  /** Sold by the signed-in cashier (only those can be undone here). */
+  mine?: boolean;
 }
 
 interface LastResult {
@@ -413,6 +416,7 @@ const LAST_SHOP_KEY = 'edusmart_pos_shop';
 function onShopChange() {
   try { localStorage.setItem(LAST_SHOP_KEY, String(shopId.value)); } catch { /* storage unavailable */ }
   loadProducts();
+  loadToday();
   focusUid();
 }
 
@@ -432,7 +436,8 @@ async function loadProducts() {
     products.value = [];
   }
 }
-const canUndo = (h: HistoryEntry) => !!h.at && now.value - h.at < undoMinutes.value * 60_000;
+// Undo: a cashier's own sale, while the window is open (the server checks both too).
+const canUndo = (h: HistoryEntry) => !!h.mine && !!h.at && now.value - h.at < undoMinutes.value * 60_000;
 const cardUid = ref('');
 const lookingUp = ref(false);
 const lookupError = ref('');
@@ -442,7 +447,32 @@ const scannedUid = ref('');
 const amount = ref<number | null>(null);
 const processing = ref(false);
 const lastResult = ref<LastResult | null>(null);
+// Today's sales at this shop, from the server: kept across refreshes and computers.
 const history = ref<HistoryEntry[]>([]);
+const todayTotals = ref({ saleCount: 0, netAmount: 0 });
+const authStore = useAuthStore();
+async function loadToday() {
+  if (!shopId.value) { history.value = []; todayTotals.value = { saleCount: 0, netAmount: 0 }; return; }
+  try {
+    const res = await financeRepository.getPosTodaySales(lockedShopId.value ? undefined : shopId.value);
+    const me = authStore.user?.userId;
+    history.value = res.sales.map((s) => ({
+      transactionId: s.transactionId,
+      studentName: (locale.value === 'lo' ? s.student.fullNameLo || s.student.fullNameEn : s.student.fullNameEn || s.student.fullNameLo) || s.student.studentCode,
+      shopName: '',
+      amount: s.amount,
+      time: f.time(s.createdAt),
+      ok: true,
+      refunded: s.refunded,
+      at: Date.parse(s.createdAt),
+      mine: me != null && s.processedBy === me,
+      ...(s.items.length ? { items: s.items.map((i) => `${(locale.value === 'lo' ? i.nameLo : i.nameEn || i.nameLo)} ×${i.quantity}`).join(', ') } : {}),
+    }));
+    todayTotals.value = res.totals;
+  } catch {
+    // The history is a convenience: a failed load never blocks selling.
+  }
+}
 
 const filteredHistory = computed(() => history.value);
 
@@ -470,11 +500,6 @@ const studentDisplayName = computed(() => {
   return (locale.value === 'lo' ? student.value.fullNameLo : student.value.fullNameEn) || student.value.fullNameEn;
 });
 
-const sessionTotal = computed(() =>
-  history.value.filter(h => h.ok && !h.refunded).reduce((sum, h) => sum + h.amount, 0),
-);
-
-const successCount = computed(() => history.value.filter(h => h.ok && !h.refunded).length);
 
 // Web Audio API chime & buzzer
 function playTone(freq: number, type: OscillatorType, duration: number, delay = 0) {
@@ -580,6 +605,7 @@ onMounted(async () => {
     if (!ctx.lockedShopId && shops.value.some((s) => s.shopId === lastShop)) shopId.value = lastShop;
     else if (firstShop) shopId.value = firstShop.shopId;
     await loadProducts();
+    await loadToday();
   } catch (err) {
     lookupError.value = getErrorMessage(err);
   } finally {
@@ -632,19 +658,12 @@ async function lookupCard() {
 
 async function handlePurchase() {
   const lines = cart.value.map((l) => ({ productId: l.product.productId, quantity: l.quantity }));
-  const itemsText = cart.value.map((l) => `${productName(l.product)} ×${l.quantity}`).join(', ');
   if (!student.value || !shopId.value) return;
   if (!lines.length && (!amount.value || amount.value <= 0)) return;
   processing.value = true;
   lastResult.value = null;
 
-  const shopName = (() => {
-    const s = shops.value.find(sh => sh.shopId === shopId.value);
-    return s ? shopLabel(s) : '';
-  })();
-
   const chargedAmount = lines.length ? cartTotal.value : (amount.value ?? 0);
-  const currentStudentName = studentDisplayName.value;
 
   try {
     const res = await financeRepository.processTransaction({
@@ -656,17 +675,8 @@ async function handlePurchase() {
     lastResult.value = { ok: true, amount: res.amount, balanceAfter: res.balanceAfter };
     playSuccessChime();
 
-    history.value.unshift({
-      transactionId: res.transactionId,
-      studentName: currentStudentName,
-      shopName,
-      amount: res.amount,
-      time: f.time(new Date()),
-      ok: true,
-      at: Date.now(),
-      ...(itemsText ? { items: itemsText } : {}),
-    });
     cart.value = [];
+    loadToday();
 
     amount.value = null;
     cardUid.value = '';
@@ -679,14 +689,6 @@ async function handlePurchase() {
     const errorMsg = posError(err, 'pos.transaction_failed');
     lastResult.value = { ok: false, error: errorMsg };
     playErrorBuzzer();
-
-    history.value.unshift({
-      studentName: currentStudentName,
-      shopName,
-      amount: chargedAmount || 0,
-      time: f.time(new Date()),
-      ok: false,
-    });
 
     focusUid();
   } finally {
@@ -715,6 +717,7 @@ async function handleRefundConfirm() {
     entry.refunded = true;
     playSuccessChime();
     refundModal.value.open = false;
+    loadToday();
   } catch (err) {
     const message = getErrorMessage(err, '');
     refundModal.value.error = message.startsWith('Sales can only be undone within')

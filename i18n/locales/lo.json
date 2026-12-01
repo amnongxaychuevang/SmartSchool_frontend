@@ -91,7 +91,9 @@
     "classDismissals": "ປ່ອຍຫ້ອງກ່ອນເວລາ",
     "shopProducts": "ສິນຄ້າຂອງຮ້ານ",
     "shopsGroup": "ຮ້ານຄ້າ",
-    "shopCategories": "ໝວດສິນຄ້າ"
+    "shopCategories": "ໝວດສິນຄ້າ",
+    "shopPayouts": "ໂອນເງິນໃຫ້ຮ້ານ",
+    "mySales": "ຍອດຂາຍ & ການຮັບເງິນ"
   },
   "common": {
     "age": "ອາຍຸ",
@@ -1169,10 +1171,10 @@
     "deducted": "ຫັກແລ້ວ {amount}",
     "new_balance": "ຍອດເຫຼືອ {balance}",
     "transaction_failed": "ທຸລະກຳບໍ່ສຳເລັດ",
-    "session_history": "ປະຫວັດມື້ນີ້",
+    "session_history": "ການຂາຍມື້ນີ້",
     "transactions": "ລາຍການ",
     "no_transactions": "ຍັງບໍ່ມີລາຍການ",
-    "session_total": "ຍອດລວມ",
+    "session_total": "ຍອດຂາຍມື້ນີ້",
     "successful": "ລາຍການສຳເລັດ",
     "quick_presets": "ປຸ່ມລາຄາດ່ວນ",
     "undo": "ຍົກເລີກ / ຄືນເງິນ",
@@ -1526,7 +1528,8 @@
       "parents_export": "ສົ່ງອອກຂໍ້ມູນຜູ້ປົກຄອງ",
       "cards_export": "ສົ່ງອອກຂໍ້ມູນບັດ",
       "reports_export": "ສົ່ງອອກລາຍງານ",
-      "teachers_leave_manage": "ອະນຸມັດການລາພັກຂອງຄູ"
+      "teachers_leave_manage": "ອະນຸມັດການລາພັກຂອງຄູ",
+      "finance_shop_payouts": "ບັນທຶກການໂອນເງິນໃຫ້ຮ້ານ"
     }
   },
   "page_titles": {
@@ -2960,5 +2963,53 @@
   },
   "users_admin": {
     "select_teacher_required": "ກະລຸນາເລືອກຄູສອນ"
+  },
+  "shop_payouts": {
+    "title": "ໂອນເງິນໃຫ້ຮ້ານ",
+    "date": "ວັນທີຂາຍ",
+    "today": "ມື້ນີ້",
+    "hint": "ນັກຮຽນຈ່າຍດ້ວຍບັດ, ເງິນຢູ່ກັບໂຮງຮຽນ. ທ້າຍມື້ (ປະມານ 17:00) ໂອນຍອດຂາຍສຸດທິໃຫ້ແຕ່ລະຮ້ານ ແລ້ວບັນທຶກໄວ້ທີ່ນີ້. ລາຍການທີ່ຍົກເລີກແລ້ວບໍ່ນັບ.",
+    "day_sales": "ຍອດຂາຍສຸດທິ",
+    "day_paid": "ໂອນແລ້ວ",
+    "day_owed": "ຍັງຄ້າງໂອນ",
+    "older_owed": "ວັນກ່ອນໜ້ານີ້ທີ່ຍັງບໍ່ໄດ້ໂອນ: ລວມ {total}",
+    "shop": "ຮ້ານ",
+    "sales": "ລາຍການຂາຍ",
+    "net": "ຍອດສຸດທິ",
+    "status": "ການໂອນ",
+    "refunded": "ຍົກເລີກ {count}",
+    "paid": "ໂອນແລ້ວ",
+    "waiting": "ລໍຖ້າໂອນ",
+    "no_sales": "ບໍ່ມີການຂາຍ",
+    "still_owed": "ຍັງຂາດ {amount}",
+    "overpaid": "ໂອນເກີນ {amount} (ມີການຍົກເລີກຫຼັງໂອນ)",
+    "slip": "ສະລິບ",
+    "record": "ບັນທຶກການໂອນ",
+    "undo": "ຍົກເລີກການບັນທຶກ",
+    "undo_confirm": "ຍົກເລີກການບັນທຶກການໂອນ {amount} ໃຫ້ {shop}? ໃຊ້ສະເພາະເມື່ອບັນທຶກຜິດ.",
+    "net_is": "ຍອດຂາຍສຸດທິ {amount} ({count} ລາຍການ).",
+    "amount": "ຈຳນວນທີ່ໂອນ",
+    "method": "ວິທີ",
+    "method_bank_transfer": "ໂອນຜ່ານທະນາຄານ",
+    "method_cash": "ເງິນສົດ",
+    "reference": "ເລກອ້າງອີງ",
+    "reference_ph": "ເລກທຸລະກຳຂອງທະນາຄານ",
+    "slip_optional": "ສະລິບ (ບໍ່ບັງຄັບ)",
+    "note": "ໝາຍເຫດ",
+    "amount_differs": "ຈຳນວນບໍ່ເທົ່າກັບຍອດຂາຍສຸດທິ. ກວດໃຫ້ແນ່ໃຈ ແລະ ໃສ່ເຫດຜົນໃນໝາຍເຫດ.",
+    "confirm_paid": "ຢືນຢັນວ່າໂອນແລ້ວ"
+  },
+  "my_sales": {
+    "title": "ຍອດຂາຍ & ການຮັບເງິນ",
+    "month": "ເດືອນ",
+    "hint": "ຍອດຂາຍແຕ່ລະມື້ ແລະ ເງິນທີ່ໂຮງຮຽນໂອນໃຫ້ແລ້ວ.",
+    "sales": "ຍອດຂາຍເດືອນນີ້",
+    "received": "ໄດ້ຮັບແລ້ວ",
+    "waiting": "ລໍຖ້າຮັບ",
+    "empty": "ເດືອນນີ້ຍັງບໍ່ມີການຂາຍ",
+    "date": "ວັນທີ",
+    "payment": "ເງິນທີ່ໄດ້ຮັບ",
+    "received_amount": "ໄດ້ຮັບ {amount}",
+    "not_yet": "ຍັງບໍ່ໄດ້ຮັບ"
   }
 }

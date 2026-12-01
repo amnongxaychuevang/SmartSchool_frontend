@@ -245,6 +245,47 @@ export const financeRepository = {
     return res.data;
   },
 
+  // ── Shop takings & payouts ──
+  /** Today's sales at the shop (the POS history; a seller gets their own shop). */
+  async getPosTodaySales(shopId?: number) {
+    const res = await useApiClient()<ApiResponse<{ shopId: number; sales: PosSale[]; totals: { saleCount: number; netAmount: number } }>>(`/pos/sales/today${shopId ? `?shopId=${shopId}` : ''}`);
+    return res.data;
+  },
+
+  /** A shop's days between two dates: sales and the school's payouts. */
+  async getShopStatement(params: { from: string; to: string; shopId?: number }) {
+    const q = new URLSearchParams({ from: params.from, to: params.to });
+    if (params.shopId) q.set('shopId', String(params.shopId));
+    const res = await useApiClient()<ApiResponse<ShopStatement>>(`/pos/sales/statement?${q}`);
+    return res.data;
+  },
+
+  async getShopPayoutDay(date: string) {
+    const res = await useApiClient()<ApiResponse<ShopPayoutDay>>(`/shop-payouts/day?date=${date}`);
+    return res.data;
+  },
+
+  async getShopPayoutOutstanding() {
+    const res = await useApiClient()<ApiResponse<ShopPayoutOutstanding>>('/shop-payouts/outstanding');
+    return res.data;
+  },
+
+  async createShopPayout(payload: { shopId: number; date: string; amount: number; method: 'cash' | 'bank_transfer'; referenceNo?: string | null; note?: string | null }) {
+    const res = await useApiClient()<ApiResponse<{ payout: ShopPayout }>>('/shop-payouts', { method: 'POST', body: payload });
+    return res.data.payout;
+  },
+
+  async uploadShopPayoutSlip(payoutId: number, file: File) {
+    const body = new FormData();
+    body.append('slip', file);
+    const res = await useApiClient()<ApiResponse<{ payout: ShopPayout }>>(`/shop-payouts/${payoutId}/slip`, { method: 'POST', body });
+    return res.data.payout;
+  },
+
+  async deleteShopPayout(payoutId: number) {
+    await useApiClient()(`/shop-payouts/${payoutId}`, { method: 'DELETE' });
+  },
+
   async getShopCategories(shopId?: number) {
     const res = await useApiClient()<ApiResponse<{ shopId: number; categories: ShopCategory[] }>>(`/pos/categories${shopId ? `?shopId=${shopId}` : ''}`);
     return res.data.categories;
@@ -536,6 +577,51 @@ export interface ShopSalesSummary {
   totalAmount: number;
   transactionCount: number;
 }
+
+/** One card sale at a shop today. */
+export interface PosSale {
+  transactionId: number;
+  amount: number;
+  createdAt: string;
+  processedBy: number | null;
+  refunded: boolean;
+  student: { fullNameLo: string; fullNameEn: string; studentCode: string };
+  items: { nameLo: string; nameEn: string | null; quantity: number }[];
+}
+/** The school paying a shop one day's takings. */
+export interface ShopPayout {
+  payoutId: number;
+  shopId: number;
+  date: string;
+  salesAmount: number;
+  amount: number;
+  method: 'cash' | 'bank_transfer';
+  referenceNo: string | null;
+  slipUrl: string | null;
+  note: string | null;
+  paidAt: string;
+  payer: { fullNameEn: string; fullNameLo: string } | null;
+}
+export interface ShopPayoutDayRow {
+  shopId: number;
+  shopNameLo: string;
+  shopNameEn: string;
+  seller: { fullNameLo: string; fullNameEn: string; phoneNumber: string | null } | null;
+  saleCount: number;
+  refundedCount: number;
+  netAmount: number;
+  payout: ShopPayout | null;
+  owed: number;
+}
+export interface ShopPayoutDay { date: string; shops: ShopPayoutDayRow[]; totals: { netAmount: number; paid: number; owed: number } }
+export interface ShopPayoutOutstanding {
+  from: string;
+  to: string;
+  owed: number;
+  shops: { shopId: number; shopNameLo: string; shopNameEn: string; owed: number; days: { date: string; owed: number }[] }[];
+}
+export interface ShopStatementDay { date: string; saleCount: number; refundedCount: number; netAmount: number; payout: ShopPayout | null; owed: number }
+export interface ShopStatement { shopId: number; from: string; to: string; days: ShopStatementDay[]; totals: { netAmount: number; paid: number; owed: number } }
 
 /** A shop's own product group (e.g. Noodles, Drinks). */
 export interface ShopCategory {
