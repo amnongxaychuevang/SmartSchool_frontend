@@ -88,7 +88,8 @@
     "expenses": "Operating Expenses",
     "cashflow": "Income & Expense",
     "summer": "Summer Classes",
-    "classDismissals": "Early dismissals"
+    "classDismissals": "Early dismissals",
+    "shopProducts": "Shop products"
   },
   "common": {
     "age": "Age",
@@ -1119,7 +1120,15 @@
     "ready_to_scan": "Ready to scan... (Tap card on reader)",
     "your_shop": "Your shop",
     "your_shop_inactive": "Your shop is deactivated. Please contact the finance office.",
-    "undo_too_late": "Sales can only be undone within {minutes} minutes. Please ask the finance office for a refund."
+    "undo_too_late": "Sales can only be undone within {minutes} minutes. Please ask the finance office for a refund.",
+    "cart": "Cart",
+    "clear_cart": "Clear cart",
+    "cart_empty": "Tap products to add them, or read a card and type an amount.",
+    "total": "Total",
+    "tap_to_pay": "👉 Ask the student to tap their card to pay",
+    "less": "Less",
+    "more": "More",
+    "err_product": "A product is no longer sold here. Clear the cart and try again."
   },
   "shop_sales": {
     "title": "Shop Sales Report",
@@ -1137,7 +1146,10 @@
     "col_transactions": "Transactions",
     "col_total": "Total",
     "col_share": "Share",
-    "total": "Total"
+    "total": "Total",
+    "by_product": "Sales by product",
+    "by_product_hint": "Only sales made by picking products; typed-in amounts are not in this table.",
+    "col_quantity": "Quantity"
   },
   "wallets_admin": {
     "title": "Student wallets",
@@ -2885,5 +2897,28 @@
     "no_account": "not linked",
     "no_account_hint": "This name is plain text, not linked to a seller account. Edit the shop and pick the account under \"Tenant / seller\".",
     "go_users": "Go to Users"
+  },
+  "shop_products": {
+    "title": "Shop products",
+    "add": "Add product",
+    "edit": "Edit product",
+    "search": "Search products",
+    "all": "All",
+    "empty": "No products yet. Use \"Add product\".",
+    "name": "Product",
+    "name_lo": "Name (Lao)",
+    "name_en": "Name (English)",
+    "category": "Category",
+    "price": "Price",
+    "on_sale": "On sale",
+    "photo": "Photo (optional)",
+    "remove_photo": "Remove photo",
+    "price_required": "Please enter a price",
+    "delete_confirm": "Delete \"{name}\"? Past sales stay as they are.",
+    "cat_food": "Food",
+    "cat_drink": "Drinks",
+    "cat_snack": "Snacks",
+    "cat_stationery": "Stationery",
+    "cat_other": "Other"
   }
 }

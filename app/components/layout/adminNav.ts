@@ -49,6 +49,7 @@ export const ADMIN_NAV: AdminNavSection[] = [
   ] },
   { key: 'finance', items: [
     { to: '/admin/finance/pos', key: 'nav.pos', icon: 'IconWallet', permission: 'finance.pos' },
+    { to: '/admin/finance/products', key: 'nav.shopProducts', icon: 'IconDashboard', permission: ['finance.pos', 'finance.shops_manage'] },
     { to: '/admin/finance/payroll', key: 'nav.payroll', icon: 'IconReports', permission: 'finance.view' },
     { to: '/admin/finance/expenses', key: 'nav.expenses', icon: 'IconReports', permission: 'finance.view' },
     { to: '/admin/finance/top-ups', key: 'nav.topUps', icon: 'IconWallet', permission: 'finance.view' },

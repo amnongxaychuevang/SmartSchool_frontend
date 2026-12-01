@@ -39,7 +39,7 @@
             </div>
             <p v-else-if="contextLoaded && lockedShopId && !lockedShop" role="alert" class="text-sm text-danger">{{ $t('pos.your_shop_inactive') }}</p>
             <FormField v-else v-slot="{ id }" :label="$t('pos.select_shop')">
-              <AppSelect :id="id" v-model.number="shopId" @change="focusUid">
+              <AppSelect :id="id" v-model.number="shopId" @change="loadProducts(); focusUid()">
                 <option :value="0" disabled>{{ $t('pos.choose_shop') }}</option>
                 <option v-for="s in shops" :key="s.shopId" :value="s.shopId">
                   {{ locale === 'lo' ? s.shopNameLo : s.shopNameEn }}
@@ -71,6 +71,41 @@
                 <span class="text-xs text-ink-muted">₭</span>
               </div>
             </div>
+          </div>
+        </section>
+
+        <!-- The shop's products: tap to add to the cart, then the student taps their card -->
+        <section v-if="products.length" class="panel p-4 flex flex-col gap-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <h3 class="text-sm font-semibold text-ink mr-auto">{{ $t('shop_products.title') }}</h3>
+            <div class="inline-flex flex-wrap rounded-lg border border-line bg-surface p-0.5 text-xs">
+              <button
+                v-for="c in productCategories"
+                :key="c"
+                type="button"
+                class="px-3 py-1 rounded-md font-semibold transition-colors"
+                :class="productCategory === c ? 'bg-primary-soft text-primary-ink' : 'text-ink-muted hover:text-ink'"
+                @click="productCategory = c"
+              >
+                {{ c === 'all' ? $t('shop_products.all') : $t(`shop_products.cat_${c}`) }}
+              </button>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-2 max-h-[46vh] overflow-y-auto pr-1">
+            <button
+              v-for="p in shownProducts"
+              :key="p.productId"
+              type="button"
+              class="relative rounded-lg border border-line bg-surface hover:border-primary hover:bg-primary-soft/40 active:scale-95 transition-all text-left overflow-hidden"
+              @click="addToCart(p)"
+            >
+              <img v-if="p.photoUrl" :src="mediaUrl(p.photoUrl) ?? ''" :alt="productName(p)" class="w-full h-20 object-cover">
+              <div class="p-2">
+                <p class="text-xs font-semibold leading-tight line-clamp-2 min-h-[2rem]">{{ productName(p) }}</p>
+                <p class="text-sm font-bold tnum text-primary mt-0.5">{{ f.kip(p.price) }}</p>
+              </div>
+              <span v-if="cartQty(p.productId)" class="absolute top-1 right-1 min-w-6 h-6 px-1.5 rounded-full bg-primary text-white text-xs font-bold flex items-center justify-center tnum">{{ cartQty(p.productId) }}</span>
+            </button>
           </div>
         </section>
 
@@ -139,7 +174,16 @@
             </div>
           </div>
 
-          <div v-if="wallet && wallet.status !== 'frozen'" class="flex flex-col gap-4 pt-4 border-t border-line">
+          <div v-if="wallet && wallet.status !== 'frozen' && cart.length" class="flex gap-3 pt-4 border-t border-line">
+            <button type="button" class="btn-secondary flex-1 py-3 text-sm font-semibold" @click="resetStudent">
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+              {{ $t('common.cancel') }}
+            </button>
+            <button type="button" class="btn-primary flex-2 py-3 text-base font-bold" :disabled="processing" @click="handlePurchase">
+              {{ processing ? $t('pos.processing') : `${$t('pos.pay')} (${f.kip(cartTotal)})` }}
+            </button>
+          </div>
+          <div v-else-if="wallet && wallet.status !== 'frozen'" class="flex flex-col gap-4 pt-4 border-t border-line">
             <!-- Preset Amount Buttons -->
             <div>
               <div class="flex items-center justify-between mb-2">
@@ -236,8 +280,35 @@
         </section>
       </div>
 
-      <!-- Right: session history & quick refund -->
+      <!-- Right: cart, session history & quick refund -->
       <div class="flex flex-col gap-4">
+        <section v-if="products.length" class="panel p-5 flex flex-col gap-3" :class="cart.length ? 'border-primary/50' : ''">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-semibold uppercase tracking-wider text-ink-subtle">{{ $t('pos.cart') }}</h3>
+            <button v-if="cart.length" type="button" class="text-xs text-danger hover:underline font-medium" @click="clearCart">{{ $t('pos.clear_cart') }}</button>
+          </div>
+          <p v-if="!cart.length" class="text-sm text-ink-subtle">{{ $t('pos.cart_empty') }}</p>
+          <ul v-else class="flex flex-col divide-y divide-line">
+            <li v-for="line in cart" :key="line.product.productId" class="flex items-center gap-2 py-2">
+              <div class="min-w-0 flex-1">
+                <p class="text-sm font-semibold truncate">{{ productName(line.product) }}</p>
+                <p class="text-xs text-ink-muted tnum">{{ f.kip(line.product.price) }}</p>
+              </div>
+              <div class="flex items-center gap-1">
+                <button type="button" class="w-7 h-7 rounded border border-line hover:bg-surface-2 font-bold" :aria-label="$t('pos.less')" @click="changeQty(line.product.productId, -1)">−</button>
+                <span class="w-6 text-center text-sm font-bold tnum">{{ line.quantity }}</span>
+                <button type="button" class="w-7 h-7 rounded border border-line hover:bg-surface-2 font-bold" :aria-label="$t('pos.more')" @click="changeQty(line.product.productId, 1)">+</button>
+              </div>
+              <span class="w-20 text-right text-sm font-bold tnum">{{ f.kip(line.product.price * line.quantity) }}</span>
+            </li>
+          </ul>
+          <div v-if="cart.length" class="flex items-center justify-between pt-2 border-t border-line">
+            <span class="text-sm font-semibold">{{ $t('pos.total') }}</span>
+            <span class="text-2xl font-extrabold tnum text-primary">{{ f.kip(cartTotal) }}</span>
+          </div>
+          <p v-if="cart.length" class="text-xs font-semibold text-primary">{{ $t('pos.tap_to_pay') }}</p>
+        </section>
+
         <section class="panel p-5">
           <div class="flex items-center justify-between mb-3">
             <h3 class="text-sm font-semibold uppercase tracking-wider text-ink-subtle">{{ $t('pos.session_history') }}</h3>
@@ -250,6 +321,7 @@
               <div class="min-w-0">
                 <p class="text-sm font-semibold truncate">{{ h.studentName }}</p>
                 <p class="text-xs text-ink-muted">{{ h.time }} · {{ h.shopName }}</p>
+                <p v-if="h.items" class="text-[11px] text-ink-subtle truncate" :title="h.items">{{ h.items }}</p>
                 <span v-if="h.refunded" class="inline-block mt-0.5 text-[10px] font-bold text-amber-500 uppercase tracking-wide">
                   {{ $t('wallets_admin.refunded') }}
                 </span>
@@ -295,7 +367,7 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted, nextTick } from 'vue';
-import { financeRepository, type PosCard, type PosShop } from '../../../infrastructure/api/FinanceRepository';
+import { financeRepository, SHOP_PRODUCT_CATEGORIES, type PosCard, type PosShop, type ShopProduct, type ShopProductCategory } from '../../../infrastructure/api/FinanceRepository';
 import { applyScannerKey } from '../../../utils/scannerKeys';
 import { isWrongKeyboardInput } from '../../../utils/errors';
 import ConfirmDialog from '../../../components/ConfirmDialog.vue';
@@ -317,6 +389,8 @@ interface HistoryEntry {
   refunded?: boolean;
   /** When the sale was made (ms), for the undo window. */
   at?: number;
+  /** What was bought ("Pho ×1, Juice ×2"), for a cart sale. */
+  items?: string;
 }
 
 interface LastResult {
@@ -337,6 +411,45 @@ const undoMinutes = ref(10);
 const lockedShop = computed(() => (lockedShopId.value ? shops.value.find((s) => s.shopId === lockedShopId.value) ?? null : null));
 const shopLabel = (s: PosShop) => (locale.value === 'lo' ? s.shopNameLo || s.shopNameEn : s.shopNameEn || s.shopNameLo);
 const now = ref(Date.now());
+const mediaUrl = useMediaUrl();
+
+// ── Products & cart ──
+const products = ref<ShopProduct[]>([]);
+const productCategory = ref<'all' | ShopProductCategory>('all');
+// Only the categories this shop actually sells.
+const productCategories = computed(() => ['all', ...SHOP_PRODUCT_CATEGORIES.filter((c) => products.value.some((p) => p.category === c))] as ('all' | ShopProductCategory)[]);
+const shownProducts = computed(() => products.value.filter((p) => productCategory.value === 'all' || p.category === productCategory.value));
+const productName = (p: ShopProduct) => (locale.value === 'lo' ? p.nameLo || p.nameEn : p.nameEn || p.nameLo) || '';
+const cart = ref<{ product: ShopProduct; quantity: number }[]>([]);
+const cartTotal = computed(() => cart.value.reduce((s, l) => s + l.product.price * l.quantity, 0));
+const cartQty = (productId: number) => cart.value.find((l) => l.product.productId === productId)?.quantity ?? 0;
+function addToCart(p: ShopProduct) {
+  const line = cart.value.find((l) => l.product.productId === p.productId);
+  if (line) line.quantity = Math.min(99, line.quantity + 1);
+  else cart.value.push({ product: p, quantity: 1 });
+  focusUid();
+}
+function changeQty(productId: number, delta: number) {
+  const line = cart.value.find((l) => l.product.productId === productId);
+  if (!line) return;
+  line.quantity += delta;
+  if (line.quantity <= 0) cart.value = cart.value.filter((l) => l !== line);
+  focusUid();
+}
+function clearCart() {
+  cart.value = [];
+  focusUid();
+}
+async function loadProducts() {
+  cart.value = [];
+  if (!shopId.value) { products.value = []; return; }
+  try {
+    const res = await financeRepository.getShopProducts({ shopId: lockedShopId.value ? undefined : shopId.value, availableOnly: true });
+    products.value = res.products;
+  } catch {
+    products.value = [];
+  }
+}
 const canUndo = (h: HistoryEntry) => !!h.at && now.value - h.at < undoMinutes.value * 60_000;
 const cardUid = ref('');
 const searchQuery = ref('');
@@ -444,6 +557,7 @@ const SERVER_ERRORS: Record<string, string> = {
   'This purchase would exceed the daily spending limit': 'pos.err_daily',
   'This purchase would exceed the weekly spending limit': 'pos.err_weekly',
   'Wallet balance changed concurrently — please retry the transaction': 'pos.err_retry',
+  'A product is not sold by this shop': 'pos.err_product',
 };
 
 const posError = (err: unknown, fallbackKey: string) => {
@@ -495,6 +609,7 @@ onMounted(async () => {
     undoMinutes.value = ctx.undoMinutes;
     const firstShop = shops.value[0];
     if ((ctx.lockedShopId || shops.value.length === 1) && firstShop) shopId.value = firstShop.shopId;
+    await loadProducts();
   } catch (err) {
     lookupError.value = getErrorMessage(err);
   } finally {
@@ -528,6 +643,12 @@ async function lookupCard() {
     wallet.value = res.wallet;
     scannedUid.value = res.cardUid;
 
+    // A cart is paid as soon as the card is read.
+    if (cart.value.length) {
+      await handlePurchase();
+      return;
+    }
+
     // In fixed price mode: charge immediately!
     if (fixedPriceMode.value && fixedAmount.value && fixedAmount.value > 0) {
       amount.value = fixedAmount.value;
@@ -547,7 +668,10 @@ async function lookupCard() {
 }
 
 async function handlePurchase() {
-  if (!student.value || !amount.value || amount.value <= 0 || !shopId.value) return;
+  const lines = cart.value.map((l) => ({ productId: l.product.productId, quantity: l.quantity }));
+  const itemsText = cart.value.map((l) => `${productName(l.product)} ×${l.quantity}`).join(', ');
+  if (!student.value || !shopId.value) return;
+  if (!lines.length && (!amount.value || amount.value <= 0)) return;
   processing.value = true;
   lastResult.value = null;
 
@@ -556,14 +680,14 @@ async function handlePurchase() {
     return s ? shopLabel(s) : '';
   })();
 
-  const chargedAmount = amount.value;
+  const chargedAmount = lines.length ? cartTotal.value : (amount.value ?? 0);
   const currentStudentName = studentDisplayName.value;
 
   try {
     const res = await financeRepository.processTransaction({
       cardUid: scannedUid.value,
-      amount: chargedAmount,
       shopId: shopId.value,
+      ...(lines.length ? { items: lines } : { amount: chargedAmount }),
     });
 
     lastResult.value = { ok: true, amount: res.amount, balanceAfter: res.balanceAfter };
@@ -573,11 +697,13 @@ async function handlePurchase() {
       transactionId: res.transactionId,
       studentName: currentStudentName,
       shopName,
-      amount: chargedAmount,
+      amount: res.amount,
       time: f.time(new Date()),
       ok: true,
       at: Date.now(),
+      ...(itemsText ? { items: itemsText } : {}),
     });
+    cart.value = [];
 
     amount.value = null;
     cardUid.value = '';

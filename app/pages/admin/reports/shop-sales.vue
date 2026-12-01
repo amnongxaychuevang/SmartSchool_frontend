@@ -67,6 +67,36 @@
         </table>
       </div>
     </section>
+
+    <!-- Sales by product (cart sales; typed-in amounts have no product) -->
+    <section v-if="report.products.length" class="panel overflow-hidden">
+      <div class="px-4 py-3 border-b border-line">
+        <h2 class="text-sm font-bold text-ink">{{ $t('shop_sales.by_product') }}</h2>
+        <p class="text-xs text-ink-muted mt-0.5">{{ $t('shop_sales.by_product_hint') }}</p>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="data-table w-full min-w-max">
+          <thead>
+            <tr>
+              <th class="w-12 text-center">#</th>
+              <th>{{ $t('shop_products.name') }}</th>
+              <th>{{ $t('shop_sales.col_shop') }}</th>
+              <th class="text-right">{{ $t('shop_sales.col_quantity') }}</th>
+              <th class="text-right">{{ $t('shop_sales.col_total') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="(p, i) in report.products" :key="`${p.productId}-${p.nameLo}`">
+              <td class="text-center text-ink-muted">{{ i + 1 }}</td>
+              <td class="font-semibold">{{ locale === 'lo' ? p.nameLo : (p.nameEn || p.nameLo) }}</td>
+              <td class="text-ink-muted">{{ p.shop ? (locale === 'lo' ? p.shop.shopNameLo : p.shop.shopNameEn) : '—' }}</td>
+              <td class="text-right tnum">{{ f.number(p.quantity) }}</td>
+              <td class="text-right font-bold tnum">{{ f.kip(p.totalAmount) }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
   </div>
 </template>
 
@@ -87,7 +117,7 @@ const rangePreset = ref('today');
 const dateFrom = ref('');
 const dateTo = ref('');
 
-const emptyReport: ShopSalesReport = { summary: [], grandTotal: 0, totalTransactions: 0, from: '', to: '' };
+const emptyReport: ShopSalesReport = { summary: [], products: [], grandTotal: 0, totalTransactions: 0, from: '', to: '' };
 const report = ref<ShopSalesReport>(emptyReport);
 
 const toLocalDate = (d: Date) => d.toISOString().slice(0, 10);
@@ -113,7 +143,8 @@ function applyPreset() {
 async function load() {
   loading.value = true;
   try {
-    report.value = await financeRepository.getShopSales({ from: dateFrom.value, to: dateTo.value });
+    const data = await financeRepository.getShopSales({ from: dateFrom.value, to: dateTo.value });
+    report.value = { ...data, products: data.products ?? [] };
   } catch {
     report.value = emptyReport;
   } finally {

@@ -235,6 +235,43 @@ export const financeRepository = {
     return res.data.sellers;
   },
 
+  // ── Shop products (a seller works on their own shop; staff pass shopId) ──
+  async getShopProducts(params: { shopId?: number; availableOnly?: boolean } = {}) {
+    const query = new URLSearchParams();
+    if (params.shopId) query.set('shopId', String(params.shopId));
+    if (params.availableOnly) query.set('available', '1');
+    const qs = query.toString();
+    const res = await useApiClient()<ApiResponse<{ shopId: number; products: ShopProduct[] }>>(`/pos/products${qs ? `?${qs}` : ''}`);
+    return res.data;
+  },
+
+  async createShopProduct(payload: ShopProductInput) {
+    const res = await useApiClient()<ApiResponse<{ product: ShopProduct }>>('/pos/products', { method: 'POST', body: payload });
+    return res.data.product;
+  },
+
+  async updateShopProduct(productId: number, payload: Partial<ShopProductInput>) {
+    const res = await useApiClient()<ApiResponse<{ product: ShopProduct }>>(`/pos/products/${productId}`, { method: 'PUT', body: payload });
+    return res.data.product;
+  },
+
+  async deleteShopProduct(productId: number, shopId?: number) {
+    await useApiClient()(`/pos/products/${productId}${shopId ? `?shopId=${shopId}` : ''}`, { method: 'DELETE' });
+  },
+
+  async uploadShopProductPhoto(productId: number, file: File, shopId?: number) {
+    const body = new FormData();
+    body.append('photo', file);
+    if (shopId) body.append('shopId', String(shopId));
+    const res = await useApiClient()<ApiResponse<{ product: ShopProduct }>>(`/pos/products/${productId}/photo${shopId ? `?shopId=${shopId}` : ''}`, { method: 'POST', body });
+    return res.data.product;
+  },
+
+  async deleteShopProductPhoto(productId: number, shopId?: number) {
+    const res = await useApiClient()<ApiResponse<{ product: ShopProduct }>>(`/pos/products/${productId}/photo${shopId ? `?shopId=${shopId}` : ''}`, { method: 'DELETE' });
+    return res.data.product;
+  },
+
   async lookupPosCard(cardUid: string) {
     const res = await useApiClient()<ApiResponse<PosCard>>(
       `${API_ENDPOINTS.wallets.card}/${encodeURIComponent(cardUid)}`,
@@ -243,7 +280,8 @@ export const financeRepository = {
     return res.data;
   },
 
-  async processTransaction(payload: { cardUid: string; amount: number; shopId: number }) {
+  /** A typed-in amount, or a cart of the shop's products (priced by the server). */
+  async processTransaction(payload: { cardUid: string; shopId: number; amount?: number; items?: { productId: number; quantity: number }[] }) {
     const res = await useApiClient()<ApiResponse<{ success: boolean; transactionId: string; balanceBefore: number; balanceAfter: number; amount: number }>>(API_ENDPOINTS.wallets.process, {
       method: 'POST',
       body: payload,
@@ -480,8 +518,42 @@ export interface ShopSalesSummary {
   transactionCount: number;
 }
 
+export const SHOP_PRODUCT_CATEGORIES = ['food', 'drink', 'snack', 'stationery', 'other'] as const;
+export type ShopProductCategory = (typeof SHOP_PRODUCT_CATEGORIES)[number];
+export interface ShopProduct {
+  productId: number;
+  shopId: number;
+  nameLo: string;
+  nameEn: string | null;
+  category: ShopProductCategory;
+  price: number;
+  photoUrl: string | null;
+  isAvailable: boolean;
+  sortOrder: number;
+}
+export interface ShopProductInput {
+  shopId?: number;
+  nameLo: string;
+  nameEn?: string | null;
+  category: ShopProductCategory;
+  price: number;
+  isAvailable?: boolean;
+  sortOrder?: number;
+}
+/** Sales of one product over the report's dates (refunded sales excluded). */
+export interface ShopProductSales {
+  productId: number | null;
+  nameLo: string;
+  nameEn: string | null;
+  shopId: number | null;
+  shop: { shopNameEn: string; shopNameLo: string } | null;
+  quantity: number;
+  totalAmount: number;
+}
+
 export interface ShopSalesReport {
   summary: ShopSalesSummary[];
+  products: ShopProductSales[];
   grandTotal: number;
   totalTransactions: number;
   from: string;
