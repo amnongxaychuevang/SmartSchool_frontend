@@ -1,10 +1,8 @@
 <template>
   <div class="flex flex-col gap-6">
-    <!-- Header + Search & Sound Row -->
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-      <SearchInput v-model="searchQuery" class="flex-1 max-w-md" :placeholder="$t('pos.search_placeholder')" @keydown.enter.prevent="handleTopSearch" />
-
-      <div class="flex items-center gap-3 shrink-0 sm:ml-auto">
+    <!-- Sound toggle -->
+    <div class="flex justify-end -mb-2">
+      <div class="flex items-center gap-3 shrink-0">
         <!-- Sound toggle -->
         <button
           type="button"
@@ -29,7 +27,12 @@
       <div class="lg:col-span-2 flex flex-col gap-5">
         <!-- Shop selector & Mode -->
         <section class="panel p-5">
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
+          <div class="grid grid-cols-1 gap-4 items-end" :class="products.length ? 'md:grid-cols-3' : 'md:grid-cols-1'">
+            <!-- Find a product by name -->
+            <FormField v-if="products.length" :label="$t('shop_products.search')" for="pos-search">
+              <SearchInput id="pos-search" v-model="productSearch" :placeholder="$t('pos.search_products')" />
+            </FormField>
+
             <div v-if="lockedShop" class="flex flex-col gap-1">
               <span class="text-xs font-semibold text-ink-muted">{{ $t('pos.your_shop') }}</span>
               <p class="input-field flex items-center gap-2 font-semibold bg-surface-2">
@@ -48,50 +51,19 @@
               </AppSelect>
             </FormField>
 
-            <!-- Fixed price mode toggle for rapid lunch queue -->
-            <div class="min-h-9 px-3 py-2 rounded border border-line bg-surface-2/60 flex flex-col gap-2">
-              <div class="flex items-center justify-between gap-3">
-                <span class="text-xs font-semibold text-ink">
-                  {{ locale === 'lo' ? 'ໂໝດລາຄາຄົງທີ່ (ຄິວຍາວ)' : 'Fixed Price Mode (Rapid Queue)' }}
-                </span>
-                <label class="relative inline-flex items-center cursor-pointer shrink-0">
-                  <input v-model="fixedPriceMode" type="checkbox" class="sr-only peer">
-                  <div class="w-9 h-5 bg-slate-300 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-primary" />
-                </label>
-              </div>
-              <div v-if="fixedPriceMode" class="flex items-center gap-2">
-                <input
-                  v-model.number="fixedAmount"
-                  type="number"
-                  min="1000"
-                  step="1000"
-                  class="input-field text-sm font-bold py-1 px-2.5 tnum text-primary"
-                  placeholder="15000"
-                >
-                <span class="text-xs text-ink-muted">₭</span>
-              </div>
-            </div>
+            <!-- Product category, next to the shop -->
+            <FormField v-if="products.length" :label="$t('shop_products.category')" for="pos-category">
+              <AppSelect id="pos-category" v-model="productCategory" @change="focusUid">
+                <option v-for="tab in productCategories" :key="tab.id" :value="tab.id">{{ tab.id === 'all' ? $t('shop_products.all_categories') : tab.label }}</option>
+              </AppSelect>
+            </FormField>
           </div>
         </section>
 
         <!-- The shop's products: tap to add to the cart, then the student taps their card -->
         <section v-if="products.length" class="panel p-4 flex flex-col gap-3">
-          <div class="flex flex-wrap items-center gap-2">
-            <h3 class="text-sm font-semibold text-ink mr-auto">{{ $t('shop_products.title') }}</h3>
-            <div class="inline-flex flex-wrap rounded-lg border border-line bg-surface p-0.5 text-xs">
-              <button
-                v-for="tab in productCategories"
-                :key="tab.id"
-                type="button"
-                class="px-3 py-1 rounded-md font-semibold transition-colors"
-                :class="productCategory === tab.id ? 'bg-primary-soft text-primary-ink' : 'text-ink-muted hover:text-ink'"
-                @click="productCategory = tab.id"
-              >
-                {{ tab.label }}
-              </button>
-            </div>
-          </div>
-          <div class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-2 max-h-[46vh] overflow-y-auto pr-1">
+          <p v-if="!shownProducts.length" class="text-sm text-ink-subtle text-center py-6">{{ $t('common.empty') }}</p>
+          <div v-else class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-2 max-h-[46vh] overflow-y-auto pr-1">
             <button
               v-for="p in shownProducts"
               :key="p.productId"
@@ -425,8 +397,13 @@ const productCategories = computed(() => [
     .map((c) => ({ id: c.categoryId, label: (locale.value === 'lo' ? c.nameLo || c.nameEn : c.nameEn || c.nameLo) || '' })),
   ...(products.value.some((p) => !p.categoryId) ? [{ id: 'none' as const, label: t('shop_products.no_category') }] : []),
 ]);
-const shownProducts = computed(() => products.value.filter((p) =>
-  productCategory.value === 'all' || (productCategory.value === 'none' ? !p.categoryId : p.categoryId === productCategory.value)));
+const productSearch = ref('');
+const shownProducts = computed(() => {
+  const q = productSearch.value.trim().toLowerCase();
+  return products.value.filter((p) =>
+    (productCategory.value === 'all' || (productCategory.value === 'none' ? !p.categoryId : p.categoryId === productCategory.value))
+    && (!q || p.nameLo.toLowerCase().includes(q) || (p.nameEn ?? '').toLowerCase().includes(q)));
+});
 const productName = (p: ShopProduct) => (locale.value === 'lo' ? p.nameLo || p.nameEn : p.nameEn || p.nameLo) || '';
 const cart = ref<{ product: ShopProduct; quantity: number }[]>([]);
 const cartTotal = computed(() => cart.value.reduce((s, l) => s + l.product.price * l.quantity, 0));
@@ -466,7 +443,6 @@ async function loadProducts() {
 }
 const canUndo = (h: HistoryEntry) => !!h.at && now.value - h.at < undoMinutes.value * 60_000;
 const cardUid = ref('');
-const searchQuery = ref('');
 const lookingUp = ref(false);
 const lookupError = ref('');
 const student = ref<PosCard['student'] | null>(null);
@@ -477,26 +453,10 @@ const processing = ref(false);
 const lastResult = ref<LastResult | null>(null);
 const history = ref<HistoryEntry[]>([]);
 
-const filteredHistory = computed(() => {
-  const q = searchQuery.value.trim().toLowerCase();
-  if (!q) return history.value;
-  return history.value.filter(h =>
-    h.studentName.toLowerCase().includes(q) ||
-    h.shopName.toLowerCase().includes(q) ||
-    String(h.amount).includes(q)
-  );
-});
+const filteredHistory = computed(() => history.value);
 
-function handleTopSearch() {
-  if (!searchQuery.value) return;
-  cardUid.value = searchQuery.value.trim();
-  lookupCard();
-}
-
-// Audio & Rapid mode
+// Audio
 const soundEnabled = ref(true);
-const fixedPriceMode = ref(false);
-const fixedAmount = ref<number>(15000);
 
 // Undo refund modal
 const refundModal = ref<{
@@ -659,13 +619,6 @@ async function lookupCard() {
 
     // A cart is paid as soon as the card is read.
     if (cart.value.length) {
-      await handlePurchase();
-      return;
-    }
-
-    // In fixed price mode: charge immediately!
-    if (fixedPriceMode.value && fixedAmount.value && fixedAmount.value > 0) {
-      amount.value = fixedAmount.value;
       await handlePurchase();
       return;
     }

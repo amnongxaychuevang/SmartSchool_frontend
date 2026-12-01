@@ -1080,7 +1080,6 @@
   "pos": {
     "title": "Point of Sale (POS)",
     "subtitle": "Scan a student card and deduct from their wallet",
-    "search_placeholder": "Search transactions or card UID...",
     "select_shop": "Select shop",
     "choose_shop": "— Choose your shop —",
     "card_uid": "Student card UID",
@@ -1130,7 +1129,8 @@
     "tap_to_pay": "👉 Ask the student to tap their card to pay",
     "less": "Less",
     "more": "More",
-    "err_product": "A product is no longer sold here. Clear the cart and try again."
+    "err_product": "A product is no longer sold here. Clear the cart and try again.",
+    "search_products": "Type a product name..."
   },
   "shop_sales": {
     "title": "Shop Sales Report",
