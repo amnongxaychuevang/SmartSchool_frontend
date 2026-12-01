@@ -72,9 +72,9 @@
                 <span v-else class="badge-warning !text-[11px]">{{ $t('shop_payouts.waiting') }}</span>
               </td>
               <td class="text-right whitespace-nowrap">
-                <div class="inline-flex items-center gap-1">
-                  <a v-if="r.payout?.slipUrl" :href="mediaUrl(r.payout.slipUrl) ?? '#'" target="_blank" rel="noopener" class="btn-secondary text-xs px-2.5 py-1">{{ $t('shop_payouts.slip') }}</a>
-                  <button v-if="canPay && !r.payout && r.netAmount > 0" type="button" class="btn-primary text-xs px-3 py-1.5" @click="openPay(r)">{{ $t('shop_payouts.record') }}</button>
+                <div class="flex items-center justify-end gap-1">
+                  <IconButton v-if="r.payout?.slipUrl" icon="slip" :label="$t('shop_payouts.slip')" @click="openSlip(r.payout.slipUrl)" />
+                  <IconButton v-if="canPay && !r.payout && r.netAmount > 0" icon="pay" tone="primary" :label="$t('shop_payouts.record')" @click="openPay(r)" />
                   <IconButton v-if="canPay && r.payout" icon="delete" :label="$t('shop_payouts.undo')" @click="askUndo(r)" />
                 </div>
               </td>
@@ -193,6 +193,11 @@ const amountText = computed({
   set: (v: string) => { pay.amount = Number(v.replace(/\D/g, '')) || 0; },
 });
 const onSlip = (e: Event) => { slipFile.value = (e.target as HTMLInputElement).files?.[0] ?? null; };
+
+function openSlip(url: string) {
+  const href = mediaUrl(url);
+  if (href) window.open(href, '_blank', 'noopener');
+}
 
 function openPay(r: ShopPayoutLedgerRow) {
   Object.assign(pay, { open: true, saving: false, error: '', row: r, amount: r.owed > 0 ? r.owed : r.netAmount, method: 'bank_transfer', referenceNo: '', note: '' });
