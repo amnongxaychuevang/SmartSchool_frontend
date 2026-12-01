@@ -1,27 +1,5 @@
 <template>
   <div class="flex flex-col gap-6">
-    <!-- Sound toggle -->
-    <div class="flex justify-end -mb-2">
-      <div class="flex items-center gap-3 shrink-0">
-        <!-- Sound toggle -->
-        <button
-          type="button"
-          class="btn-secondary flex items-center gap-2 text-xs"
-          :class="soundEnabled ? 'text-primary font-semibold' : 'text-ink-subtle'"
-          @click="soundEnabled = !soundEnabled"
-        >
-          <svg v-if="soundEnabled" xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
-          </svg>
-          <svg v-else xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
-          </svg>
-          <span>{{ $t('pos.sound_enabled') }}</span>
-        </button>
-      </div>
-    </div>
-
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
       <!-- Left: scan + student info -->
       <div class="lg:col-span-2 flex flex-col gap-5">
@@ -63,20 +41,24 @@
         <!-- The shop's products: tap to add to the cart, then the student taps their card -->
         <section v-if="products.length" class="panel p-4 flex flex-col gap-3">
           <p v-if="!shownProducts.length" class="text-sm text-ink-subtle text-center py-6">{{ $t('common.empty') }}</p>
-          <div v-else class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-2 max-h-[46vh] overflow-y-auto pr-1">
+          <!-- auto-rows-max: rows keep the tiles' full height inside the scrolling area -->
+          <div v-else class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 auto-rows-max gap-3 max-h-[52vh] overflow-y-auto pr-1">
             <button
               v-for="p in shownProducts"
               :key="p.productId"
               type="button"
-              class="relative rounded-lg border border-line bg-surface hover:border-primary hover:bg-primary-soft/40 active:scale-95 transition-all text-left overflow-hidden"
+              class="group relative aspect-[4/3] rounded-xl overflow-hidden border bg-surface-2 text-left shadow-sm hover:shadow-md active:scale-[0.97] transition-all"
+              :class="cartQty(p.productId) ? 'border-primary ring-2 ring-primary/50' : 'border-line hover:border-primary/60'"
               @click="addToCart(p)"
             >
-              <img v-if="p.photoUrl" :src="mediaUrl(p.photoUrl) ?? ''" :alt="productName(p)" class="w-full h-20 object-cover">
-              <div class="p-2">
-                <p class="text-xs font-semibold leading-tight line-clamp-2 min-h-[2rem]">{{ productName(p) }}</p>
-                <p class="text-sm font-bold tnum text-primary mt-0.5">{{ f.kip(p.price) }}</p>
+              <img v-if="p.photoUrl" :src="mediaUrl(p.photoUrl) ?? ''" :alt="productName(p)" loading="lazy" class="absolute inset-0 w-full h-full max-w-none object-cover transition-transform duration-300 group-hover:scale-105">
+              <span v-else class="absolute inset-0 flex items-center justify-center text-3xl font-black text-ink-subtle">{{ productName(p).charAt(0) }}</span>
+              <!-- Name and price on a dark fade, readable on any photo -->
+              <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/55 to-transparent px-2.5 pt-8 pb-2 text-white">
+                <p class="text-xs font-semibold leading-tight line-clamp-2">{{ productName(p) }}</p>
+                <p class="text-sm font-extrabold tnum mt-0.5">{{ f.kip(p.price) }}</p>
               </div>
-              <span v-if="cartQty(p.productId)" class="absolute top-1 right-1 min-w-6 h-6 px-1.5 rounded-full bg-primary text-white text-xs font-bold flex items-center justify-center tnum">{{ cartQty(p.productId) }}</span>
+              <span v-if="cartQty(p.productId)" class="absolute top-2 right-2 min-w-7 h-7 px-2 rounded-full bg-primary text-white text-sm font-bold flex items-center justify-center tnum shadow">{{ cartQty(p.productId) }}</span>
             </button>
           </div>
         </section>

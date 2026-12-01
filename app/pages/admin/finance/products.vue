@@ -39,7 +39,7 @@
           <thead>
             <tr>
               <th class="w-10 text-center">#</th>
-              <th class="w-14" />
+              <th class="w-20" />
               <th>{{ $t('shop_products.name') }}</th>
               <th>{{ $t('shop_products.category') }}</th>
               <th class="text-right">{{ $t('shop_products.price') }}</th>
@@ -51,8 +51,8 @@
             <tr v-for="(p, i) in filtered" :key="p.productId" :class="p.isAvailable ? '' : 'opacity-60'">
               <td class="text-center tnum text-ink-subtle text-xs">{{ i + 1 }}</td>
               <td>
-                <img v-if="p.photoUrl" :src="mediaUrl(p.photoUrl) ?? ''" :alt="p.nameLo" class="w-10 h-10 rounded-lg object-cover border border-line">
-                <div v-else class="w-10 h-10 rounded-lg bg-surface-2 border border-line flex items-center justify-center text-ink-subtle text-xs font-bold">{{ p.nameLo.charAt(0) }}</div>
+                <img v-if="p.photoUrl" :src="mediaUrl(p.photoUrl) ?? ''" :alt="p.nameLo" loading="lazy" class="w-14 h-14 max-w-none shrink-0 rounded-lg object-cover border border-line">
+                <div v-else class="w-14 h-14 rounded-lg bg-surface-2 border border-line flex items-center justify-center text-ink-subtle text-sm font-bold">{{ p.nameLo.charAt(0) }}</div>
               </td>
               <td>
                 <p class="text-sm font-semibold">{{ productName(p) }}</p>
