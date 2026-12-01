@@ -559,9 +559,16 @@ const scanTone = computed(() => {
 const punctuality = computed(() => {
   const s = lastScan.value;
   if (!s) return null;
-  if (s.lateMinutes) return { tone: 'badge-warning', label: t('punctuality.late', { d: f.minutes(s.lateMinutes) }) };
+  if (s.excused) return { tone: 'badge-info', label: t('punctuality.excused') };
+  if (s.lunchOut) return { tone: 'badge-info', label: t('punctuality.lunch_out', { time: s.lunchEnd }) };
+  if (s.lateMinutes) {
+    return { tone: 'badge-warning', label: t(s.afternoon ? 'punctuality.late_afternoon' : 'punctuality.late', { d: f.minutes(s.lateMinutes) }) };
+  }
   if (s.earlyLeaveMinutes) return { tone: 'badge-warning', label: t('punctuality.early', { d: f.minutes(s.earlyLeaveMinutes) }) };
-  if (s.logType === 'check_in' && s.lateMinutes === 0) return { tone: 'badge-success', label: t('punctuality.on_time') };
+  if (s.logType === 'check_out' && s.dismissedAt) return { tone: 'badge-success', label: t('punctuality.dismissed', { time: s.dismissedAt }) };
+  if (s.logType === 'check_in' && s.lateMinutes === 0) {
+    return { tone: 'badge-success', label: t(s.afternoon ? 'punctuality.back_on_time' : 'punctuality.on_time') };
+  }
   return null;
 });
 

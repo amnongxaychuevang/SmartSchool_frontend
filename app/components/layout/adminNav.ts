@@ -32,6 +32,7 @@ export const ADMIN_NAV: AdminNavSection[] = [
   { key: 'attendance', items: [
     { to: '/admin/cards', key: 'nav.cards', icon: 'IconUsers', permission: 'cards.view' },
     { to: '/admin/attendance', key: 'nav.scanSimulator', icon: 'IconAttendance', permission: 'attendance.manual_tap' },
+    { to: '/admin/attendance/dismissals', key: 'nav.classDismissals', icon: 'IconSchedule', permission: 'attendance.manage' },
     { to: '/admin/leaves', key: 'nav.leaveRequests', icon: 'IconSchedule', permission: 'leave.manage' },
   ] },
   { key: 'academics', items: [

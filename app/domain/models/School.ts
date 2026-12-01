@@ -76,6 +76,15 @@ export interface ScanResult {
   /** Minutes late on the day's first check-in; minutes early on a check-out (null = not applicable). */
   lateMinutes?: number | null;
   earlyLeaveMinutes?: number | null;
+  /** Out during the lunch break; expected back by lunchEnd ("HH:MM"). */
+  lunchOut?: boolean;
+  lunchEnd?: string | null;
+  /** Back from the lunch break (lateMinutes then counts from lunchEnd). */
+  afternoon?: boolean;
+  /** Today's early dismissal time for the student's class, if any. */
+  dismissedAt?: string | null;
+  /** An approved leave covers today. */
+  excused?: boolean;
   logType: 'check_in' | 'check_out';
   studentId: number;
   time: string;

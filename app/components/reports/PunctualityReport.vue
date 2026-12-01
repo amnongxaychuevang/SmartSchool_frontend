@@ -26,6 +26,8 @@
 
     <p v-if="report" class="text-xs text-ink-muted">
       {{ $t('punctuality_report.basis', { start: report.schoolStart, end: report.schoolEnd }) }}
+      <template v-if="report.lunchBreak">{{ $t('punctuality_report.basis_lunch', { start: report.lunchStart, end: report.lunchEnd }) }}</template>
+      {{ $t('punctuality_report.basis_exceptions') }}
     </p>
 
     <div v-if="error" role="alert" class="panel border-danger-line bg-danger-soft text-danger px-4 py-3 text-sm flex items-center justify-between gap-4">
@@ -54,6 +56,8 @@
               <th class="text-right">{{ $t('punctuality_report.col_late_minutes') }}</th>
               <th class="text-right">{{ $t('punctuality_report.col_early_days') }}</th>
               <th class="text-right">{{ $t('punctuality_report.col_early_minutes') }}</th>
+              <th class="text-right">{{ $t('punctuality_report.col_dismissed') }}</th>
+              <th class="text-right">{{ $t('punctuality_report.col_excused') }}</th>
             </tr>
           </thead>
           <tbody>
@@ -72,10 +76,18 @@
                 <span v-else class="text-ink-subtle">—</span>
               </td>
               <td class="text-right tnum whitespace-nowrap">{{ r.earlyMinutes ? f.minutes(r.earlyMinutes) : '—' }}</td>
+              <td class="text-right tnum">
+                <span v-if="r.dismissedDays" class="badge-success">{{ f.number(r.dismissedDays) }}</span>
+                <span v-else class="text-ink-subtle">—</span>
+              </td>
+              <td class="text-right tnum">
+                <span v-if="r.excusedDays" class="badge-info">{{ f.number(r.excusedDays) }}</span>
+                <span v-else class="text-ink-subtle">—</span>
+              </td>
             </tr>
             <EmptyRow
               v-if="report && !report.rows.length"
-              :colspan="8"
+              :colspan="10"
               icon="inbox"
               :title="$t('punctuality_report.empty')"
             />
@@ -119,13 +131,18 @@ interface Row {
   lateMinutes: number;
   earlyDays: number;
   earlyMinutes: number;
+  dismissedDays: number;
+  excusedDays: number;
 }
 interface Report {
   month: string;
   rows: Row[];
-  totals: { lateDays: number; lateMinutes: number; earlyDays: number; earlyMinutes: number };
+  totals: { lateDays: number; lateMinutes: number; earlyDays: number; earlyMinutes: number; dismissedDays: number; excusedDays: number };
   schoolStart: string;
   schoolEnd: string;
+  lunchBreak: boolean;
+  lunchStart: string;
+  lunchEnd: string;
 }
 interface ClassOption { classId: number; classNameEn: string; classNameLo: string; academicYear: string }
 

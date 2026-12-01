@@ -87,7 +87,8 @@
     "teacherLeaves": "Teacher Leave",
     "expenses": "Operating Expenses",
     "cashflow": "Income & Expense",
-    "summer": "Summer Classes"
+    "summer": "Summer Classes",
+    "classDismissals": "Early dismissals"
   },
   "common": {
     "age": "Age",
@@ -1245,7 +1246,8 @@
       "payroll_period": "Payroll period",
       "promotion": "Promotion",
       "school_event": "School event",
-      "settings": "Settings"
+      "settings": "Settings",
+      "class_dismissal": "Early dismissal"
     }
   },
   "forms": {
@@ -2757,14 +2759,24 @@
     "school_start_hint": "Scanning in after this is late, counted in minutes.",
     "school_end": "School ends",
     "school_end_hint": "Scanning out before this is an early leave, counted in minutes.",
-    "end_before_start": "School must end after it starts"
+    "end_before_start": "School must end after it starts",
+    "lunch_break": "Lunch break (students may go out and come back)",
+    "lunch_start": "Lunch starts",
+    "lunch_end": "Lunch ends",
+    "lunch_hint": "Going out during lunch is not an early leave. Coming back after lunch ends is afternoon lateness. Going out and not coming back is an early leave.",
+    "lunch_outside": "The lunch break must fall between school start and end"
   },
   "punctuality": {
     "late": "Late {d}",
     "early": "Left {d} early",
     "on_time": "On time",
     "late_short": "Late {m}m",
-    "early_short": "Early {m}m"
+    "early_short": "Early {m}m",
+    "late_afternoon": "Back from lunch {d} late",
+    "back_on_time": "Back from lunch on time",
+    "lunch_out": "Lunch break — back by {time}",
+    "dismissed": "Class dismissed early ({time})",
+    "excused": "On approved leave today"
   },
   "duration": {
     "minutes": "{n} min",
@@ -2787,6 +2799,28 @@
     "col_late_minutes": "Late total",
     "col_early_days": "Early (times)",
     "col_early_minutes": "Early total",
-    "empty": "Nobody was late or left early this month"
+    "empty": "Nobody was late or left early this month",
+    "basis_lunch": "Lunch {start}–{end} is not counted.",
+    "basis_exceptions": "Early class dismissals and approved leave days are not counted as late or early.",
+    "col_dismissed": "Class dismissed (times)",
+    "col_excused": "On leave (days)"
+  },
+  "dismissals": {
+    "month": "Month",
+    "class": "Class",
+    "all_classes": "All classes",
+    "choose_class": "— Choose a class —",
+    "add": "Record an early dismissal",
+    "help": "Use when the school lets a class go before the end of the day (teacher absent, an event). Students of that class scanning out after that time are not counted as leaving early — it can be recorded afterwards and reports recalculate.",
+    "col_date": "Date",
+    "col_class": "Class",
+    "col_time": "Dismissed at",
+    "col_reason": "Reason",
+    "col_by": "Recorded by",
+    "reason_placeholder": "e.g. afternoon teacher absent",
+    "one_per_day": "One entry per class per day; saving again changes the time and reason.",
+    "empty": "No early dismissals this month",
+    "delete_title": "Delete this early dismissal?",
+    "delete_message": "Delete the entry for {cls} on {date}? Students who left before the normal end will count as leaving early again."
   }
 }

@@ -210,6 +210,23 @@
               <p class="text-xs text-ink-subtle">{{ $t('scan_settings.school_end_hint') }}</p>
             </div>
           </div>
+          <div class="flex flex-col gap-3 rounded-md border border-line bg-surface-2 p-4">
+            <label class="flex items-center gap-3 cursor-pointer self-start">
+              <input v-model="scanForm.lunchBreak" type="checkbox" class="h-4 w-4 accent-primary">
+              <span class="text-sm font-semibold">{{ $t('scan_settings.lunch_break') }}</span>
+            </label>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div class="flex flex-col gap-1.5">
+                <label for="scan-lunch-start" class="text-xs font-semibold text-ink-muted uppercase tracking-wider">{{ $t('scan_settings.lunch_start') }}</label>
+                <input id="scan-lunch-start" v-model="scanForm.lunchStart" type="time" required class="input-field tnum w-40" :disabled="!scanForm.lunchBreak">
+              </div>
+              <div class="flex flex-col gap-1.5">
+                <label for="scan-lunch-end" class="text-xs font-semibold text-ink-muted uppercase tracking-wider">{{ $t('scan_settings.lunch_end') }}</label>
+                <input id="scan-lunch-end" v-model="scanForm.lunchEnd" type="time" required class="input-field tnum w-40" :disabled="!scanForm.lunchBreak">
+              </div>
+            </div>
+            <p class="text-xs text-ink-subtle">{{ $t('scan_settings.lunch_hint') }}</p>
+          </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div class="flex flex-col gap-1.5">
               <label for="scan-duplicate" class="text-xs font-semibold text-ink-muted uppercase tracking-wider">{{ $t('scan_settings.duplicate_seconds') }}</label>
@@ -648,11 +665,18 @@ const handleScanSettingsSave = async () => {
       scanError.value = t('scan_settings.end_before_start');
       return;
     }
+    if (scanForm.lunchBreak && !(scanForm.schoolStart < scanForm.lunchStart && scanForm.lunchStart < scanForm.lunchEnd && scanForm.lunchEnd < scanForm.schoolEnd)) {
+      scanError.value = t('scan_settings.lunch_outside');
+      return;
+    }
     await settingsStore.saveAttendanceScan({
       duplicateSeconds: Math.round(Number(scanForm.duplicateSeconds)),
       minStayMinutes: Math.round(Number(scanForm.minStayMinutes)),
       schoolStart: scanForm.schoolStart,
       schoolEnd: scanForm.schoolEnd,
+      lunchBreak: scanForm.lunchBreak,
+      lunchStart: scanForm.lunchStart,
+      lunchEnd: scanForm.lunchEnd,
     });
     scanSaved.value = true;
     setTimeout(() => { scanSaved.value = false; }, 3000);

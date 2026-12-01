@@ -49,8 +49,14 @@ export interface AttendanceScanSettings {
   minStayMinutes: number; // 0 (off) … 600
   schoolStart: string; // "HH:MM": arriving later is late
   schoolEnd: string; // "HH:MM": leaving earlier is an early leave
+  lunchBreak: boolean; // students may go out at lunch and come back
+  lunchStart: string;
+  lunchEnd: string;
 }
-export const ATTENDANCE_SCAN_DEFAULTS: AttendanceScanSettings = { duplicateSeconds: 60, minStayMinutes: 30, schoolStart: '07:30', schoolEnd: '16:00' };
+// A typical Lao school day.
+export const ATTENDANCE_SCAN_DEFAULTS: AttendanceScanSettings = {
+  duplicateSeconds: 60, minStayMinutes: 30, schoolStart: '08:00', schoolEnd: '17:00', lunchBreak: true, lunchStart: '12:00', lunchEnd: '13:00',
+};
 
 /** Automatic reminders to parents about unpaid fees, before and after the due date. */
 export interface FeeReminderSettings {
