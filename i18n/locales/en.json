@@ -518,7 +518,14 @@
     "already_scanned": "Already scanned — not recorded again",
     "already_scanned_note": "This card was scanned at {time}",
     "min_stay_note": "Checked in at {time} — not recorded as leaving yet",
-    "rate_limited": "Scanning too fast, please wait {seconds} seconds"
+    "rate_limited": "Scanning too fast, please wait {seconds} seconds",
+    "kiosk_badge": "Gate Kiosk",
+    "default_gate": "Main Gate",
+    "edit_gate": "Change gate name",
+    "mute": "Mute sound",
+    "unmute": "Unmute sound",
+    "exit_kiosk": "Exit",
+    "student_code": "ID"
   },
   "reports_detail": {
     "attendance_analytics": "Attendance Analytics",

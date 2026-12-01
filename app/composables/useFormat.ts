@@ -16,6 +16,28 @@ const toDate = (value: DateInput) => {
   return Number.isNaN(date.getTime()) ? null : date;
 };
 
+// Some browsers (e.g. desktop Chrome) ship without Lao date data and silently fall
+// back to English, so long Lao dates are built from these names when needed.
+const LAO_WEEKDAYS = ['ວັນອາທິດ', 'ວັນຈັນ', 'ວັນອັງຄານ', 'ວັນພຸດ', 'ວັນພະຫັດ', 'ວັນສຸກ', 'ວັນເສົາ'];
+const LAO_MONTHS = ['ມັງກອນ', 'ກຸມພາ', 'ມີນາ', 'ເມສາ', 'ພຶດສະພາ', 'ມິຖຸນາ', 'ກໍລະກົດ', 'ສິງຫາ', 'ກັນຍາ', 'ຕຸລາ', 'ພະຈິກ', 'ທັນວາ'];
+let laoIntlSupported: boolean | null = null;
+const hasLaoIntl = () => {
+  if (laoIntlSupported === null) {
+    laoIntlSupported = new Intl.DateTimeFormat('lo-LA').resolvedOptions().locale.startsWith('lo');
+  }
+  return laoIntlSupported;
+};
+
+/** "ວັນອັງຄານ, 1 ທັນວາ 2026" on the school's calendar, without relying on the browser's Lao data. */
+export function laoLongDate(date: Date): string {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: SCHOOL_TIME_ZONE, year: 'numeric', month: 'numeric', day: 'numeric', weekday: 'short',
+  }).formatToParts(date);
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? '';
+  const weekday = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(get('weekday'));
+  return `${LAO_WEEKDAYS[weekday]}, ${get('day')} ${LAO_MONTHS[Number(get('month')) - 1]} ${get('year')}`;
+}
+
 /**
  * Locale-aware formatting for dates, times, numbers and Lao kip.
  * Dates follow the UI language (Lao month names in Lao); numbers use comma
@@ -47,6 +69,13 @@ export function useFormat() {
     time: (value: DateInput) => fmt(value, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }),
     /** 14:15:08 */
     timeWithSeconds: (value: DateInput) => fmt(value, { hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }),
+    /** ວັນອັງຄານ, 1 ທັນວາ 2026 / Tuesday 1 December 2026 */
+    dateLong: (value: DateInput) => {
+      const date = toDate(value);
+      if (!date) return '—';
+      if (locale.value === 'lo' && !hasLaoIntl()) return laoLongDate(date);
+      return fmt(date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    },
     /** ພະຫັດ / Thu */
     weekdayShort: (value: DateInput) => fmt(value, { weekday: 'short' }),
     /** 1,520,000 */

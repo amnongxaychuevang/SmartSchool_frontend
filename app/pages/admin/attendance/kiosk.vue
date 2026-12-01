@@ -1,180 +1,184 @@
 <template>
-  <div class="min-h-screen bg-slate-950 text-slate-100 flex flex-col select-none overflow-hidden font-sans">
+  <div class="h-screen bg-canvas text-ink flex flex-col select-none overflow-hidden">
     <!-- Top Header -->
-    <header class="h-20 px-8 flex items-center justify-between border-b border-slate-800 bg-slate-900/80 backdrop-blur-md shrink-0">
-      <div class="flex items-center gap-4">
-        <div class="w-12 h-12 rounded-2xl bg-gradient-to-tr from-teal-500 to-emerald-400 flex items-center justify-center text-white shadow-lg shadow-teal-500/20">
-          <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+    <header class="h-20 px-6 lg:px-8 flex items-center justify-between gap-4 border-b border-line bg-surface shrink-0">
+      <div class="flex items-center gap-4 min-w-0">
+        <div class="w-12 h-12 rounded-card bg-primary flex items-center justify-center text-white shrink-0">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
           </svg>
         </div>
-        <div>
-          <h1 class="text-xl font-bold tracking-tight text-white flex items-center gap-2">
-            {{ schoolName }}
-            <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-teal-500/20 text-teal-300 border border-teal-500/30 uppercase tracking-wider">
-              Gate Kiosk
-            </span>
+        <div class="min-w-0">
+          <h1 class="text-xl font-bold text-ink flex items-center gap-2 min-w-0">
+            <span class="truncate">{{ schoolName }}</span>
+            <span class="badge-info shrink-0">{{ $t('attendance_simulator.kiosk_badge') }}</span>
           </h1>
-          <div class="flex items-center gap-2 text-xs text-slate-400 mt-0.5">
-            <span>{{ $t('attendance_simulator.gate_name') }}:</span>
+
+          <!-- Gate name: shown read-only; staff change it behind the edit button -->
+          <form v-if="editingGate" class="flex items-center gap-1.5 mt-0.5" @submit.prevent="saveGate">
+            <label for="kiosk-gate" class="text-xs text-ink-muted">{{ $t('attendance_simulator.gate_name') }}:</label>
             <input
-              v-model.trim="gateLocation"
+              id="kiosk-gate"
+              ref="gateInputRef"
+              v-model.trim="gateDraft"
               type="text"
-              class="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-200 text-xs font-medium focus:outline-none focus:border-teal-500"
-              placeholder="Main Gate"
+              maxlength="50"
+              class="input-field !h-7 !py-0 !text-xs w-44"
+              :placeholder="$t('attendance_simulator.default_gate')"
+              @keydown.esc.prevent="cancelGate"
             >
+            <button type="submit" class="btn-primary !h-7 !px-2.5 !text-xs">{{ $t('common.save') }}</button>
+            <button type="button" class="btn-ghost !h-7 !px-2.5 !text-xs" @click="cancelGate">{{ $t('common.cancel') }}</button>
+          </form>
+          <div v-else class="flex items-center gap-1.5 text-xs text-ink-muted mt-0.5">
+            <span>{{ $t('attendance_simulator.gate_name') }}:</span>
+            <span class="font-semibold text-ink">{{ gateDisplay }}</span>
+            <button
+              type="button"
+              class="p-1 rounded text-ink-subtle hover:text-primary hover:bg-surface-2 transition-colors"
+              :aria-label="$t('attendance_simulator.edit_gate')"
+              :title="$t('attendance_simulator.edit_gate')"
+              @click="startEditGate"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536M9 13l6.232-6.232a2.5 2.5 0 113.536 3.536L12.536 16.536 9 17l.464-3.536z" />
+              </svg>
+            </button>
           </div>
         </div>
       </div>
 
-      <!-- Center: Giant Clock -->
-      <div class="text-center">
-        <div class="text-3xl lg:text-4xl font-black font-mono tracking-tight text-teal-400 drop-shadow-[0_0_15px_rgba(45,212,191,0.3)]">
+      <!-- Center: Clock -->
+      <div class="text-center shrink-0">
+        <div class="text-3xl lg:text-4xl font-black tnum tracking-tight text-primary">
           {{ currentTimeStr }}
         </div>
-        <div class="text-xs text-slate-400 mt-0.5 font-medium">
-          {{ currentDateStr }}
+        <div class="text-xs text-ink-muted mt-0.5 font-medium">
+          {{ f.dateLong(now) }}
         </div>
       </div>
 
       <!-- Controls -->
-      <div class="flex items-center gap-3">
-        <!-- Sound Toggle -->
+      <div class="flex items-center gap-2 shrink-0">
         <button
           type="button"
-          class="p-2.5 rounded-xl border border-slate-800 bg-slate-800/60 text-slate-300 hover:text-white hover:bg-slate-700 transition-colors"
-          :title="soundEnabled ? 'Mute audio' : 'Unmute audio'"
+          class="btn-secondary !px-2.5"
+          :aria-label="soundEnabled ? $t('attendance_simulator.mute') : $t('attendance_simulator.unmute')"
+          :title="soundEnabled ? $t('attendance_simulator.mute') : $t('attendance_simulator.unmute')"
           @click="soundEnabled = !soundEnabled"
         >
-          <svg v-if="soundEnabled" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-teal-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <svg v-if="soundEnabled" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
           </svg>
-          <svg v-else xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <svg v-else xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-ink-subtle" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
             <path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
           </svg>
         </button>
 
-        <!-- Fullscreen Toggle -->
         <button
           type="button"
-          class="p-2.5 rounded-xl border border-slate-800 bg-slate-800/60 text-slate-300 hover:text-white hover:bg-slate-700 transition-colors"
+          class="btn-secondary !px-2.5"
+          :aria-label="isFullscreen ? $t('attendance_simulator.exit_fullscreen') : $t('attendance_simulator.fullscreen')"
           :title="isFullscreen ? $t('attendance_simulator.exit_fullscreen') : $t('attendance_simulator.fullscreen')"
           @click="toggleFullscreen"
         >
-          <svg v-if="!isFullscreen" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <svg v-if="!isFullscreen" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
           </svg>
-          <svg v-else xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-teal-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <svg v-else xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
           </svg>
         </button>
 
-        <!-- Lang Switch -->
         <LangSwitch />
 
-        <!-- Exit button -->
-        <NuxtLink
-          to="/admin/attendance"
-          class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 transition-colors flex items-center gap-1.5"
-        >
-          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <NuxtLink to="/admin/attendance" class="btn-secondary">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
           </svg>
-          Exit
+          {{ $t('attendance_simulator.exit_kiosk') }}
         </NuxtLink>
       </div>
     </header>
 
     <!-- Main Kiosk Body -->
-    <main class="flex-1 p-6 lg:p-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center max-w-7xl mx-auto w-full overflow-hidden">
-      <!-- Hidden / Auto-focused RFID input for hardware card readers -->
+    <main class="flex-1 min-h-0 p-6 lg:p-8 grid grid-cols-1 lg:grid-cols-12 gap-8 max-w-7xl mx-auto w-full">
+      <!-- Hidden, always-focused input: USB card readers and barcode scanners type here -->
       <form class="sr-only" @submit.prevent="handleScan">
         <input
           ref="rfidInputRef"
           v-model.trim="cardUidInput"
           type="text"
           autocomplete="off"
+          :aria-label="$t('attendance_simulator.card_uid')"
           @blur="keepFocus"
         >
       </form>
 
-      <!-- Left / Center: Interactive Card Display (8 Cols) -->
-      <div class="lg:col-span-8 flex flex-col items-center justify-center">
-        <!-- Active Scan Result Banner -->
+      <!-- Left / Center: scan result -->
+      <div class="lg:col-span-8 flex flex-col items-center justify-center min-h-0">
         <transition name="pop" mode="out-in">
           <div
             v-if="lastScan"
             :key="lastScan.studentId + '-' + lastScan.time + (lastScan.duplicate ? '-dup' : '')"
-            class="w-full max-w-xl rounded-3xl p-8 border-2 shadow-2xl transition-all"
-            :class="lastScan.duplicate
-              ? 'bg-gradient-to-b from-amber-950/80 to-slate-900 border-amber-500/50 shadow-amber-950/50'
-              : lastScan.logType === 'check_in'
-                ? 'bg-gradient-to-b from-emerald-950/80 to-slate-900 border-emerald-500/50 shadow-emerald-950/50'
-                : 'bg-gradient-to-b from-blue-950/80 to-slate-900 border-blue-500/50 shadow-blue-950/50'"
+            role="status"
+            class="w-full max-w-xl rounded-card p-8 border-2 shadow-float"
+            :class="scanTone.card"
           >
-            <!-- Badge -->
             <div class="text-center mb-6">
-              <span
-                class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-sm font-black uppercase tracking-wider shadow-lg"
-                :class="lastScan.duplicate
-                  ? 'bg-amber-400 text-slate-950 shadow-amber-500/30'
-                  : lastScan.logType === 'check_in'
-                    ? 'bg-emerald-500 text-slate-950 shadow-emerald-500/30'
-                    : 'bg-blue-500 text-white shadow-blue-500/30'"
-              >
-                <svg v-if="lastScan.duplicate" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
+              <span class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-sm font-bold border" :class="scanTone.badge">
+                <svg v-if="lastScan.duplicate" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3" aria-hidden="true">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
-                <svg v-else-if="lastScan.logType === 'check_in'" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
+                <svg v-else-if="lastScan.logType === 'check_in'" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3" aria-hidden="true">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
                 </svg>
-                <svg v-else class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
+                <svg v-else class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3" aria-hidden="true">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7" />
                 </svg>
                 {{ lastScan.duplicate
                   ? $t('attendance_simulator.already_scanned')
                   : lastScan.logType === 'check_in' ? $t('attendance_simulator.welcome_in') : $t('attendance_simulator.welcome_out') }}
               </span>
-              <p v-if="lastScan.duplicate" class="mt-3 text-sm text-amber-200">
+              <p v-if="lastScan.duplicate" class="mt-3 text-sm text-warning">
                 {{ $t(lastScan.duplicateReason === 'min_stay' ? 'attendance_simulator.min_stay_note' : 'attendance_simulator.already_scanned_note', { time: f.time(lastScan.time) }) }}
               </p>
             </div>
 
             <div class="flex flex-col sm:flex-row items-center gap-6">
-              <!-- Student Photo -->
-              <div class="relative shrink-0">
+              <div class="shrink-0">
                 <img
                   v-if="lastScan.student?.photoUrl"
                   :src="lastScan.student.photoUrl"
                   :alt="studentDisplayName(lastScan.student)"
-                  class="w-32 h-32 sm:w-36 sm:h-36 object-cover rounded-2xl border-4 border-slate-700 shadow-xl"
+                  class="w-32 h-32 sm:w-36 sm:h-36 object-cover rounded-card border-4 border-surface shadow-float"
                 >
                 <div
                   v-else
-                  class="w-32 h-32 sm:w-36 sm:h-36 rounded-2xl border-4 border-slate-700 bg-slate-800 text-teal-400 flex items-center justify-center text-5xl font-black shadow-xl"
+                  class="w-32 h-32 sm:w-36 sm:h-36 rounded-card border-4 border-surface bg-primary-soft text-primary-ink flex items-center justify-center text-5xl font-black shadow-float"
+                  aria-hidden="true"
                 >
                   {{ (lastScan.student?.fullNameEn || 'S').charAt(0).toUpperCase() }}
                 </div>
               </div>
 
-              <!-- Details -->
               <div class="flex-1 text-center sm:text-left min-w-0">
-                <h2 class="text-2xl sm:text-3xl font-black text-white truncate">
+                <h2 class="text-2xl sm:text-3xl font-black text-ink truncate">
                   {{ studentDisplayName(lastScan.student) }}
                 </h2>
-                <p v-if="locale === 'lo' && lastScan.student?.fullNameEn" class="text-sm text-slate-400 mt-1 truncate">
+                <p v-if="locale === 'lo' && lastScan.student?.fullNameEn" class="text-sm text-ink-muted mt-1 truncate">
                   {{ lastScan.student.fullNameEn }}
                 </p>
 
                 <div class="mt-4 flex flex-wrap gap-2 justify-center sm:justify-start">
-                  <span class="px-3 py-1 rounded-lg bg-slate-800/80 border border-slate-700 font-mono text-xs font-bold text-teal-300">
-                    ID: {{ lastScan.student?.studentCode || '—' }}
+                  <span class="badge-neutral !text-xs !px-2.5 !py-1 font-mono">
+                    {{ $t('attendance_simulator.student_code') }}: {{ lastScan.student?.studentCode || '—' }}
                   </span>
-                  <span v-if="lastScan.student?.class" class="px-3 py-1 rounded-lg bg-slate-800/80 border border-slate-700 text-xs font-semibold text-slate-200">
+                  <span v-if="lastScan.student?.class" class="badge-neutral !text-xs !px-2.5 !py-1">
                     {{ (locale === 'lo' ? lastScan.student.class.classNameLo : lastScan.student.class.classNameEn) || lastScan.student.class.classNameEn }}
                   </span>
-                  <span class="px-3 py-1 rounded-lg bg-slate-800/80 border border-slate-700 font-mono text-xs text-slate-400">
+                  <span class="badge-neutral !text-xs !px-2.5 !py-1 tnum">
                     {{ f.timeWithSeconds(lastScan.time) }}
                   </span>
                 </div>
@@ -182,104 +186,89 @@
             </div>
           </div>
 
-          <!-- Error Alert Banner -->
           <div
             v-else-if="scanError"
-            class="w-full max-w-xl rounded-3xl p-8 bg-red-950/80 border-2 border-red-500/50 text-center shadow-2xl shadow-red-950/50"
+            role="alert"
+            class="w-full max-w-xl rounded-card p-8 bg-danger-soft border-2 border-danger-line text-center shadow-float"
           >
-            <div class="w-16 h-16 rounded-full bg-red-500/20 text-red-400 mx-auto flex items-center justify-center mb-4">
-              <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <div class="w-16 h-16 rounded-full bg-danger/15 text-danger mx-auto flex items-center justify-center mb-4">
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
               </svg>
             </div>
-            <h2 class="text-xl font-bold text-white mb-1">{{ $t('attendance_simulator.scan_failed') }}</h2>
-            <p class="text-red-300 text-sm">{{ scanError }}</p>
+            <h2 class="text-xl font-bold text-danger mb-1">{{ $t('attendance_simulator.scan_failed') }}</h2>
+            <p class="text-danger text-sm">{{ scanError }}</p>
           </div>
 
-          <!-- Idle Radar / Waiting for Tap -->
           <div
             v-else
             class="flex flex-col items-center justify-center p-12 text-center cursor-pointer"
             @click="focusInput"
           >
             <div class="relative w-44 h-44 flex items-center justify-center mb-6">
-              <!-- Pulsing Waves -->
-              <div class="absolute inset-0 rounded-full bg-teal-500/10 animate-ping opacity-75" />
-              <div class="absolute inset-4 rounded-full bg-teal-500/15 animate-pulse" />
-              <div class="w-28 h-28 rounded-full bg-gradient-to-tr from-teal-600 to-emerald-500 flex items-center justify-center text-white shadow-2xl shadow-teal-500/40">
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-14 w-14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+              <div class="absolute inset-0 rounded-full bg-primary/10 animate-ping opacity-75" />
+              <div class="absolute inset-4 rounded-full bg-primary/15 animate-pulse" />
+              <div class="w-28 h-28 rounded-full bg-primary flex items-center justify-center text-white shadow-float">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-14 w-14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
                 </svg>
               </div>
             </div>
-
-            <h2 class="text-2xl font-black text-white tracking-wide">
-              {{ $t('attendance_simulator.waiting_scan') }}
-            </h2>
-            <p class="text-sm text-slate-400 mt-2 max-w-md">
-              {{ $t('attendance_simulator.kiosk_instruction') }}
-            </p>
+            <h2 class="text-2xl font-black text-ink">{{ $t('attendance_simulator.waiting_scan') }}</h2>
+            <p class="text-ink-muted text-sm mt-2">{{ $t('attendance_simulator.kiosk_instruction') }}</p>
           </div>
         </transition>
       </div>
 
-      <!-- Right: Live Session Roll & Counters (4 Cols) -->
-      <div class="lg:col-span-4 flex flex-col gap-4 h-full">
-        <!-- Session Stats -->
-        <div class="grid grid-cols-3 gap-3">
-          <div class="p-3.5 rounded-2xl bg-slate-900 border border-slate-800 text-center">
-            <p class="text-[10px] text-slate-400 uppercase tracking-wider font-bold">{{ $t('attendance_simulator.stats_total') }}</p>
-            <p class="text-2xl font-black text-white mt-0.5">{{ sessionHistory.length }}</p>
+      <!-- Right: counts and this session's taps -->
+      <div class="lg:col-span-4 flex flex-col gap-4 min-h-0">
+        <div class="grid grid-cols-3 gap-3 shrink-0">
+          <div class="panel p-3.5 text-center">
+            <p class="text-[11px] text-ink-muted font-semibold">{{ $t('attendance_simulator.stats_total') }}</p>
+            <p class="text-2xl font-black text-ink tnum mt-0.5">{{ sessionHistory.length }}</p>
           </div>
-          <div class="p-3.5 rounded-2xl bg-slate-900 border border-emerald-500/30 text-center">
-            <p class="text-[10px] text-emerald-400 uppercase tracking-wider font-bold">{{ $t('attendance_simulator.stats_in') }}</p>
-            <p class="text-2xl font-black text-emerald-400 mt-0.5">{{ countIn }}</p>
+          <div class="panel p-3.5 text-center !border-success-line">
+            <p class="text-[11px] text-success font-semibold">{{ $t('attendance_simulator.stats_in') }}</p>
+            <p class="text-2xl font-black text-success tnum mt-0.5">{{ countIn }}</p>
           </div>
-          <div class="p-3.5 rounded-2xl bg-slate-900 border border-blue-500/30 text-center">
-            <p class="text-[10px] text-blue-400 uppercase tracking-wider font-bold">{{ $t('attendance_simulator.stats_out') }}</p>
-            <p class="text-2xl font-black text-blue-400 mt-0.5">{{ countOut }}</p>
+          <div class="panel p-3.5 text-center !border-primary/30">
+            <p class="text-[11px] text-primary-ink font-semibold">{{ $t('attendance_simulator.stats_out') }}</p>
+            <p class="text-2xl font-black text-primary tnum mt-0.5">{{ countOut }}</p>
           </div>
         </div>
 
-        <!-- Recent Taps Roll -->
-        <div class="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 flex-1 flex flex-col min-h-0">
-          <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">
+        <div class="panel p-4 flex-1 flex flex-col min-h-0">
+          <h3 class="text-xs font-bold text-ink-muted mb-3 shrink-0">
             {{ $t('attendance_simulator.history') }}
           </h3>
 
-          <div v-if="sessionHistory.length === 0" class="flex-1 flex flex-col items-center justify-center text-slate-600 text-xs py-8">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 mb-2 opacity-30" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <div v-if="sessionHistory.length === 0" class="flex-1 flex flex-col items-center justify-center text-ink-subtle text-xs py-8">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 mb-2 opacity-40" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
             {{ $t('attendance_simulator.history_empty') }}
           </div>
 
-          <div v-else class="space-y-2.5 overflow-y-auto max-h-[360px] pr-1">
-            <div
+          <ul v-else class="flex-1 min-h-0 overflow-y-auto space-y-2 pr-1">
+            <li
               v-for="(item, idx) in sessionHistory"
               :key="idx"
-              class="p-2.5 rounded-xl border flex items-center justify-between text-xs transition-colors"
-              :class="item.logType === 'check_in'
-                ? 'bg-emerald-950/20 border-emerald-900/50 text-emerald-200'
-                : 'bg-blue-950/20 border-blue-900/50 text-blue-200'"
+              class="p-2.5 rounded-md border border-line bg-surface flex items-center justify-between gap-3 text-xs"
             >
               <div class="flex items-center gap-2.5 min-w-0">
-                <span
-                  class="w-6 h-6 rounded-lg flex items-center justify-center text-[10px] font-black shrink-0"
-                  :class="item.logType === 'check_in' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-blue-500/20 text-blue-400'"
-                >
-                  {{ item.logType === 'check_in' ? 'IN' : 'OUT' }}
+                <span :class="item.logType === 'check_in' ? 'badge-success' : 'badge-info'" class="shrink-0 justify-center min-w-[2.75rem]">
+                  {{ item.logType === 'check_in' ? $t('attendance_simulator.check_in') : $t('attendance_simulator.check_out') }}
                 </span>
                 <div class="min-w-0">
-                  <p class="font-bold text-white truncate">{{ item.name }}</p>
-                  <p class="text-[10px] text-slate-400 font-mono">{{ item.code }}</p>
+                  <p class="font-semibold text-ink truncate">{{ item.name }}</p>
+                  <p class="text-[11px] text-ink-subtle font-mono">{{ item.code }}</p>
                 </div>
               </div>
-              <span class="font-mono text-slate-400 text-[11px] shrink-0">
+              <span class="font-mono text-ink-muted text-[11px] tnum shrink-0">
                 {{ f.timeWithSeconds(item.time) }}
               </span>
-            </div>
-          </div>
+            </li>
+          </ul>
         </div>
       </div>
     </main>
@@ -304,9 +293,15 @@ const { t, locale } = useI18n();
 const f = useFormat();
 const settingsStore = useSettingsStore();
 
-useHead({ title: () => `Gate Kiosk — ${t('attendance_simulator.kiosk_title')}` });
+useHead({ title: () => `${t('attendance_simulator.kiosk_badge')} — ${t('attendance_simulator.kiosk_title')}` });
 
-const gateLocation = ref('Main Gate');
+// Gate name is set once per kiosk and remembered on this device; empty = the default name.
+const GATE_STORAGE_KEY = 'edusmart_kiosk_gate';
+const gateLocation = ref('');
+const gateDisplay = computed(() => gateLocation.value || t('attendance_simulator.default_gate'));
+const editingGate = ref(false);
+const gateDraft = ref('');
+const gateInputRef = ref<HTMLInputElement | null>(null);
 const cardUidInput = ref('');
 const rfidInputRef = ref<HTMLInputElement | null>(null);
 const isFullscreen = ref(false);
@@ -342,15 +337,6 @@ const currentTimeStr = computed(() =>
     minute: '2-digit',
     second: '2-digit',
     hour12: false,
-  })
-);
-
-const currentDateStr = computed(() =>
-  now.value.toLocaleDateString(locale.value === 'lo' ? 'lo-LA' : 'en-GB', {
-    weekday: 'long',
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
   })
 );
 
@@ -397,7 +383,7 @@ function playErrorBuzzer() {
 }
 
 const studentDisplayName = (s?: ScanResult['student']) => {
-  if (!s) return 'Student';
+  if (!s) return t('attendance_simulator.card');
   return (locale.value === 'lo' ? s.fullNameLo : s.fullNameEn) || s.fullNameEn || s.studentCode;
 };
 
@@ -414,6 +400,37 @@ function keepFocus() {
     }
   }, 250);
 }
+
+function startEditGate() {
+  gateDraft.value = gateLocation.value;
+  editingGate.value = true;
+  nextTick(() => gateInputRef.value?.focus());
+}
+
+function saveGate() {
+  gateLocation.value = gateDraft.value;
+  try {
+    if (gateDraft.value) localStorage.setItem(GATE_STORAGE_KEY, gateDraft.value);
+    else localStorage.removeItem(GATE_STORAGE_KEY);
+  } catch {
+    // Storage blocked (private mode): the name still applies until the page reloads.
+  }
+  editingGate.value = false;
+  focusInput();
+}
+
+function cancelGate() {
+  editingGate.value = false;
+  focusInput();
+}
+
+// Card colours follow the outcome: repeat = warning, arriving = success, leaving = primary.
+const scanTone = computed(() => {
+  const s = lastScan.value;
+  if (s?.duplicate) return { card: 'bg-warning-soft border-warning-line', badge: 'bg-warning text-white border-warning' };
+  if (s?.logType === 'check_out') return { card: 'bg-primary-soft border-primary/30', badge: 'bg-primary text-white border-primary' };
+  return { card: 'bg-success-soft border-success-line', badge: 'bg-success text-white border-success' };
+});
 
 function toggleFullscreen() {
   if (!document.fullscreenElement) {
@@ -437,7 +454,7 @@ async function handleScan() {
       method: 'POST',
       body: {
         cardUid: uid,
-        gateLocation: gateLocation.value || 'Main Gate',
+        gateLocation: gateDisplay.value,
       },
     });
 
@@ -477,6 +494,11 @@ async function handleScan() {
 
 onMounted(() => {
   settingsStore.loadSettings().catch(() => {});
+  try {
+    gateLocation.value = localStorage.getItem(GATE_STORAGE_KEY) ?? '';
+  } catch {
+    gateLocation.value = '';
+  }
   clockTimer = setInterval(() => {
     now.value = new Date();
   }, 1000);

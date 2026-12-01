@@ -518,7 +518,14 @@
     "already_scanned": "ສະແກນແລ້ວ — ບໍ່ໄດ້ບັນທຶກຊ້ຳ",
     "already_scanned_note": "ບັດນີ້ຫາກໍ່ສະແກນໄປເມື່ອ {time}",
     "min_stay_note": "ຫາກໍ່ເຂົ້າໂຮງຮຽນເມື່ອ {time} — ຍັງບໍ່ບັນທຶກເປັນການອອກ",
-    "rate_limited": "ສະແກນໄວເກີນໄປ, ກະລຸນາລໍຖ້າ {seconds} ວິນາທີ"
+    "rate_limited": "ສະແກນໄວເກີນໄປ, ກະລຸນາລໍຖ້າ {seconds} ວິນາທີ",
+    "kiosk_badge": "ຕູ້ສະແກນປະຕູ",
+    "default_gate": "ປະຕູຫຼັກ",
+    "edit_gate": "ປ່ຽນຊື່ປະຕູ",
+    "mute": "ປິດສຽງ",
+    "unmute": "ເປີດສຽງ",
+    "exit_kiosk": "ອອກຈາກໜ້ານີ້",
+    "student_code": "ລະຫັດ"
   },
   "reports_detail": {
     "attendance_analytics": "ລາຍງານການເຂົ້າຮຽນ",
