@@ -10,7 +10,7 @@
       <span>
         {{ $t('common.showing_range', { start, end, total }) }}
       </span>
-      <template v-if="pageSize !== undefined">
+      <template v-if="pageSize !== undefined && showPageSize">
         <span class="text-line">|</span>
         <div class="flex items-center gap-1.5 whitespace-nowrap">
           <span class="whitespace-nowrap shrink-0">{{ $t('common.per_page') }}:</span>
@@ -109,7 +109,10 @@ const props = withDefaults(defineProps<{
   pageSize?: number;
   pageSizeOptions?: number[];
   loading?: boolean;
+  /** false hides the per-page selector (the page size is chosen by the page, e.g. to fit the screen). */
+  showPageSize?: boolean;
 }>(), {
+  showPageSize: true,
   total: undefined,
   pageSize: undefined,
   pageSizeOptions: () => [15, 20, 25, 50, 100],

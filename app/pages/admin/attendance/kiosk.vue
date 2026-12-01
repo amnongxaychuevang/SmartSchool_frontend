@@ -267,6 +267,8 @@
 
           <p v-if="historyError" role="alert" class="text-xs text-danger mb-2 shrink-0">{{ historyError }}</p>
 
+          <!-- Measured to choose how many scans fill one page -->
+          <div ref="listBox" class="flex-1 min-h-0 flex flex-col">
           <div v-if="historyLoading && history.length === 0" class="flex-1 flex items-center justify-center text-ink-subtle text-xs py-8">
             {{ $t('common.loading') }}
           </div>
@@ -278,7 +280,7 @@
             {{ $t('attendance_simulator.today_empty') }}
           </div>
 
-          <ul v-else class="flex-1 min-h-0 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 min-[1800px]:grid-cols-6 gap-2 content-start pr-1">
+          <ul v-else class="flex-1 min-h-0 overflow-hidden grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 min-[1800px]:grid-cols-6 gap-2 content-start">
             <li
               v-for="item in history"
               :key="item.logId"
@@ -302,6 +304,7 @@
               </div>
             </li>
           </ul>
+          </div>
 
           <PaginationBar
             class="shrink-0 !px-0 !pb-0"
@@ -310,9 +313,8 @@
             :total-pages="totalPages"
             :total="total"
             :page-size="pageSize"
-            :page-size-options="PAGE_SIZES"
+            :show-page-size="false"
             @update:page="goToPage"
-            @update:page-size="changePageSize"
           />
         </div>
       </div>
@@ -379,10 +381,9 @@ interface HistoryItem {
   early: number | null;
 }
 const SCOPES = ['gate', 'all'] as const;
-// Multiples of 4 and 6, so full rows at either width.
-const PAGE_SIZES = [24, 48, 96];
 const history = ref<HistoryItem[]>([]);
 const page = ref(1);
+// Set from the screen: as many scans as fill the list area (full rows), see fitPageSize.
 const pageSize = ref(24);
 const total = ref(0);
 const totalPages = computed(() => Math.max(1, Math.ceil(total.value / pageSize.value)));
@@ -507,11 +508,45 @@ function goToPage(next: number) {
   focusInput();
 }
 
-function changePageSize(size: number) {
+// ── Page size that fills the list area ──
+const listBox = ref<HTMLElement | null>(null);
+const LIST_GAP = 8; // gap-2
+const ITEM_HEIGHT_GUESS = 52; // until a card is on screen to measure
+
+/** Columns of the list grid at this width (same breakpoints as its classes). */
+function listColumns(): number {
+  const w = window.innerWidth;
+  return w >= 1800 ? 6 : w >= 1280 ? 4 : w >= 640 ? 2 : 1;
+}
+
+/** How many cards fit: full rows that fit the height × columns (1-100, the API limit). */
+function fittingPageSize(): number | null {
+  const box = listBox.value;
+  if (!box || !box.clientHeight) return null;
+  const item = box.querySelector('li')?.offsetHeight || ITEM_HEIGHT_GUESS;
+  const rows = Math.max(1, Math.floor((box.clientHeight + LIST_GAP) / (item + LIST_GAP)));
+  return Math.min(100, rows * listColumns());
+}
+
+/** Applies the fitting size; keeps the first card on screen in view. Returns true if it changed. */
+function fitPageSize(): boolean {
+  const size = fittingPageSize();
+  if (!size || size === pageSize.value) return false;
+  const firstIndex = (page.value - 1) * pageSize.value;
   pageSize.value = size;
-  page.value = 1;
-  loadToday();
-  focusInput();
+  page.value = Math.floor(firstIndex / size) + 1;
+  return true;
+}
+
+let fitTimer: ReturnType<typeof setTimeout> | null = null;
+let listObserver: ResizeObserver | null = null;
+function watchListSize() {
+  if (!listBox.value || typeof ResizeObserver === 'undefined') return;
+  listObserver = new ResizeObserver(() => {
+    if (fitTimer) clearTimeout(fitTimer);
+    fitTimer = setTimeout(() => { if (fitPageSize()) loadToday(); }, 200);
+  });
+  listObserver.observe(listBox.value);
 }
 
 function setScope(next: 'gate' | 'all') {
@@ -664,7 +699,10 @@ onMounted(() => {
     }
   }, 1000);
 
-  loadToday();
+  // Size the page to the screen before the first load; re-check once real cards are measured.
+  fitPageSize();
+  loadToday().then(() => nextTick(() => { if (fitPageSize()) loadToday(); }));
+  watchListSize();
   socket.connect();
   socket.on('live-feed-update', onLiveScan);
 
@@ -677,6 +715,8 @@ onMounted(() => {
 
 onUnmounted(() => {
   document.documentElement.style.overflow = previousOverflow;
+  listObserver?.disconnect();
+  if (fitTimer) clearTimeout(fitTimer);
   socket.off('live-feed-update', onLiveScan);
   if (clockTimer) clearInterval(clockTimer);
   if (clearTimer) clearTimeout(clearTimer);
