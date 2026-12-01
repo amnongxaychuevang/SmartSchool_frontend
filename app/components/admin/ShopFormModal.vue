@@ -33,42 +33,25 @@
       </div>
 
       <!-- The tenant sells at the shop: their shopkeeper account (login for the point of sale) -->
-      <fieldset class="sm:col-span-2 flex flex-col gap-3">
-        <legend class="text-sm font-semibold mb-1">{{ $t('shop_seller.label') }}</legend>
-        <div class="flex flex-wrap gap-2" role="radiogroup">
-          <label
-            v-for="m in sellerModes"
-            :key="m"
-            class="flex items-center gap-2 rounded-lg border px-3 py-2 cursor-pointer text-sm transition-colors"
-            :class="seller.mode === m ? 'border-primary bg-primary-soft text-primary-ink font-semibold' : 'border-line hover:bg-surface-2'"
-          >
-            <input v-model="seller.mode" type="radio" name="sh-seller-mode" :value="m" class="sr-only">
-            {{ $t(`shop_seller.mode_${m}`) }}
-          </label>
-        </div>
-
-        <p v-if="legacyTenant && seller.mode === 'none'" class="rounded-lg border border-warning-line bg-warning-soft px-3 py-2 text-xs text-warning">
+      <!-- The tenant who sells here: a shopkeeper account (made on the Users page), or none -->
+      <div class="sm:col-span-2 flex flex-col gap-2">
+        <FormField :label="$t('shop_seller.label')" for="sh-seller-user">
+          <AppSelect id="sh-seller-user" v-model.number="seller.userId" class="input-field">
+            <option :value="0">{{ $t('shop_seller.mode_none') }}</option>
+            <option v-for="u in sellerOptions" :key="u.userId" :value="u.userId">
+              {{ pick(u.fullNameLo, u.fullNameEn) }}{{ u.phoneNumber ? ` · ${u.phoneNumber}` : '' }}
+            </option>
+          </AppSelect>
+        </FormField>
+        <p v-if="legacyTenant && !seller.userId" class="rounded-lg border border-warning-line bg-warning-soft px-3 py-2 text-xs text-warning">
           {{ $t('shop_seller.legacy', { name: legacyTenant }) }}
           <NuxtLink to="/admin/users" class="font-semibold underline">{{ $t('shop_seller.go_users') }}</NuxtLink>
         </p>
-
-        <template v-if="seller.mode === 'existing'">
-          <FormField :label="$t('shop_seller.account')" required for="sh-seller-user">
-            <AppSelect id="sh-seller-user" v-model.number="seller.userId" class="input-field" required>
-              <option :value="0" disabled>{{ optionsLoading ? $t('common.loading') : $t('shop_seller.choose') }}</option>
-              <option v-for="u in sellerOptions" :key="u.userId" :value="u.userId">
-                {{ pick(u.fullNameLo, u.fullNameEn) }}{{ u.phoneNumber ? ` · ${u.phoneNumber}` : '' }}
-              </option>
-            </AppSelect>
-          </FormField>
-          <p v-if="!optionsLoading && !sellerOptions.length" class="text-xs text-ink-muted">
-            {{ $t('shop_seller.no_free') }}
-            <NuxtLink to="/admin/users" class="font-semibold text-primary underline">{{ $t('shop_seller.go_users') }}</NuxtLink>
-          </p>
-        </template>
-
-        <p v-else-if="!legacyTenant" class="text-xs text-ink-muted">{{ $t('shop_seller.none_hint') }}</p>
-      </fieldset>
+        <p v-else-if="!optionsLoading && !sellerOptions.length" class="text-xs text-ink-muted">
+          {{ $t('shop_seller.no_free') }}
+          <NuxtLink to="/admin/users" class="font-semibold text-primary underline">{{ $t('shop_seller.go_users') }}</NuxtLink>
+        </p>
+      </div>
 
       <FormField :label="$t('shops_admin.rental_type')" for="sh-rental-type">
         <AppSelect id="sh-rental-type" v-model="form.rentalBillingType" class="input-field">
@@ -140,11 +123,11 @@ const pick = (lo?: string | null, en?: string | null) => (locale.value === 'lo' 
 
 // ── Seller (the tenant's shopkeeper account) ──
 // Accounts are made on the Users page (role "Shopkeeper"); here one is only picked.
-const sellerModes = ['none', 'existing'] as const;
-const seller = reactive({ mode: 'none' as 'none' | 'existing', userId: 0 });
+// userId 0 = no tenant (vacant shop).
+const seller = reactive({ userId: 0 });
 // What the form opened with: the seller is only sent when changed, so editing other
 // fields never clears a tenant name typed in before accounts existed.
-const initialSeller = { mode: 'none' as 'none' | 'existing', userId: 0 };
+const initialSeller = { userId: 0 };
 const sellerOptions = ref<ShopSellerAccount[]>([]);
 const optionsLoading = ref(false);
 // A tenant typed in before accounts existed (name only, no login yet).
@@ -166,15 +149,14 @@ async function loadSellerOptions() {
 
 function resetSeller() {
   const current = props.shop?.sellers?.[0];
-  Object.assign(seller, current ? { mode: 'existing', userId: current.userId } : { mode: 'none', userId: 0 });
+  seller.userId = current?.userId ?? 0;
   Object.assign(initialSeller, { ...seller });
 }
 
 /** The seller change to save, or undefined when it was left as it was. */
 function sellerPayload(): ShopSellerChoice | undefined {
-  const unchanged = seller.mode === initialSeller.mode && (seller.mode === 'none' || seller.userId === initialSeller.userId);
-  if (props.shop && unchanged) return undefined;
-  return seller.mode === 'existing' ? { mode: 'existing', userId: seller.userId } : { mode: 'none' };
+  if (props.shop && seller.userId === initialSeller.userId) return undefined;
+  return seller.userId ? { mode: 'existing', userId: seller.userId } : { mode: 'none' };
 }
 
 const isOpen = computed({
@@ -238,10 +220,6 @@ watch(() => props.open, (newVal) => {
 });
 
 async function handleSubmit() {
-  if (seller.mode === 'existing' && !seller.userId) {
-    error.value = t('shop_seller.choose');
-    return;
-  }
   saving.value = true;
   error.value = '';
   try {
