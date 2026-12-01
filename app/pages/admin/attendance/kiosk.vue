@@ -103,7 +103,7 @@
     </header>
 
     <!-- Main Kiosk Body -->
-    <main class="flex-1 min-h-0 p-6 lg:p-8 grid grid-cols-1 lg:grid-cols-12 gap-8 max-w-[1600px] mx-auto w-full">
+    <main class="flex-1 min-h-0 p-6 lg:p-8 grid grid-cols-1 lg:grid-cols-12 gap-8 w-full">
       <!-- Hidden, always-focused input: USB card readers and barcode scanners type here -->
       <form class="sr-only" @submit.prevent="handleScan">
         <input
@@ -272,7 +272,7 @@
             {{ $t('attendance_simulator.today_empty') }}
           </div>
 
-          <ul v-else class="flex-1 min-h-0 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2 content-start pr-1">
+          <ul v-else class="flex-1 min-h-0 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 min-[1800px]:grid-cols-6 gap-2 content-start pr-1">
             <li
               v-for="item in history"
               :key="item.logId"
@@ -369,10 +369,11 @@ interface HistoryItem {
   gate: string | null;
 }
 const SCOPES = ['gate', 'all'] as const;
-const PAGE_SIZES = [20, 40, 60];
+// Multiples of 4 and 6, so full rows at either width.
+const PAGE_SIZES = [24, 48, 96];
 const history = ref<HistoryItem[]>([]);
 const page = ref(1);
-const pageSize = ref(20);
+const pageSize = ref(24);
 const total = ref(0);
 const totalPages = computed(() => Math.max(1, Math.ceil(total.value / pageSize.value)));
 const counts = ref({ checkIn: 0, checkOut: 0 });
