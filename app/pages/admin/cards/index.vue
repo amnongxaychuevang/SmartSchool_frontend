@@ -46,14 +46,20 @@
               <td class="text-xs tnum whitespace-nowrap">{{ f.date(card.expiredDate) }}</td>
               <td class="text-xs max-w-xs truncate text-ink-muted whitespace-nowrap" :title="card.notes || undefined">{{ card.notes || '—' }}</td>
               <td class="text-right whitespace-nowrap">
-                <div class="inline-flex items-center gap-1.5">
-                  <NuxtLink :to="`/admin/cards/print?cardId=${card.cardId}`" class="btn-secondary h-7 px-2 flex items-center gap-1 text-xs" :title="$t('card_print.title')">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <div class="inline-flex items-center gap-1">
+                  <!-- Same look as IconButton; a link because printing opens its own page -->
+                  <NuxtLink
+                    :to="`/admin/cards/print?cardId=${card.cardId}`"
+                    class="inline-flex items-center justify-center rounded p-1.5 text-ink-subtle transition-colors hover:bg-primary-soft hover:text-primary"
+                    :title="$t('card_print.title')"
+                    :aria-label="$t('card_print.title')"
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
                     </svg>
                   </NuxtLink>
-                  <button type="button" class="btn-secondary h-7 px-2.5 text-xs" @click="openEdit(card)">{{ $t('common.edit') }}</button>
-                  <button type="button" class="btn-danger h-7 px-2.5 text-xs" @click="openDelete(card)">{{ $t('common.delete') }}</button>
+                  <IconButton icon="edit" :label="$t('common.edit')" @click="openEdit(card)" />
+                  <IconButton icon="delete" :label="$t('common.delete')" @click="openDelete(card)" />
                 </div>
               </td>
             </tr>
