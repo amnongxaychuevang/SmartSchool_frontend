@@ -80,14 +80,14 @@
             <h3 class="text-sm font-semibold text-ink mr-auto">{{ $t('shop_products.title') }}</h3>
             <div class="inline-flex flex-wrap rounded-lg border border-line bg-surface p-0.5 text-xs">
               <button
-                v-for="c in productCategories"
-                :key="c"
+                v-for="tab in productCategories"
+                :key="tab.id"
                 type="button"
                 class="px-3 py-1 rounded-md font-semibold transition-colors"
-                :class="productCategory === c ? 'bg-primary-soft text-primary-ink' : 'text-ink-muted hover:text-ink'"
-                @click="productCategory = c"
+                :class="productCategory === tab.id ? 'bg-primary-soft text-primary-ink' : 'text-ink-muted hover:text-ink'"
+                @click="productCategory = tab.id"
               >
-                {{ c === 'all' ? $t('shop_products.all') : $t(`shop_products.cat_${c}`) }}
+                {{ tab.label }}
               </button>
             </div>
           </div>
@@ -367,7 +367,7 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted, nextTick } from 'vue';
-import { financeRepository, SHOP_PRODUCT_CATEGORIES, type PosCard, type PosShop, type ShopProduct, type ShopProductCategory } from '../../../infrastructure/api/FinanceRepository';
+import { financeRepository, type PosCard, type PosShop, type ShopCategory, type ShopProduct } from '../../../infrastructure/api/FinanceRepository';
 import { applyScannerKey } from '../../../utils/scannerKeys';
 import { isWrongKeyboardInput } from '../../../utils/errors';
 import ConfirmDialog from '../../../components/ConfirmDialog.vue';
@@ -415,10 +415,18 @@ const mediaUrl = useMediaUrl();
 
 // ── Products & cart ──
 const products = ref<ShopProduct[]>([]);
-const productCategory = ref<'all' | ShopProductCategory>('all');
-// Only the categories this shop actually sells.
-const productCategories = computed(() => ['all', ...SHOP_PRODUCT_CATEGORIES.filter((c) => products.value.some((p) => p.category === c))] as ('all' | ShopProductCategory)[]);
-const shownProducts = computed(() => products.value.filter((p) => productCategory.value === 'all' || p.category === productCategory.value));
+const categories = ref<ShopCategory[]>([]);
+const productCategory = ref<number | 'all' | 'none'>('all');
+// The shop's categories that have something on sale (plus "no category" if needed).
+const productCategories = computed(() => [
+  { id: 'all' as const, label: t('shop_products.all') },
+  ...categories.value
+    .filter((c) => products.value.some((p) => p.categoryId === c.categoryId))
+    .map((c) => ({ id: c.categoryId, label: (locale.value === 'lo' ? c.nameLo || c.nameEn : c.nameEn || c.nameLo) || '' })),
+  ...(products.value.some((p) => !p.categoryId) ? [{ id: 'none' as const, label: t('shop_products.no_category') }] : []),
+]);
+const shownProducts = computed(() => products.value.filter((p) =>
+  productCategory.value === 'all' || (productCategory.value === 'none' ? !p.categoryId : p.categoryId === productCategory.value)));
 const productName = (p: ShopProduct) => (locale.value === 'lo' ? p.nameLo || p.nameEn : p.nameEn || p.nameLo) || '';
 const cart = ref<{ product: ShopProduct; quantity: number }[]>([]);
 const cartTotal = computed(() => cart.value.reduce((s, l) => s + l.product.price * l.quantity, 0));
@@ -444,8 +452,14 @@ async function loadProducts() {
   cart.value = [];
   if (!shopId.value) { products.value = []; return; }
   try {
-    const res = await financeRepository.getShopProducts({ shopId: lockedShopId.value ? undefined : shopId.value, availableOnly: true });
+    const forShop = lockedShopId.value ? undefined : shopId.value;
+    const [res, cats] = await Promise.all([
+      financeRepository.getShopProducts({ shopId: forShop, availableOnly: true }),
+      financeRepository.getShopCategories(forShop),
+    ]);
     products.value = res.products;
+    categories.value = cats;
+    productCategory.value = 'all';
   } catch {
     products.value = [];
   }

@@ -2917,10 +2917,14 @@
     "remove_photo": "Remove photo",
     "price_required": "Please enter a price",
     "delete_confirm": "Delete \"{name}\"? Past sales stay as they are.",
-    "cat_food": "Food",
-    "cat_drink": "Drinks",
-    "cat_snack": "Snacks",
-    "cat_stationery": "Stationery",
-    "cat_other": "Other"
+    "manage_categories": "Manage categories",
+    "categories_hint": "Each shop sets its own categories (e.g. Noodles, Drinks, Books). They show as tabs on the point of sale.",
+    "no_categories": "No categories yet",
+    "new_category": "New category (Lao)",
+    "category_example": "e.g. Cold drinks",
+    "add_category": "Add category",
+    "product_count": "{count} products",
+    "no_category": "No category",
+    "delete_category_confirm": "Delete the category \"{name}\"? Its {count} products stay, without a category."
   }
 }

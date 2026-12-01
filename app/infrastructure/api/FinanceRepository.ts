@@ -245,6 +245,25 @@ export const financeRepository = {
     return res.data;
   },
 
+  async getShopCategories(shopId?: number) {
+    const res = await useApiClient()<ApiResponse<{ shopId: number; categories: ShopCategory[] }>>(`/pos/categories${shopId ? `?shopId=${shopId}` : ''}`);
+    return res.data.categories;
+  },
+
+  async createShopCategory(payload: ShopCategoryInput) {
+    const res = await useApiClient()<ApiResponse<{ category: ShopCategory }>>('/pos/categories', { method: 'POST', body: payload });
+    return res.data.category;
+  },
+
+  async updateShopCategory(categoryId: number, payload: Partial<ShopCategoryInput>) {
+    const res = await useApiClient()<ApiResponse<{ category: ShopCategory }>>(`/pos/categories/${categoryId}`, { method: 'PUT', body: payload });
+    return res.data.category;
+  },
+
+  async deleteShopCategory(categoryId: number, shopId?: number) {
+    await useApiClient()(`/pos/categories/${categoryId}${shopId ? `?shopId=${shopId}` : ''}`, { method: 'DELETE' });
+  },
+
   async createShopProduct(payload: ShopProductInput) {
     const res = await useApiClient()<ApiResponse<{ product: ShopProduct }>>('/pos/products', { method: 'POST', body: payload });
     return res.data.product;
@@ -518,14 +537,27 @@ export interface ShopSalesSummary {
   transactionCount: number;
 }
 
-export const SHOP_PRODUCT_CATEGORIES = ['food', 'drink', 'snack', 'stationery', 'other'] as const;
-export type ShopProductCategory = (typeof SHOP_PRODUCT_CATEGORIES)[number];
+/** A shop's own product group (e.g. Noodles, Drinks). */
+export interface ShopCategory {
+  categoryId: number;
+  shopId: number;
+  nameLo: string;
+  nameEn: string | null;
+  sortOrder: number;
+  productCount?: number;
+}
+export interface ShopCategoryInput {
+  shopId?: number;
+  nameLo: string;
+  nameEn?: string | null;
+  sortOrder?: number;
+}
 export interface ShopProduct {
   productId: number;
   shopId: number;
   nameLo: string;
   nameEn: string | null;
-  category: ShopProductCategory;
+  categoryId: number | null;
   price: number;
   photoUrl: string | null;
   isAvailable: boolean;
@@ -535,7 +567,7 @@ export interface ShopProductInput {
   shopId?: number;
   nameLo: string;
   nameEn?: string | null;
-  category: ShopProductCategory;
+  categoryId?: number | null;
   price: number;
   isAvailable?: boolean;
   sortOrder?: number;

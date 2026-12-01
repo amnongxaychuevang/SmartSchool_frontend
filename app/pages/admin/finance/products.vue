@@ -19,16 +19,20 @@
       <SearchInput v-model="search" class="w-full sm:w-64" :placeholder="$t('shop_products.search')" />
       <div class="inline-flex flex-wrap rounded-lg border border-line bg-surface p-0.5 text-xs">
         <button
-          v-for="c in ['all', ...SHOP_PRODUCT_CATEGORIES]"
-          :key="c"
+          v-for="tab in categoryTabs"
+          :key="tab.id"
           type="button"
           class="px-3 py-1.5 rounded-md font-semibold transition-colors"
-          :class="category === c ? 'bg-primary-soft text-primary-ink' : 'text-ink-muted hover:text-ink'"
-          @click="category = c"
+          :class="category === tab.id ? 'bg-primary-soft text-primary-ink' : 'text-ink-muted hover:text-ink'"
+          @click="category = tab.id"
         >
-          {{ c === 'all' ? $t('shop_products.all') : $t(`shop_products.cat_${c}`) }}
+          {{ tab.label }}
         </button>
       </div>
+      <button v-if="canEdit" type="button" class="btn-secondary text-xs" :disabled="!shopId" @click="catModal.open = true">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M7 7h.01M7 3h5a1.99 1.99 0 011.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A2 2 0 013 12V7a4 4 0 014-4z" /></svg>
+        {{ $t('shop_products.manage_categories') }}
+      </button>
       <button v-if="canEdit" type="button" class="btn-primary ml-auto" :disabled="!shopId" @click="openCreate">
         <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" /></svg>
         {{ $t('shop_products.add') }}
@@ -63,7 +67,7 @@
                 <p class="text-sm font-semibold">{{ productName(p) }}</p>
                 <p v-if="locale === 'lo' && p.nameEn" class="text-[11px] text-ink-muted">{{ p.nameEn }}</p>
               </td>
-              <td class="text-xs">{{ $t(`shop_products.cat_${p.category}`) }}</td>
+              <td class="text-xs">{{ categoryName(p.categoryId) || '—' }}</td>
               <td class="text-right text-sm font-bold tnum">{{ f.kip(p.price) }}</td>
               <td class="text-center">
                 <label class="relative inline-flex items-center" :class="canEdit ? 'cursor-pointer' : 'cursor-default'">
@@ -92,9 +96,10 @@
         <FormField :label="$t('shop_products.name_en')" for="pp-name-en">
           <input id="pp-name-en" v-model.trim="form.nameEn" maxlength="100" lang="en" class="input-field">
         </FormField>
-        <FormField :label="$t('shop_products.category')" required for="pp-category">
-          <AppSelect id="pp-category" v-model="form.category" class="input-field">
-            <option v-for="c in SHOP_PRODUCT_CATEGORIES" :key="c" :value="c">{{ $t(`shop_products.cat_${c}`) }}</option>
+        <FormField :label="$t('shop_products.category')" for="pp-category">
+          <AppSelect id="pp-category" v-model.number="form.categoryId" class="input-field">
+            <option :value="0">{{ $t('shop_products.no_category') }}</option>
+            <option v-for="c in categories" :key="c.categoryId" :value="c.categoryId">{{ pick(c.nameLo, c.nameEn) }}</option>
           </AppSelect>
         </FormField>
         <FormField :label="`${$t('shop_products.price')} (₭)`" required for="pp-price">
@@ -124,12 +129,52 @@
         </button>
       </template>
     </AppModal>
+
+    <!-- The shop's own categories -->
+    <AppModal :open="catModal.open" :title="$t('shop_products.manage_categories')" :subtitle="shopLabel(currentShop)" @update:open="catModal.open = $event">
+      <div class="flex flex-col gap-4">
+        <p class="text-sm text-ink-muted">{{ $t('shop_products.categories_hint') }}</p>
+        <ul v-if="categories.length" class="flex flex-col divide-y divide-line rounded-lg border border-line">
+          <li v-for="c in categories" :key="c.categoryId" class="flex items-center gap-2 px-3 py-2">
+            <template v-if="catEdit.id === c.categoryId">
+              <input v-model.trim="catEdit.nameLo" maxlength="60" lang="lo" class="input-field flex-1" :placeholder="$t('shop_products.name_lo')" @keydown.enter.prevent="saveCategoryEdit">
+              <input v-model.trim="catEdit.nameEn" maxlength="60" lang="en" class="input-field flex-1" :placeholder="$t('shop_products.name_en')" @keydown.enter.prevent="saveCategoryEdit">
+              <button type="button" class="btn-primary text-xs px-2.5 py-1" :disabled="!catEdit.nameLo || catBusy" @click="saveCategoryEdit">{{ $t('common.save') }}</button>
+              <button type="button" class="btn-secondary text-xs px-2.5 py-1" @click="catEdit.id = 0">{{ $t('common.cancel') }}</button>
+            </template>
+            <template v-else>
+              <div class="min-w-0 flex-1">
+                <p class="text-sm font-semibold">{{ c.nameLo }}<span v-if="c.nameEn" class="ml-2 text-xs font-normal text-ink-muted">{{ c.nameEn }}</span></p>
+                <p class="text-[11px] text-ink-subtle">{{ $t('shop_products.product_count', { count: c.productCount ?? 0 }) }}</p>
+              </div>
+              <IconButton icon="edit" size="sm" :label="$t('common.edit')" @click="startCategoryEdit(c)" />
+              <IconButton icon="delete" size="sm" :label="$t('common.delete')" @click="askDeleteCategory(c)" />
+            </template>
+          </li>
+        </ul>
+        <p v-else class="text-sm text-ink-subtle">{{ $t('shop_products.no_categories') }}</p>
+
+        <form class="flex flex-wrap items-end gap-2 pt-3 border-t border-line" @submit.prevent="addCategory">
+          <FormField :label="$t('shop_products.new_category')" for="pc-new-lo" class="flex-1 min-w-[10rem]">
+            <input id="pc-new-lo" v-model.trim="catNew.nameLo" required maxlength="60" lang="lo" class="input-field" :placeholder="$t('shop_products.category_example')">
+          </FormField>
+          <FormField :label="$t('shop_products.name_en')" for="pc-new-en" class="flex-1 min-w-[10rem]">
+            <input id="pc-new-en" v-model.trim="catNew.nameEn" maxlength="60" lang="en" class="input-field">
+          </FormField>
+          <button type="submit" class="btn-primary" :disabled="!catNew.nameLo || catBusy">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" /></svg>
+            {{ $t('shop_products.add_category') }}
+          </button>
+        </form>
+        <p v-if="catError" role="alert" class="text-sm text-danger">{{ catError }}</p>
+      </div>
+    </AppModal>
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted } from 'vue';
-import { financeRepository, SHOP_PRODUCT_CATEGORIES, type PosShop, type ShopProduct, type ShopProductCategory } from '../../../infrastructure/api/FinanceRepository';
+import { financeRepository, type PosShop, type ShopCategory, type ShopProduct } from '../../../infrastructure/api/FinanceRepository';
 import { useAuthStore } from '../../../application/stores/auth';
 import { hasPermission } from '../../../components/layout/adminNav';
 import { getErrorMessage } from '../../../utils/errors';
@@ -160,11 +205,23 @@ type Row = ShopProduct & { busy?: boolean };
 const products = ref<Row[]>([]);
 const loading = ref(false);
 const search = ref('');
-const category = ref<'all' | ShopProductCategory>('all');
+// Tabs: all, each of the shop's categories, and "no category" when some product has none.
+const categories = ref<ShopCategory[]>([]);
+const category = ref<number | 'all' | 'none'>('all');
+const categoryName = (id: number | null) => {
+  const c = categories.value.find((x) => x.categoryId === id);
+  return c ? pick(c.nameLo, c.nameEn) : '';
+};
+const categoryTabs = computed(() => [
+  { id: 'all' as const, label: t('shop_products.all') },
+  ...categories.value.map((c) => ({ id: c.categoryId, label: pick(c.nameLo, c.nameEn) })),
+  ...(products.value.some((p) => !p.categoryId) ? [{ id: 'none' as const, label: t('shop_products.no_category') }] : []),
+]);
+const currentShop = computed(() => shops.value.find((s) => s.shopId === shopId.value) ?? null);
 const filtered = computed(() => {
   const q = search.value.trim().toLowerCase();
   return products.value.filter((p) =>
-    (category.value === 'all' || p.category === category.value)
+    (category.value === 'all' || (category.value === 'none' ? !p.categoryId : p.categoryId === category.value))
     && (!q || p.nameLo.toLowerCase().includes(q) || (p.nameEn ?? '').toLowerCase().includes(q)));
 });
 
@@ -172,7 +229,13 @@ async function load() {
   if (!shopId.value) return;
   loading.value = true;
   try {
-    products.value = (await financeRepository.getShopProducts({ shopId: staffShopId.value })).products;
+    const [list, cats] = await Promise.all([
+      financeRepository.getShopProducts({ shopId: staffShopId.value }),
+      financeRepository.getShopCategories(staffShopId.value),
+    ]);
+    products.value = list.products;
+    categories.value = cats;
+    if (typeof category.value === 'number' && !cats.some((c) => c.categoryId === category.value)) category.value = 'all';
   } catch (err) {
     dialog.error(getErrorMessage(err));
   } finally {
@@ -194,7 +257,7 @@ async function toggleAvailable(p: Row) {
 
 // ── Add / edit ──
 const modal = reactive({ open: false, saving: false, error: '', product: null as ShopProduct | null });
-const form = reactive({ nameLo: '', nameEn: '', category: 'food' as ShopProductCategory, price: 0, isAvailable: true });
+const form = reactive({ nameLo: '', nameEn: '', categoryId: 0, price: 0, isAvailable: true });
 const priceText = computed({
   get: () => (form.price ? form.price.toLocaleString('en-US') : ''),
   set: (v: string) => { form.price = Number(v.replace(/\D/g, '')) || 0; },
@@ -204,12 +267,12 @@ const photoPreview = computed(() => (photoFile.value ? URL.createObjectURL(photo
 const onPhoto = (e: Event) => { photoFile.value = (e.target as HTMLInputElement).files?.[0] ?? null; };
 
 function openCreate() {
-  Object.assign(form, { nameLo: '', nameEn: '', category: category.value === 'all' ? 'food' : category.value, price: 0, isAvailable: true });
+  Object.assign(form, { nameLo: '', nameEn: '', categoryId: typeof category.value === 'number' ? category.value : 0, price: 0, isAvailable: true });
   Object.assign(modal, { open: true, saving: false, error: '', product: null });
   photoFile.value = null;
 }
 function openEdit(p: ShopProduct) {
-  Object.assign(form, { nameLo: p.nameLo, nameEn: p.nameEn ?? '', category: p.category, price: p.price, isAvailable: p.isAvailable });
+  Object.assign(form, { nameLo: p.nameLo, nameEn: p.nameEn ?? '', categoryId: p.categoryId ?? 0, price: p.price, isAvailable: p.isAvailable });
   Object.assign(modal, { open: true, saving: false, error: '', product: p });
   photoFile.value = null;
 }
@@ -219,7 +282,7 @@ async function save() {
   modal.saving = true;
   modal.error = '';
   try {
-    const payload = { nameLo: form.nameLo, nameEn: form.nameEn || null, category: form.category, price: form.price, isAvailable: form.isAvailable, shopId: staffShopId.value };
+    const payload = { nameLo: form.nameLo, nameEn: form.nameEn || null, categoryId: form.categoryId || null, price: form.price, isAvailable: form.isAvailable, shopId: staffShopId.value };
     let product = modal.product
       ? await financeRepository.updateShopProduct(modal.product.productId, payload)
       : await financeRepository.createShopProduct(payload);
@@ -250,6 +313,55 @@ function askDelete(p: ShopProduct) {
     tone: 'danger',
     onConfirm: async () => {
       await financeRepository.deleteShopProduct(p.productId, staffShopId.value);
+      await load();
+    },
+  });
+}
+
+// ── Categories ──
+const catModal = reactive({ open: false });
+const catNew = reactive({ nameLo: '', nameEn: '' });
+const catEdit = reactive({ id: 0, nameLo: '', nameEn: '' });
+const catBusy = ref(false);
+const catError = ref('');
+
+async function addCategory() {
+  catBusy.value = true;
+  catError.value = '';
+  try {
+    await financeRepository.createShopCategory({ nameLo: catNew.nameLo, nameEn: catNew.nameEn || null, sortOrder: categories.value.length + 1, shopId: staffShopId.value });
+    Object.assign(catNew, { nameLo: '', nameEn: '' });
+    await load();
+  } catch (err) {
+    catError.value = getErrorMessage(err);
+  } finally {
+    catBusy.value = false;
+  }
+}
+function startCategoryEdit(c: ShopCategory) {
+  Object.assign(catEdit, { id: c.categoryId, nameLo: c.nameLo, nameEn: c.nameEn ?? '' });
+}
+async function saveCategoryEdit() {
+  if (!catEdit.nameLo) return;
+  catBusy.value = true;
+  catError.value = '';
+  try {
+    await financeRepository.updateShopCategory(catEdit.id, { nameLo: catEdit.nameLo, nameEn: catEdit.nameEn || null, shopId: staffShopId.value });
+    catEdit.id = 0;
+    await load();
+  } catch (err) {
+    catError.value = getErrorMessage(err);
+  } finally {
+    catBusy.value = false;
+  }
+}
+function askDeleteCategory(c: ShopCategory) {
+  dialog.confirm({
+    message: t('shop_products.delete_category_confirm', { name: c.nameLo, count: c.productCount ?? 0 }),
+    confirmLabel: t('common.delete'),
+    tone: 'danger',
+    onConfirm: async () => {
+      await financeRepository.deleteShopCategory(c.categoryId, staffShopId.value);
       await load();
     },
   });

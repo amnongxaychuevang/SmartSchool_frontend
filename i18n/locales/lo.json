@@ -2917,10 +2917,14 @@
     "remove_photo": "ລຶບຮູບ",
     "price_required": "ກະລຸນາໃສ່ລາຄາ",
     "delete_confirm": "ລຶບສິນຄ້າ \"{name}\"? ປະຫວັດການຂາຍທີ່ຜ່ານມາຍັງຢູ່ຄືເກົ່າ.",
-    "cat_food": "ອາຫານ",
-    "cat_drink": "ເຄື່ອງດື່ມ",
-    "cat_snack": "ຂະໜົມ",
-    "cat_stationery": "ເຄື່ອງຂຽນ",
-    "cat_other": "ອື່ນໆ"
+    "manage_categories": "ຈັດການໝວດສິນຄ້າ",
+    "categories_hint": "ແຕ່ລະຮ້ານຕັ້ງໝວດຂອງຕົນເອງ (ເຊັ່ນ ເຝີ, ເຄື່ອງດື່ມ, ປຶ້ມ). ໝວດຈະສະແດງເປັນແຖບຢູ່ໜ້າ POS.",
+    "no_categories": "ຍັງບໍ່ມີໝວດ",
+    "new_category": "ໝວດໃໝ່ (ລາວ)",
+    "category_example": "ເຊັ່ນ ເຄື່ອງດື່ມເຢັນ",
+    "add_category": "ເພີ່ມໝວດ",
+    "product_count": "{count} ສິນຄ້າ",
+    "no_category": "ບໍ່ມີໝວດ",
+    "delete_category_confirm": "ລຶບໝວດ \"{name}\"? ສິນຄ້າ {count} ລາຍການໃນໝວດນີ້ຍັງຢູ່ ແຕ່ຈະບໍ່ມີໝວດ."
   }
 }
