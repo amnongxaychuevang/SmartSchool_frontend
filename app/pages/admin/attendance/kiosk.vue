@@ -198,6 +198,9 @@
             </div>
             <h2 class="text-xl font-bold text-danger mb-1">{{ $t('attendance_simulator.scan_failed') }}</h2>
             <p class="text-danger text-sm">{{ scanError }}</p>
+            <p v-if="scanErrorUid" class="mt-3 text-xs text-ink-muted">
+              {{ $t('attendance_simulator.scanned_code') }}: <span class="font-mono text-ink break-all">{{ scanErrorUid }}</span>
+            </p>
           </div>
 
           <div
@@ -281,7 +284,7 @@ import { useI18n } from 'vue-i18n';
 import type { ApiResponse } from '../../../infrastructure/api/types';
 import type { ScanResult } from '../../../domain/models/School';
 import { useFormat } from '../../../composables/useFormat';
-import { getScanErrorMessage } from '../../../utils/errors';
+import { getScanErrorMessage, isWrongKeyboardInput } from '../../../utils/errors';
 import { useApiClient } from '../../../infrastructure/api/apiClient';
 import { API_ENDPOINTS } from '../../../infrastructure/api/endpoints';
 import { useSettingsStore } from '../../../application/stores/settings';
@@ -309,6 +312,8 @@ const soundEnabled = ref(true);
 
 const lastScan = ref<ScanResult | null>(null);
 const scanError = ref('');
+// What the reader actually typed, shown with an error so a wrong layout or card is obvious.
+const scanErrorUid = ref('');
 let clearTimer: ReturnType<typeof setTimeout> | null = null;
 
 interface HistoryItem {
@@ -449,6 +454,12 @@ async function handleScan() {
 
   scanError.value = '';
 
+  if (isWrongKeyboardInput(uid)) {
+    showScanError(t('attendance_simulator.wrong_keyboard'), uid);
+    focusInput();
+    return;
+  }
+
   try {
     const res = await useApiClient()<ApiResponse<ScanResult>>(API_ENDPOINTS.attendance.scanManual, {
       method: 'POST',
@@ -479,17 +490,23 @@ async function handleScan() {
       lastScan.value = null;
     }, 4500);
   } catch (err) {
-    const msg = getScanErrorMessage(err, t);
-    scanError.value = msg;
-    playErrorBuzzer();
-
-    if (clearTimer) clearTimeout(clearTimer);
-    clearTimer = setTimeout(() => {
-      scanError.value = '';
-    }, 4000);
+    showScanError(getScanErrorMessage(err, t), uid);
   } finally {
     focusInput();
   }
+}
+
+function showScanError(message: string, uid: string) {
+  lastScan.value = null;
+  scanError.value = message;
+  scanErrorUid.value = uid;
+  playErrorBuzzer();
+
+  if (clearTimer) clearTimeout(clearTimer);
+  clearTimer = setTimeout(() => {
+    scanError.value = '';
+    scanErrorUid.value = '';
+  }, 5000);
 }
 
 onMounted(() => {

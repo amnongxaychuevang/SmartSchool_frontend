@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { getErrorMessage, getScanErrorMessage } from './errors';
+import { getErrorMessage, getScanErrorMessage, isWrongKeyboardInput } from './errors';
 
 describe('getErrorMessage', () => {
   it('prefers the API message carried by a $fetch error', () => {
@@ -29,5 +29,19 @@ describe('getScanErrorMessage', () => {
 
   it('keeps the API message for any other error', () => {
     expect(getScanErrorMessage({ data: { message: 'Card not found' } }, t)).toBe('Card not found');
+  });
+});
+
+describe('scan input checks', () => {
+  const t = (key: string) => key;
+
+  it('flags codes typed through a Lao keyboard layout', () => {
+    expect(isWrongKeyboardInput('ຂຶ້%ຟ*%ຈຸ%ໂຕ')).toBe(true);
+    expect(isWrongKeyboardInput('3C:11:7F:AA')).toBe(false);
+  });
+
+  it('translates unknown and inactive cards', () => {
+    expect(getScanErrorMessage({ status: 404, data: { message: 'Card not found' } }, t)).toBe('attendance_simulator.card_not_found');
+    expect(getScanErrorMessage({ statusCode: 409, data: { message: 'Card is lost' } }, t)).toBe('attendance_simulator.card_inactive');
   });
 });

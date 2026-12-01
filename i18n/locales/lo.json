@@ -525,7 +525,11 @@
     "mute": "ປິດສຽງ",
     "unmute": "ເປີດສຽງ",
     "exit_kiosk": "ອອກຈາກໜ້ານີ້",
-    "student_code": "ລະຫັດ"
+    "student_code": "ລະຫັດ",
+    "wrong_keyboard": "ຄີບອດເປັນພາສາລາວຢູ່ — ກະລຸນາປ່ຽນເປັນ ENG (Win + Space) ແລ້ວສະແກນໃໝ່",
+    "card_not_found": "ບໍ່ພົບບັດນີ້ໃນລະບົບ",
+    "card_inactive": "ບັດນີ້ໃຊ້ບໍ່ໄດ້ (ເສຍ ຫຼື ຖືກບລັອກ)",
+    "scanned_code": "ລະຫັດທີ່ອ່ານໄດ້"
   },
   "reports_detail": {
     "attendance_analytics": "ລາຍງານການເຂົ້າຮຽນ",

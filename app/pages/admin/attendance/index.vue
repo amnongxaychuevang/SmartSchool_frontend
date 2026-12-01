@@ -467,7 +467,7 @@ import type { ApiResponse } from "../../../infrastructure/api/types";
 import type { ScanResult } from "../../../domain/models/School";
 import type { Card } from "../../../domain/models/Academics";
 import { useFormat } from "../../../composables/useFormat";
-import { getErrorMessage, getScanErrorMessage } from "../../../utils/errors";
+import { getErrorMessage, getScanErrorMessage, isWrongKeyboardInput } from "../../../utils/errors";
 import { useApiClient } from "../../../infrastructure/api/apiClient";
 import { API_ENDPOINTS } from "../../../infrastructure/api/endpoints";
 import { academicsRepository } from "../../../infrastructure/api/AcademicsRepository";
@@ -749,6 +749,15 @@ async function handleKioskSubmit() {
   const uid = kioskUid.value.trim();
   if (!uid || scanning.value) return;
   kioskUid.value = "";
+  if (isWrongKeyboardInput(uid)) {
+    const msg = `${t('attendance_simulator.wrong_keyboard')} (${uid})`;
+    kioskError.value = msg;
+    error.value = msg;
+    playErrorBuzzer();
+    if (kioskClearTimer) clearTimeout(kioskClearTimer);
+    kioskClearTimer = setTimeout(() => { kioskError.value = ""; }, 5000);
+    return;
+  }
   await processCardUid(uid);
 }
 

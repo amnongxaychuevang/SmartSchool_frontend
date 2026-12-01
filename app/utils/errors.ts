@@ -38,5 +38,15 @@ export function getScanErrorMessage(err: unknown, t: (key: string, params?: Reco
   if (data?.code === 'SCAN_RATE_LIMIT') {
     return t('attendance_simulator.rate_limited', { seconds: Number(data.retryAfter) || 60 });
   }
+  const e = err as { status?: unknown; statusCode?: unknown; response?: { status?: unknown } } | null;
+  const status = Number(e?.status ?? e?.statusCode ?? e?.response?.status);
+  if (status === 404) return t('attendance_simulator.card_not_found');
+  if (status === 409) return t('attendance_simulator.card_inactive');
   return getErrorMessage(err, fallback);
+}
+
+// Card UIDs are plain ASCII. Anything else means a USB scanner typed through a
+// non-English keyboard layout (e.g. Lao), which turns the code into other letters.
+export function isWrongKeyboardInput(text: string): boolean {
+  return /[^ -~]/.test(text);
 }

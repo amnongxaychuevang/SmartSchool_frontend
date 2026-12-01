@@ -525,7 +525,11 @@
     "mute": "Mute sound",
     "unmute": "Unmute sound",
     "exit_kiosk": "Exit",
-    "student_code": "ID"
+    "student_code": "ID",
+    "wrong_keyboard": "The keyboard is not English — switch to ENG (Win + Space) and scan again",
+    "card_not_found": "This card is not in the system",
+    "card_inactive": "This card cannot be used (lost or blocked)",
+    "scanned_code": "Code read"
   },
   "reports_detail": {
     "attendance_analytics": "Attendance Analytics",
