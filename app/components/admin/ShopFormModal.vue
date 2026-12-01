@@ -22,16 +22,6 @@
         <input id="sh-desc-en" v-model.trim="form.descriptionEn" lang="en" class="input-field">
       </FormField>
 
-      <!-- Vendor & Rental Section -->
-      <div class="sm:col-span-2 pt-1 mt-1">
-        <h4 class="text-xs font-semibold uppercase tracking-wider text-teal-600 dark:text-teal-400 mb-2 flex items-center gap-1.5">
-          <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
-          </svg>
-          {{ $t('shops_admin.vendor_rental_section') }}
-        </h4>
-      </div>
-
       <!-- The tenant sells at the shop: their shopkeeper account (login for the point of sale) -->
       <!-- The tenant who sells here: a shopkeeper account (made on the Users page), or none -->
       <div class="flex flex-col gap-2">
