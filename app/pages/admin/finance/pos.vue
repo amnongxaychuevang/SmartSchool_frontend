@@ -63,8 +63,8 @@
           </div>
         </section>
 
-        <!-- Card scan input with live indicator -->
-        <section class="panel p-5">
+        <!-- Card field: once something is in the cart (or always, for a shop without products) -->
+        <section v-if="!products.length || cart.length || student" class="panel p-5">
           <div class="flex items-center justify-between mb-2">
             <label class="text-sm font-semibold text-ink flex items-center gap-2">
               <span>{{ $t('pos.card_uid') }}</span>
