@@ -279,7 +279,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted, nextTick } from 'vue';
+import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { ApiResponse } from '../../../infrastructure/api/types';
 import type { ScanResult } from '../../../domain/models/School';
@@ -345,47 +345,9 @@ const currentTimeStr = computed(() =>
   })
 );
 
-// Audio Synthesis
-function playTone(freq: number, type: OscillatorType, duration: number, delayMs = 0) {
-  if (!soundEnabled.value || typeof window === 'undefined') return;
-  const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
-  if (!AudioCtx) return;
-
-  setTimeout(() => {
-    try {
-      const ctx = new AudioCtx();
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = type;
-      osc.frequency.setValueAtTime(freq, ctx.currentTime);
-      gain.gain.setValueAtTime(0.2, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + duration);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start();
-      osc.stop(ctx.currentTime + duration);
-      setTimeout(() => ctx.close().catch(() => {}), duration * 1000 + 100);
-    } catch {
-      // No audio (autoplay blocked or no AudioContext): the scan still counts.
-    }
-  }, delayMs);
-}
-
-function playSuccessChime() {
-  playTone(523.25, 'sine', 0.12, 0); // C5
-  playTone(659.25, 'sine', 0.12, 100); // E5
-  playTone(783.99, 'sine', 0.25, 200); // G5
-}
-
-// Repeat scan: one soft low tone, clearly not the success chime.
-function playRepeatTone() {
-  playTone(440, 'sine', 0.18, 0);
-}
-
-function playErrorBuzzer() {
-  playTone(180, 'sawtooth', 0.2, 0);
-  playTone(140, 'sawtooth', 0.3, 120);
-}
+// Voice clip (or fallback tone) for each outcome; see useKioskSound.
+const sound = useKioskSound(soundEnabled, locale);
+watch(locale, () => sound.preload());
 
 const studentDisplayName = (s?: ScanResult['student']) => {
   if (!s) return t('attendance_simulator.card');
@@ -474,9 +436,9 @@ async function handleScan() {
 
     if (data.duplicate) {
       // Nothing was recorded, so it is not added to this session's history or counts.
-      playRepeatTone();
+      sound.play('duplicate');
     } else {
-      playSuccessChime();
+      sound.play(data.logType);
       sessionHistory.value.unshift({
         name: studentDisplayName(data.student),
         code: data.student?.studentCode || '',
@@ -500,7 +462,7 @@ function showScanError(message: string, uid: string) {
   lastScan.value = null;
   scanError.value = message;
   scanErrorUid.value = uid;
-  playErrorBuzzer();
+  sound.play('error');
 
   if (clearTimer) clearTimeout(clearTimer);
   clearTimer = setTimeout(() => {
@@ -511,6 +473,7 @@ function showScanError(message: string, uid: string) {
 
 onMounted(() => {
   settingsStore.loadSettings().catch(() => {});
+  sound.preload();
   try {
     gateLocation.value = localStorage.getItem(GATE_STORAGE_KEY) ?? '';
   } catch {

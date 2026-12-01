@@ -480,47 +480,8 @@ useHead({ title: () => t("attendance_simulator.title") });
 
 const activeTab = ref<"kiosk" | "simulator">("kiosk");
 
-// Web Audio API Synthesizer for instant audible feedback
-function playTone(freq: number, type: OscillatorType, duration: number, delayMs = 0) {
-  if (typeof window === 'undefined') return;
-  const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-  if (!AudioCtx) return;
-
-  setTimeout(() => {
-    try {
-      const ctx = new AudioCtx();
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = type;
-      osc.frequency.setValueAtTime(freq, ctx.currentTime);
-      gain.gain.setValueAtTime(0.18, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + duration);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start();
-      osc.stop(ctx.currentTime + duration);
-      setTimeout(() => ctx.close().catch(() => {}), duration * 1000 + 100);
-    } catch {
-      // Audio autoplay policy may suppress; ignore safely
-    }
-  }, delayMs);
-}
-
-function playSuccessChime() {
-  playTone(523.25, 'sine', 0.12, 0);   // C5
-  playTone(659.25, 'sine', 0.12, 100); // E5
-  playTone(783.99, 'sine', 0.25, 200); // G5
-}
-
-// Repeat scan: one soft low tone, clearly not the success chime.
-function playRepeatTone() {
-  playTone(440, 'sine', 0.18, 0);
-}
-
-function playErrorBuzzer() {
-  playTone(180, 'sawtooth', 0.22, 0);
-  playTone(140, 'sawtooth', 0.3, 140);
-}
+// Voice clip (or fallback tone) for each outcome; see useKioskSound.
+const sound = useKioskSound(ref(true), locale);
 
 // Cards and Form
 const cards = ref<Card[]>([]);
@@ -704,10 +665,10 @@ async function processCardUid(uid: string) {
 
     // A repeat scan recorded nothing: no history entry, no count.
     if (scanData.duplicate) {
-      playRepeatTone();
+      sound.play('duplicate');
       return true;
     }
-    playSuccessChime();
+    sound.play(scanData.logType);
 
     const studentInfo = scanData.student;
     const studentNameStr = studentDisplayName(studentInfo);
@@ -731,7 +692,7 @@ async function processCardUid(uid: string) {
     const msg = getScanErrorMessage(err, t);
     kioskError.value = msg;
     error.value = msg;
-    playErrorBuzzer();
+    sound.play('error');
 
     if (kioskClearTimer) clearTimeout(kioskClearTimer);
     kioskClearTimer = setTimeout(() => {
@@ -753,7 +714,7 @@ async function handleKioskSubmit() {
     const msg = `${t('attendance_simulator.wrong_keyboard')} (${uid})`;
     kioskError.value = msg;
     error.value = msg;
-    playErrorBuzzer();
+    sound.play('error');
     if (kioskClearTimer) clearTimeout(kioskClearTimer);
     kioskClearTimer = setTimeout(() => { kioskError.value = ""; }, 5000);
     return;
