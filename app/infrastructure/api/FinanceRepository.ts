@@ -265,6 +265,14 @@ export const financeRepository = {
     return res.data;
   },
 
+  /** The payout ledger: one row per shop and day, filtered and paged. */
+  async getShopPayoutLedger(params: { from: string; to: string; status: 'all' | 'waiting' | 'paid'; shopId?: number; page: number; limit: number }) {
+    const q = new URLSearchParams({ from: params.from, to: params.to, status: params.status, page: String(params.page), limit: String(params.limit) });
+    if (params.shopId) q.set('shopId', String(params.shopId));
+    const res = await useApiClient()<ApiResponse<ShopPayoutLedger>>(`/shop-payouts?${q}`);
+    return res.data;
+  },
+
   async getShopPayoutOutstanding() {
     const res = await useApiClient()<ApiResponse<ShopPayoutOutstanding>>('/shop-payouts/outstanding');
     return res.data;
@@ -613,6 +621,8 @@ export interface ShopPayoutDayRow {
   payout: ShopPayout | null;
   owed: number;
 }
+export interface ShopPayoutLedgerRow extends ShopPayoutDayRow { date: string }
+export interface ShopPayoutLedger { rows: ShopPayoutLedgerRow[]; total: number; page: number; limit: number; totals: { netAmount: number; paid: number; owed: number } }
 export interface ShopPayoutDay { date: string; shops: ShopPayoutDayRow[]; totals: { netAmount: number; paid: number; owed: number } }
 export interface ShopPayoutOutstanding {
   from: string;

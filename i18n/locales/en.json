@@ -2974,8 +2974,7 @@
   "shop_payouts": {
     "title": "Pay the shops",
     "date": "Sales date",
-    "today": "Today",
-    "hint": "Students pay by card; the money stays with the school. At the end of the day (about 17:00) pay each shop its net sales and record it here. Cancelled sales are not counted.",
+    "hint": "One row per shop and day. At the end of the day (about 17:00) pay each shop its net sales and record it. Cancelled sales are not counted.",
     "day_sales": "Net sales",
     "day_paid": "Paid",
     "day_owed": "Still to pay",
@@ -3004,9 +3003,10 @@
     "note": "Note",
     "amount_differs": "The amount differs from the net sales. Check it and give the reason in the note.",
     "confirm_paid": "Confirm paid",
-    "older_title": "Earlier days not paid yet",
-    "days_waiting": "{count} days ({from} – {to})",
-    "go_oldest": "Go to the oldest"
+    "all": "All",
+    "all_shops": "All shops",
+    "dates": "Dates",
+    "nothing_waiting": "Nothing waiting to be paid in this period 🎉"
   },
   "my_sales": {
     "title": "Sales & payouts",
