@@ -2883,6 +2883,20 @@
     "none": "No users have the point-of-sale permission yet. Create a role with only \"Use point of sale\" ticked under Settings › Permissions, then a user with that role.",
     "other_shop": "Currently sells for {shop} — saving moves them here",
     "inactive": "Account disabled",
-    "saved": "Sellers saved"
+    "saved": "Sellers saved",
+    "none_create": "No users have the point-of-sale permission yet. Use \"+ New seller account\" to open one for this shop.",
+    "new": "New seller account",
+    "new_hint": "The new account is bound to this shop right away. Name and phone come from the tenant details; change them if needed.",
+    "no_role": "No role has \"Use point of sale\" yet. Create one first under Settings › Permissions.",
+    "name_lo": "Name (Lao)",
+    "name_en": "Name (English)",
+    "phone": "Phone (used to sign in)",
+    "role": "Role",
+    "choose_role": "— Choose a role —",
+    "password": "Password (at least 6 characters)",
+    "role_more": "This role has {count} permissions, not only the point of sale. Make sure the seller should have them.",
+    "login_hint": "The seller signs in with this phone and password and lands on this shop's point of sale. Give them the password yourself.",
+    "create": "Create account",
+    "created": "{name} can now sell for this shop"
   }
 }

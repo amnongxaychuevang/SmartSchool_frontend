@@ -28,6 +28,8 @@ export interface ShopSeller {
   assigned: boolean;
   otherShop: { shopNameEn: string; shopNameLo: string } | null;
 }
+/** A role a seller account can have (has finance.pos); permissionCount > 1 means it can do more than sell. */
+export interface SellerRole { roleId: number; nameEn: string; nameLo: string; permissionCount: number }
 
 export const financeRepository = {
   // Wallets
@@ -237,8 +239,14 @@ export const financeRepository = {
   },
 
   async getShopSellers(shopId: number) {
-    const res = await useApiClient()<ApiResponse<{ sellers: ShopSeller[] }>>(`/shops/${shopId}/sellers`);
-    return res.data.sellers;
+    const res = await useApiClient()<ApiResponse<{ sellers: ShopSeller[]; roles: SellerRole[] }>>(`/shops/${shopId}/sellers`);
+    return res.data;
+  },
+
+  /** Opens a login account for a seller, already bound to the shop. */
+  async createShopSeller(shopId: number, payload: { fullNameLo: string; fullNameEn: string; phoneNumber?: string; email?: string; roleId: number; password: string }) {
+    const res = await useApiClient()<ApiResponse<{ user: { userId: number }; sellers: ShopSeller[] }>>(`/shops/${shopId}/sellers/new`, { method: 'POST', body: payload });
+    return res.data;
   },
 
   async setShopSellers(shopId: number, userIds: number[]) {
