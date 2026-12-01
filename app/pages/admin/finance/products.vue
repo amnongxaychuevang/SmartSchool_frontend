@@ -17,18 +17,9 @@
       </FormField>
 
       <SearchInput v-model="search" class="w-full sm:w-64" :placeholder="$t('shop_products.search')" />
-      <div class="inline-flex flex-wrap rounded-lg border border-line bg-surface p-0.5 text-xs">
-        <button
-          v-for="tab in categoryTabs"
-          :key="tab.id"
-          type="button"
-          class="px-3 py-1.5 rounded-md font-semibold transition-colors"
-          :class="category === tab.id ? 'bg-primary-soft text-primary-ink' : 'text-ink-muted hover:text-ink'"
-          @click="category = tab.id"
-        >
-          {{ tab.label }}
-        </button>
-      </div>
+      <AppSelect v-model="category" class="input-field w-full sm:w-52" :aria-label="$t('shop_products.category')">
+        <option v-for="tab in categoryTabs" :key="tab.id" :value="tab.id">{{ tab.id === 'all' ? $t('shop_products.all_categories') : tab.label }}</option>
+      </AppSelect>
       <button v-if="canEdit" type="button" class="btn-secondary text-xs" :disabled="!shopId" @click="catModal.open = true">
         <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M7 7h.01M7 3h5a1.99 1.99 0 011.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A2 2 0 013 12V7a4 4 0 014-4z" /></svg>
         {{ $t('shop_products.manage_categories') }}

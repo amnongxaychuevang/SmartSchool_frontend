@@ -2925,6 +2925,7 @@
     "add_category": "Add category",
     "product_count": "{count} products",
     "no_category": "No category",
-    "delete_category_confirm": "Delete the category \"{name}\"? Its {count} products stay, without a category."
+    "delete_category_confirm": "Delete the category \"{name}\"? Its {count} products stay, without a category.",
+    "all_categories": "All categories"
   }
 }

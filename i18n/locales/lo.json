@@ -2925,6 +2925,7 @@
     "add_category": "ເພີ່ມໝວດ",
     "product_count": "{count} ສິນຄ້າ",
     "no_category": "ບໍ່ມີໝວດ",
-    "delete_category_confirm": "ລຶບໝວດ \"{name}\"? ສິນຄ້າ {count} ລາຍການໃນໝວດນີ້ຍັງຢູ່ ແຕ່ຈະບໍ່ມີໝວດ."
+    "delete_category_confirm": "ລຶບໝວດ \"{name}\"? ສິນຄ້າ {count} ລາຍການໃນໝວດນີ້ຍັງຢູ່ ແຕ່ຈະບໍ່ມີໝວດ.",
+    "all_categories": "ທຸກໝວດ"
   }
 }
