@@ -284,7 +284,8 @@
             <li
               v-for="item in history"
               :key="item.logId"
-              class="px-2.5 py-1.5 rounded-md border border-line bg-surface text-xs min-w-0"
+              class="px-2.5 py-1.5 rounded-md border border-line border-l-4 text-xs min-w-0 transition-[background-color,box-shadow] duration-1000"
+              :class="[accentClass(item), fresh.has(item.logId) ? 'bg-primary-soft ring-2 ring-primary/40' : 'bg-surface']"
             >
               <!-- Two short lines: direction + name, then code (+ gate) + time -->
               <div class="flex items-center gap-1.5 min-w-0">
@@ -479,6 +480,22 @@ async function loadToday() {
   }
 }
 
+// Left edge colour, readable from a distance: orange late/early, green in, blue out.
+const accentClass = (item: HistoryItem) =>
+  item.late || item.early ? 'border-l-warning' : item.logType === 'check_in' ? 'border-l-success' : 'border-l-primary';
+
+// Cards that just arrived are highlighted for a few seconds, then fade back.
+const fresh = ref(new Set<number>());
+const FRESH_MS = 3000;
+function markFresh(logId: number) {
+  fresh.value = new Set(fresh.value).add(logId);
+  setTimeout(() => {
+    const next = new Set(fresh.value);
+    next.delete(logId);
+    fresh.value = next;
+  }, FRESH_MS);
+}
+
 /** Adds a recorded scan (this gate's, or one pushed by the socket) unless already listed or out of scope. */
 function addScan(data: ScanResult) {
   if (data.duplicate || !data.logId) return;
@@ -489,6 +506,7 @@ function addScan(data: ScanResult) {
   else counts.value.checkOut += 1;
   // Newest first: only page 1 shows it; later pages shift on their next load.
   if (page.value !== 1) return;
+  markFresh(data.logId);
   history.value.unshift({
     logId: data.logId,
     name: studentDisplayName(data.student),
