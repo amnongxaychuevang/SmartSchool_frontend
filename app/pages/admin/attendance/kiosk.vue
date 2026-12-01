@@ -157,16 +157,14 @@
                 class="w-36 h-36 rounded-full ring-4 ring-surface bg-primary-soft text-primary-ink flex items-center justify-center text-5xl font-black shadow-float"
                 aria-hidden="true"
               >
-                {{ (lastScan.student?.fullNameEn || 'S').charAt(0).toUpperCase() }}
+                {{ nameInitial(studentDisplayName(lastScan.student)) }}
               </div>
 
+              <!-- One name only, in the interface language -->
               <div class="min-w-0 w-full">
                 <h2 class="text-2xl font-black text-ink line-clamp-2 break-words">
                   {{ studentDisplayName(lastScan.student) }}
                 </h2>
-                <p v-if="locale === 'lo' && lastScan.student?.fullNameEn" class="text-sm text-ink-muted mt-0.5 truncate">
-                  {{ lastScan.student.fullNameEn }}
-                </p>
               </div>
 
               <dl class="w-full grid grid-cols-3 rounded-md border border-line bg-surface-2 divide-x divide-line">
@@ -419,6 +417,11 @@ watch(locale, () => sound.preload());
 const studentDisplayName = (s?: ScanResult['student']) => {
   if (!s) return t('attendance_simulator.card');
   return (locale.value === 'lo' ? s.fullNameLo : s.fullNameEn) || s.fullNameEn || s.studentCode;
+};
+// First letter for the photo placeholder; skips Lao title words (ທ້າວ, ນາງ) and leading vowels (ເ ແ ໂ ໃ ໄ).
+const nameInitial = (name: string) => {
+  const bare = name.replace(/^(ທ້າວ|ທ່ານ|ນາງ|ນ\.|ທ\.)\s*/, '').replace(/^[ເແໂໃໄ]+/, '');
+  return (bare.charAt(0) || '?').toUpperCase();
 };
 
 // Readers type through the Windows layout; read the physical keys so a Lao layout still works.
