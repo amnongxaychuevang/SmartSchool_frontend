@@ -1876,7 +1876,12 @@
     "month_9": "September",
     "month_10": "October",
     "month_11": "November",
-    "month_12": "December"
+    "month_12": "December",
+    "import_holidays": "Import {year} public holidays",
+    "import_go": "Import",
+    "import_confirm": "Add the {year} Lao public holidays announced by the Prime Minister's Office to the school calendar. Dates already there are skipped.",
+    "import_done": "Added {added} holidays, skipped {skipped} (already there).",
+    "import_check": "Please check against this year's notice and add any holidays announced later (e.g. religious festivals) yourself."
   },
   "receipt": {
     "title": "Receipt",
@@ -2822,5 +2827,12 @@
     "empty": "No early dismissals this month",
     "delete_title": "Delete this early dismissal?",
     "delete_message": "Delete the entry for {cls} on {date}? Students who left before the normal end will count as leaving early again."
+  },
+  "holiday_reminder": {
+    "title": "Day-off reminders",
+    "subtitle": "Tell everyone (staff, teachers, parents) on the last school day before the school is closed — e.g. Friday for a Monday holiday. Sent as an in-app notification.",
+    "enabled": "Send day-off reminders",
+    "send_time": "Send time",
+    "saved": "Saved"
   }
 }

@@ -58,6 +58,13 @@ export const ATTENDANCE_SCAN_DEFAULTS: AttendanceScanSettings = {
   duplicateSeconds: 60, minStayMinutes: 30, schoolStart: '08:00', schoolEnd: '17:00', lunchBreak: true, lunchStart: '12:00', lunchEnd: '13:00',
 };
 
+/** Tell everyone (in-app) on the school day before a day off. */
+export interface HolidayReminderSettings {
+  enabled: boolean;
+  sendTime: string; // "HH:MM"
+}
+export const HOLIDAY_REMINDER_DEFAULTS: HolidayReminderSettings = { enabled: true, sendTime: '16:00' };
+
 /** Automatic reminders to parents about unpaid fees, before and after the due date. */
 export interface FeeReminderSettings {
   enabled: boolean;
@@ -87,6 +94,7 @@ export const useSettingsStore = defineStore("settings", {
     notificationChannel: { default: "whatsapp" } as NotificationChannelConfig,
     paymentInfo: null as PaymentInfo | null,
     autoAbsence: null as AutoAbsenceSettings | null,
+    holidayReminder: null as HolidayReminderSettings | null,
     attendanceScan: null as AttendanceScanSettings | null,
     // Low wallet balance alert for parents who set no threshold themselves; null = off.
     lowBalanceDefault: null as number | null,
@@ -106,6 +114,7 @@ export const useSettingsStore = defineStore("settings", {
         this.notificationChannel = data.notificationChannel as NotificationChannelConfig;
       if (data.paymentInfo) this.paymentInfo = data.paymentInfo as PaymentInfo;
       if (data.autoAbsence) this.autoAbsence = data.autoAbsence as AutoAbsenceSettings;
+      if (data.holidayReminder) this.holidayReminder = data.holidayReminder as HolidayReminderSettings;
       if (data.attendanceScan) this.attendanceScan = data.attendanceScan as AttendanceScanSettings;
       if (data.feeReminders) this.feeReminders = data.feeReminders as FeeReminderSettings;
       this.lowBalanceDefault = (data.lowBalanceAlert as { defaultThreshold?: number | null } | undefined)?.defaultThreshold ?? null;
@@ -135,6 +144,11 @@ export const useSettingsStore = defineStore("settings", {
     async saveAttendanceScan(value: AttendanceScanSettings) {
       await settingsRepository.updateSettings({ attendanceScan: value });
       this.attendanceScan = { ...value };
+    },
+
+    async saveHolidayReminder(value: HolidayReminderSettings) {
+      await settingsRepository.updateSettings({ holidayReminder: value });
+      this.holidayReminder = { ...value };
     },
 
     async saveAutoAbsence(value: AutoAbsenceSettings) {

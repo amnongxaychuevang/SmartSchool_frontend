@@ -132,6 +132,29 @@
         </form>
       </section>
 
+      <!-- Day-off reminder to everyone -->
+      <section v-show="activeTab === 'attendance'" class="panel p-6 max-w-3xl flex flex-col gap-5" aria-labelledby="holiday-reminder-title">
+        <div>
+          <h2 id="holiday-reminder-title" class="text-base font-bold text-ink">{{ $t('holiday_reminder.title') }}</h2>
+          <p class="text-sm text-ink-muted mt-1">{{ $t('holiday_reminder.subtitle') }}</p>
+        </div>
+        <form class="flex flex-wrap items-end gap-5" @submit.prevent="handleHolidayReminderSave">
+          <label class="flex items-center gap-3 cursor-pointer">
+            <input v-model="holidayForm.enabled" type="checkbox" class="h-4 w-4 accent-primary">
+            <span class="text-sm font-semibold">{{ $t('holiday_reminder.enabled') }}</span>
+          </label>
+          <div class="flex flex-col gap-1.5">
+            <label for="holiday-time" class="text-xs font-semibold text-ink-muted uppercase tracking-wider">{{ $t('holiday_reminder.send_time') }}</label>
+            <input id="holiday-time" v-model="holidayForm.sendTime" type="time" required class="input-field tnum w-40" :disabled="!holidayForm.enabled">
+          </div>
+          <div class="flex items-center gap-3 ml-auto">
+            <span v-if="holidaySaved" class="text-xs text-success">{{ $t('holiday_reminder.saved') }}</span>
+            <button type="submit" :disabled="savingHoliday" class="btn-primary">{{ savingHoliday ? $t('common.saving') : $t('settings.save') }}</button>
+          </div>
+          <p v-if="holidayError" role="alert" class="w-full text-sm text-danger">{{ holidayError }}</p>
+        </form>
+      </section>
+
       <!-- Automatic absence at the daily cut-off -->
       <section v-show="activeTab === 'attendance'" id="panel-attendance" role="tabpanel" aria-labelledby="tab-attendance" class="panel p-6 max-w-3xl flex flex-col gap-5">
         <p class="text-sm text-ink-muted">{{ $t('auto_absence.subtitle') }}</p>
@@ -421,7 +444,7 @@
 
 <script setup lang="ts">
 import { reactive, ref, computed, onMounted } from 'vue';
-import { useSettingsStore, ATTENDANCE_SCAN_DEFAULTS, type AttendanceScanSettings, type AutoAbsenceSettings, type FeeReminderSettings } from '../../../application/stores/settings';
+import { useSettingsStore, HOLIDAY_REMINDER_DEFAULTS, ATTENDANCE_SCAN_DEFAULTS, type AttendanceScanSettings, type AutoAbsenceSettings, type FeeReminderSettings } from '../../../application/stores/settings';
 import { useAuthStore } from '../../../application/stores/auth';
 import { hasPermission } from '../../../components/layout/adminNav';
 import { settingsRepository } from '../../../infrastructure/api/SettingsRepository';
@@ -517,6 +540,7 @@ const load = async () => {
       notifyParents: aa?.notifyParents ?? true,
     });
     Object.assign(scanForm, ATTENDANCE_SCAN_DEFAULTS, settingsStore.attendanceScan ?? {});
+    Object.assign(holidayForm, HOLIDAY_REMINDER_DEFAULTS, settingsStore.holidayReminder ?? {});
   } catch (err) {
     loadError.value = getErrorMessage(err);
   } finally {
@@ -648,6 +672,27 @@ const handleLowBalanceSave = async () => {
 
 const handlePaymentTabSave = async () => {
   await Promise.all([handlePaymentSave(), handleLowBalanceSave()]);
+};
+
+// ── Day-off reminder ──
+const holidayForm = reactive({ ...HOLIDAY_REMINDER_DEFAULTS });
+const savingHoliday = ref(false);
+const holidaySaved = ref(false);
+const holidayError = ref('');
+
+const handleHolidayReminderSave = async () => {
+  savingHoliday.value = true;
+  holidaySaved.value = false;
+  holidayError.value = '';
+  try {
+    await settingsStore.saveHolidayReminder({ enabled: holidayForm.enabled, sendTime: holidayForm.sendTime });
+    holidaySaved.value = true;
+    setTimeout(() => { holidaySaved.value = false; }, 3000);
+  } catch (err) {
+    holidayError.value = getErrorMessage(err, t('settings_ui.save_error'));
+  } finally {
+    savingHoliday.value = false;
+  }
 };
 
 // ── Gate scans ──
