@@ -514,7 +514,11 @@
     "stats_in": "Checked In",
     "stats_out": "Checked Out",
     "current_time": "Current Time",
-    "gate_name": "Gate"
+    "gate_name": "Gate",
+    "already_scanned": "Already scanned — not recorded again",
+    "already_scanned_note": "This card was scanned at {time}",
+    "min_stay_note": "Checked in at {time} — not recorded as leaving yet",
+    "rate_limited": "Scanning too fast, please wait {seconds} seconds"
   },
   "reports_detail": {
     "attendance_analytics": "Attendance Analytics",
@@ -1222,7 +1226,8 @@
       "payroll_item": "Payroll item",
       "payroll_period": "Payroll period",
       "promotion": "Promotion",
-      "school_event": "School event"
+      "school_event": "School event",
+      "settings": "Settings"
     }
   },
   "forms": {
@@ -2721,5 +2726,14 @@
     "registered_success": "Student registered for Summer classes successfully!",
     "course_saved": "Summer course saved successfully",
     "course_deleted": "Summer course deleted successfully"
+  },
+  "scan_settings": {
+    "title": "Gate card scans",
+    "subtitle": "Stops repeat scans from being recorded as check-in/check-out and from notifying parents twice.",
+    "duplicate_seconds": "Repeat-scan window (seconds)",
+    "duplicate_hint": "Scanning the same card again within this time is not recorded (5–3600).",
+    "min_stay_minutes": "Minimum stay (minutes)",
+    "min_stay_hint": "After a check-in, scans within this time are not counted as leaving. 0 = off.",
+    "saved": "Scan settings saved"
   }
 }

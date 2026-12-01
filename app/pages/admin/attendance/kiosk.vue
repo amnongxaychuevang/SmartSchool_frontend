@@ -105,28 +105,40 @@
         <transition name="pop" mode="out-in">
           <div
             v-if="lastScan"
-            :key="lastScan.studentId + '-' + lastScan.time"
+            :key="lastScan.studentId + '-' + lastScan.time + (lastScan.duplicate ? '-dup' : '')"
             class="w-full max-w-xl rounded-3xl p-8 border-2 shadow-2xl transition-all"
-            :class="lastScan.logType === 'check_in'
-              ? 'bg-gradient-to-b from-emerald-950/80 to-slate-900 border-emerald-500/50 shadow-emerald-950/50'
-              : 'bg-gradient-to-b from-blue-950/80 to-slate-900 border-blue-500/50 shadow-blue-950/50'"
+            :class="lastScan.duplicate
+              ? 'bg-gradient-to-b from-amber-950/80 to-slate-900 border-amber-500/50 shadow-amber-950/50'
+              : lastScan.logType === 'check_in'
+                ? 'bg-gradient-to-b from-emerald-950/80 to-slate-900 border-emerald-500/50 shadow-emerald-950/50'
+                : 'bg-gradient-to-b from-blue-950/80 to-slate-900 border-blue-500/50 shadow-blue-950/50'"
           >
             <!-- Badge -->
             <div class="text-center mb-6">
               <span
                 class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-sm font-black uppercase tracking-wider shadow-lg"
-                :class="lastScan.logType === 'check_in'
-                  ? 'bg-emerald-500 text-slate-950 shadow-emerald-500/30'
-                  : 'bg-blue-500 text-white shadow-blue-500/30'"
+                :class="lastScan.duplicate
+                  ? 'bg-amber-400 text-slate-950 shadow-amber-500/30'
+                  : lastScan.logType === 'check_in'
+                    ? 'bg-emerald-500 text-slate-950 shadow-emerald-500/30'
+                    : 'bg-blue-500 text-white shadow-blue-500/30'"
               >
-                <svg v-if="lastScan.logType === 'check_in'" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
+                <svg v-if="lastScan.duplicate" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <svg v-else-if="lastScan.logType === 'check_in'" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
                 </svg>
                 <svg v-else class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7" />
                 </svg>
-                {{ lastScan.logType === 'check_in' ? $t('attendance_simulator.welcome_in') : $t('attendance_simulator.welcome_out') }}
+                {{ lastScan.duplicate
+                  ? $t('attendance_simulator.already_scanned')
+                  : lastScan.logType === 'check_in' ? $t('attendance_simulator.welcome_in') : $t('attendance_simulator.welcome_out') }}
               </span>
+              <p v-if="lastScan.duplicate" class="mt-3 text-sm text-amber-200">
+                {{ $t(lastScan.duplicateReason === 'min_stay' ? 'attendance_simulator.min_stay_note' : 'attendance_simulator.already_scanned_note', { time: f.time(lastScan.time) }) }}
+              </p>
             </div>
 
             <div class="flex flex-col sm:flex-row items-center gap-6">
@@ -280,7 +292,7 @@ import { useI18n } from 'vue-i18n';
 import type { ApiResponse } from '../../../infrastructure/api/types';
 import type { ScanResult } from '../../../domain/models/School';
 import { useFormat } from '../../../composables/useFormat';
-import { getErrorMessage } from '../../../utils/errors';
+import { getScanErrorMessage } from '../../../utils/errors';
 import { useApiClient } from '../../../infrastructure/api/apiClient';
 import { API_ENDPOINTS } from '../../../infrastructure/api/endpoints';
 import { useSettingsStore } from '../../../application/stores/settings';
@@ -374,6 +386,11 @@ function playSuccessChime() {
   playTone(783.99, 'sine', 0.25, 200); // G5
 }
 
+// Repeat scan: one soft low tone, clearly not the success chime.
+function playRepeatTone() {
+  playTone(440, 'sine', 0.18, 0);
+}
+
 function playErrorBuzzer() {
   playTone(180, 'sawtooth', 0.2, 0);
   playTone(140, 'sawtooth', 0.3, 120);
@@ -426,21 +443,26 @@ async function handleScan() {
 
     const data = res.data;
     lastScan.value = data;
-    playSuccessChime();
 
-    sessionHistory.value.unshift({
-      name: studentDisplayName(data.student),
-      code: data.student?.studentCode || '',
-      logType: data.logType,
-      time: data.time,
-    });
+    if (data.duplicate) {
+      // Nothing was recorded, so it is not added to this session's history or counts.
+      playRepeatTone();
+    } else {
+      playSuccessChime();
+      sessionHistory.value.unshift({
+        name: studentDisplayName(data.student),
+        code: data.student?.studentCode || '',
+        logType: data.logType,
+        time: data.time,
+      });
+    }
 
     if (clearTimer) clearTimeout(clearTimer);
     clearTimer = setTimeout(() => {
       lastScan.value = null;
     }, 4500);
   } catch (err) {
-    const msg = getErrorMessage(err);
+    const msg = getScanErrorMessage(err, t);
     scanError.value = msg;
     playErrorBuzzer();
 

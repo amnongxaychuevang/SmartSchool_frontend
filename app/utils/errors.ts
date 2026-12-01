@@ -23,3 +23,20 @@ export function getErrorMessage(err: unknown, fallback = 'An error occurred'): s
   if (typeof err === 'string' && err) return err;
   return fallback;
 }
+
+// The API's JSON error body ({ message, code, ... }) from a $fetch error, if any.
+export function getErrorData(err: unknown): Record<string, unknown> | null {
+  if (!err || typeof err !== 'object') return null;
+  const e = err as { data?: unknown; response?: { _data?: unknown } };
+  const data = e.data ?? e.response?._data;
+  return data && typeof data === 'object' ? (data as Record<string, unknown>) : null;
+}
+
+// Gate scan errors: the per-gate rate limit becomes a translated "wait N seconds".
+export function getScanErrorMessage(err: unknown, t: (key: string, params?: Record<string, unknown>) => string): string {
+  const data = getErrorData(err);
+  if (data?.code === 'SCAN_RATE_LIMIT') {
+    return t('attendance_simulator.rate_limited', { seconds: Number(data.retryAfter) || 60 });
+  }
+  return getErrorMessage(err);
+}

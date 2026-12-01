@@ -43,6 +43,13 @@ export interface AutoAbsenceSettings {
   notifyParents: boolean;
 }
 
+/** Gate scans: repeat-scan window and minimum stay after a check-in before a check-out counts. */
+export interface AttendanceScanSettings {
+  duplicateSeconds: number; // 5 … 3600
+  minStayMinutes: number; // 0 (off) … 600
+}
+export const ATTENDANCE_SCAN_DEFAULTS: AttendanceScanSettings = { duplicateSeconds: 60, minStayMinutes: 30 };
+
 /** Automatic reminders to parents about unpaid fees, before and after the due date. */
 export interface FeeReminderSettings {
   enabled: boolean;
@@ -72,6 +79,7 @@ export const useSettingsStore = defineStore("settings", {
     notificationChannel: { default: "whatsapp" } as NotificationChannelConfig,
     paymentInfo: null as PaymentInfo | null,
     autoAbsence: null as AutoAbsenceSettings | null,
+    attendanceScan: null as AttendanceScanSettings | null,
     // Low wallet balance alert for parents who set no threshold themselves; null = off.
     lowBalanceDefault: null as number | null,
     feeReminders: null as FeeReminderSettings | null,
@@ -90,6 +98,7 @@ export const useSettingsStore = defineStore("settings", {
         this.notificationChannel = data.notificationChannel as NotificationChannelConfig;
       if (data.paymentInfo) this.paymentInfo = data.paymentInfo as PaymentInfo;
       if (data.autoAbsence) this.autoAbsence = data.autoAbsence as AutoAbsenceSettings;
+      if (data.attendanceScan) this.attendanceScan = data.attendanceScan as AttendanceScanSettings;
       if (data.feeReminders) this.feeReminders = data.feeReminders as FeeReminderSettings;
       this.lowBalanceDefault = (data.lowBalanceAlert as { defaultThreshold?: number | null } | undefined)?.defaultThreshold ?? null;
       this.loaded = true;
@@ -113,6 +122,11 @@ export const useSettingsStore = defineStore("settings", {
     async saveLowBalanceDefault(defaultThreshold: number | null) {
       await settingsRepository.updateSettings({ lowBalanceAlert: { defaultThreshold } });
       this.lowBalanceDefault = defaultThreshold;
+    },
+
+    async saveAttendanceScan(value: AttendanceScanSettings) {
+      await settingsRepository.updateSettings({ attendanceScan: value });
+      this.attendanceScan = { ...value };
     },
 
     async saveAutoAbsence(value: AutoAbsenceSettings) {

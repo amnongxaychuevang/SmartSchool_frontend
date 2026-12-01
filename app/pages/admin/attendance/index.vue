@@ -77,9 +77,11 @@
           <div
             v-if="kioskLastScan"
             class="panel p-4 sm:p-5 rounded-2xl transition-all shadow-md"
-            :class="kioskLastScan.logType === 'check_in'
-              ? 'bg-gradient-to-br from-emerald-500/15 via-emerald-500/5 to-transparent border-emerald-500/30'
-              : 'bg-gradient-to-br from-blue-500/15 via-blue-500/5 to-transparent border-blue-500/30'"
+            :class="kioskLastScan.duplicate
+              ? 'bg-warning-soft border-warning-line'
+              : kioskLastScan.logType === 'check_in'
+                ? 'bg-gradient-to-br from-emerald-500/15 via-emerald-500/5 to-transparent border-emerald-500/30'
+                : 'bg-gradient-to-br from-blue-500/15 via-blue-500/5 to-transparent border-blue-500/30'"
           >
             <div class="flex flex-col sm:flex-row items-center gap-4 sm:gap-5">
               <!-- Student Photo / Avatar -->
@@ -100,9 +102,12 @@
                 <!-- Check badge icon -->
                 <span
                   class="absolute -bottom-1.5 -right-1.5 w-7 h-7 rounded-full flex items-center justify-center text-white shadow-md font-bold"
-                  :class="kioskLastScan.logType === 'check_in' ? 'bg-emerald-500' : 'bg-blue-500'"
+                  :class="kioskLastScan.duplicate ? 'bg-warning' : kioskLastScan.logType === 'check_in' ? 'bg-emerald-500' : 'bg-blue-500'"
                 >
-                  <svg v-if="kioskLastScan.logType === 'check_in'" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <svg v-if="kioskLastScan.duplicate" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                  <svg v-else-if="kioskLastScan.logType === 'check_in'" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
                   </svg>
                   <svg v-else class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -115,12 +120,19 @@
               <div class="flex-1 text-center sm:text-left min-w-0">
                 <span
                   class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider mb-1.5"
-                  :class="kioskLastScan.logType === 'check_in'
-                    ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300'
-                    : 'bg-blue-500/20 text-blue-700 dark:text-blue-300'"
+                  :class="kioskLastScan.duplicate
+                    ? 'bg-warning/20 text-warning'
+                    : kioskLastScan.logType === 'check_in'
+                      ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300'
+                      : 'bg-blue-500/20 text-blue-700 dark:text-blue-300'"
                 >
-                  {{ kioskLastScan.logType === 'check_in' ? $t('attendance_simulator.welcome_in') : $t('attendance_simulator.welcome_out') }}
+                  {{ kioskLastScan.duplicate
+                    ? $t('attendance_simulator.already_scanned')
+                    : kioskLastScan.logType === 'check_in' ? $t('attendance_simulator.welcome_in') : $t('attendance_simulator.welcome_out') }}
                 </span>
+                <p v-if="kioskLastScan.duplicate" class="text-xs text-warning mb-1">
+                  {{ $t(kioskLastScan.duplicateReason === 'min_stay' ? 'attendance_simulator.min_stay_note' : 'attendance_simulator.already_scanned_note', { time: f.time(kioskLastScan.time) }) }}
+                </p>
 
                 <h3 class="text-lg sm:text-xl font-black text-ink truncate">
                   {{ studentDisplayName(kioskLastScan.student) }}
@@ -455,7 +467,7 @@ import type { ApiResponse } from "../../../infrastructure/api/types";
 import type { ScanResult } from "../../../domain/models/School";
 import type { Card } from "../../../domain/models/Academics";
 import { useFormat } from "../../../composables/useFormat";
-import { getErrorMessage } from "../../../utils/errors";
+import { getErrorMessage, getScanErrorMessage } from "../../../utils/errors";
 import { useApiClient } from "../../../infrastructure/api/apiClient";
 import { API_ENDPOINTS } from "../../../infrastructure/api/endpoints";
 import { academicsRepository } from "../../../infrastructure/api/AcademicsRepository";
@@ -498,6 +510,11 @@ function playSuccessChime() {
   playTone(523.25, 'sine', 0.12, 0);   // C5
   playTone(659.25, 'sine', 0.12, 100); // E5
   playTone(783.99, 'sine', 0.25, 200); // G5
+}
+
+// Repeat scan: one soft low tone, clearly not the success chime.
+function playRepeatTone() {
+  playTone(440, 'sine', 0.18, 0);
 }
 
 function playErrorBuzzer() {
@@ -680,6 +697,16 @@ async function processCardUid(uid: string) {
 
     const scanData = res.data;
     kioskLastScan.value = scanData;
+    if (kioskClearTimer) clearTimeout(kioskClearTimer);
+    kioskClearTimer = setTimeout(() => {
+      kioskLastScan.value = null;
+    }, 7000);
+
+    // A repeat scan recorded nothing: no history entry, no count.
+    if (scanData.duplicate) {
+      playRepeatTone();
+      return true;
+    }
     playSuccessChime();
 
     const studentInfo = scanData.student;
@@ -699,14 +726,9 @@ async function processCardUid(uid: string) {
       time: scanData.time,
     });
 
-    if (kioskClearTimer) clearTimeout(kioskClearTimer);
-    kioskClearTimer = setTimeout(() => {
-      kioskLastScan.value = null;
-    }, 7000);
-
     return true;
   } catch (err) {
-    const msg = getErrorMessage(err);
+    const msg = getScanErrorMessage(err, t);
     kioskError.value = msg;
     error.value = msg;
     playErrorBuzzer();

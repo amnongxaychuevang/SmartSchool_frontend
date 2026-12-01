@@ -190,6 +190,39 @@
         </form>
       </section>
 
+      <!-- Gate scans: repeat-scan guard -->
+      <section v-show="activeTab === 'attendance'" class="panel p-6 max-w-3xl flex flex-col gap-5" aria-labelledby="scan-settings-title">
+        <div>
+          <h2 id="scan-settings-title" class="text-base font-bold text-ink">{{ $t('scan_settings.title') }}</h2>
+          <p class="text-sm text-ink-muted mt-1">{{ $t('scan_settings.subtitle') }}</p>
+        </div>
+
+        <form class="flex flex-col gap-5" @submit.prevent="handleScanSettingsSave">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="flex flex-col gap-1.5">
+              <label for="scan-duplicate" class="text-xs font-semibold text-ink-muted uppercase tracking-wider">{{ $t('scan_settings.duplicate_seconds') }}</label>
+              <input id="scan-duplicate" v-model.number="scanForm.duplicateSeconds" type="number" min="5" max="3600" step="1" required class="input-field tnum w-40">
+              <p class="text-xs text-ink-subtle">{{ $t('scan_settings.duplicate_hint') }}</p>
+            </div>
+            <div class="flex flex-col gap-1.5">
+              <label for="scan-min-stay" class="text-xs font-semibold text-ink-muted uppercase tracking-wider">{{ $t('scan_settings.min_stay_minutes') }}</label>
+              <input id="scan-min-stay" v-model.number="scanForm.minStayMinutes" type="number" min="0" max="600" step="1" required class="input-field tnum w-40">
+              <p class="text-xs text-ink-subtle">{{ $t('scan_settings.min_stay_hint') }}</p>
+            </div>
+          </div>
+
+          <p v-if="scanError" role="alert" class="text-sm text-danger">{{ scanError }}</p>
+
+          <div class="flex flex-wrap items-center justify-end gap-3">
+            <span v-if="scanSaved" class="text-xs text-success">{{ $t('scan_settings.saved') }}</span>
+            <button type="submit" :disabled="savingScan" class="btn-primary">
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+              {{ savingScan ? $t('common.saving') : $t('settings.save') }}
+            </button>
+          </div>
+        </form>
+      </section>
+
       <!-- Automatic fee reminders -->
       <section v-show="activeTab === 'fees'" id="panel-fees" role="tabpanel" aria-labelledby="tab-fees" class="panel p-6 max-w-3xl flex flex-col gap-5">
         <p class="text-sm text-ink-muted">{{ $t('fee_reminders.subtitle') }}</p>
@@ -359,7 +392,7 @@
 
 <script setup lang="ts">
 import { reactive, ref, computed, onMounted } from 'vue';
-import { useSettingsStore, type AutoAbsenceSettings, type FeeReminderSettings } from '../../../application/stores/settings';
+import { useSettingsStore, ATTENDANCE_SCAN_DEFAULTS, type AttendanceScanSettings, type AutoAbsenceSettings, type FeeReminderSettings } from '../../../application/stores/settings';
 import { useAuthStore } from '../../../application/stores/auth';
 import { hasPermission } from '../../../components/layout/adminNav';
 import { settingsRepository } from '../../../infrastructure/api/SettingsRepository';
@@ -454,6 +487,7 @@ const load = async () => {
       schoolDays: [...(aa?.schoolDays ?? [1, 2, 3, 4, 5])],
       notifyParents: aa?.notifyParents ?? true,
     });
+    Object.assign(scanForm, settingsStore.attendanceScan ?? ATTENDANCE_SCAN_DEFAULTS);
   } catch (err) {
     loadError.value = getErrorMessage(err);
   } finally {
@@ -585,6 +619,30 @@ const handleLowBalanceSave = async () => {
 
 const handlePaymentTabSave = async () => {
   await Promise.all([handlePaymentSave(), handleLowBalanceSave()]);
+};
+
+// ── Gate scans ──
+const scanForm = reactive<AttendanceScanSettings>({ ...ATTENDANCE_SCAN_DEFAULTS });
+const savingScan = ref(false);
+const scanSaved = ref(false);
+const scanError = ref('');
+
+const handleScanSettingsSave = async () => {
+  savingScan.value = true;
+  scanSaved.value = false;
+  scanError.value = '';
+  try {
+    await settingsStore.saveAttendanceScan({
+      duplicateSeconds: Math.round(Number(scanForm.duplicateSeconds)),
+      minStayMinutes: Math.round(Number(scanForm.minStayMinutes)),
+    });
+    scanSaved.value = true;
+    setTimeout(() => { scanSaved.value = false; }, 3000);
+  } catch (err) {
+    scanError.value = getErrorMessage(err, t('settings_ui.save_error'));
+  } finally {
+    savingScan.value = false;
+  }
 };
 
 // ── Automatic absence ──

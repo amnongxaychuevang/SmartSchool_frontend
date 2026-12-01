@@ -75,6 +75,10 @@ export interface ScanResult {
   studentId: number;
   time: string;
   cardUid?: string;
+  /** A repeat scan: nothing was recorded; logType/time are those of the earlier log. */
+  duplicate?: boolean;
+  /** 'duplicate' = same card read again within seconds; 'min_stay' = tapped again soon after arriving. */
+  duplicateReason?: 'duplicate' | 'min_stay';
   student?: {
     fullNameLo: string;
     fullNameEn: string;

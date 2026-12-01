@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { getErrorMessage } from './errors';
+import { getErrorMessage, getScanErrorMessage } from './errors';
 
 describe('getErrorMessage', () => {
   it('prefers the API message carried by a $fetch error', () => {
@@ -16,5 +16,18 @@ describe('getErrorMessage', () => {
     expect(getErrorMessage('plain')).toBe('plain');
     expect(getErrorMessage(null, 'Failed to save')).toBe('Failed to save');
     expect(getErrorMessage({}, 'Failed to save')).toBe('Failed to save');
+  });
+});
+
+describe('getScanErrorMessage', () => {
+  const t = (key: string, params?: Record<string, unknown>) => `${key}:${params?.seconds}`;
+
+  it('turns the gate rate limit into a translated wait message', () => {
+    const err = { data: { success: false, code: 'SCAN_RATE_LIMIT', message: 'Too many scans', retryAfter: 12 } };
+    expect(getScanErrorMessage(err, t)).toBe('attendance_simulator.rate_limited:12');
+  });
+
+  it('keeps the API message for any other error', () => {
+    expect(getScanErrorMessage({ data: { message: 'Card not found' } }, t)).toBe('Card not found');
   });
 });
