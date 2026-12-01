@@ -2946,7 +2946,14 @@
     "order": "Order",
     "move_up": "Move up",
     "move_down": "Move down",
-    "new_category_link": "New category"
+    "no_photo": "No photo yet",
+    "new_photo": "New",
+    "photo_hint": "JPG, PNG or WebP. A landscape (4:3) photo looks best on the point of sale. You can also drop a photo here.",
+    "choose_photo": "Choose photo",
+    "change_photo": "Change photo",
+    "keep_old_photo": "Keep the old photo",
+    "saved_on_save": "saved when you press Save",
+    "on_sale_hint": "Turn off when sold out: it disappears from the point of sale."
   },
   "payment": {
     "cash": "Cash",

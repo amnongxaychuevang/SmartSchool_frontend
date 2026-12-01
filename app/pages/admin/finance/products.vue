@@ -97,21 +97,56 @@
             <option :value="0">{{ $t('shop_products.no_category') }}</option>
             <option v-for="c in categories" :key="c.categoryId" :value="c.categoryId">{{ pick(c.nameLo, c.nameEn) }}</option>
           </AppSelect>
-          <NuxtLink :to="categoriesLink" class="mt-1 inline-block text-xs font-semibold text-primary hover:underline">+ {{ $t('shop_products.new_category_link') }}</NuxtLink>
         </FormField>
         <FormField :label="`${$t('shop_products.price')} (₭)`" required for="pp-price">
           <input id="pp-price" v-model="priceText" required inputmode="numeric" class="input-field tnum font-semibold" placeholder="15,000">
         </FormField>
-        <FormField :label="$t('shop_products.photo')" for="pp-photo" class="sm:col-span-2">
-          <div class="flex items-center gap-3">
-            <img v-if="photoPreview" :src="photoPreview" alt="" class="w-14 h-14 rounded-lg object-cover border border-line">
-            <input id="pp-photo" type="file" accept="image/jpeg,image/png,image/webp" class="input-field" @change="onPhoto">
-            <button v-if="modal.product?.photoUrl && !photoFile" type="button" class="btn-secondary text-xs shrink-0" @click="removePhoto">{{ $t('shop_products.remove_photo') }}</button>
+        <div class="sm:col-span-2 flex flex-col gap-1.5">
+          <span class="text-sm font-semibold">{{ $t('shop_products.photo') }}</span>
+          <div
+            class="flex flex-col sm:flex-row gap-4 rounded-xl border-2 border-dashed p-3 transition-colors"
+            :class="dragging ? 'border-primary bg-primary-soft/40' : 'border-line bg-surface-2/40'"
+            @dragover.prevent="dragging = true"
+            @dragleave.prevent="dragging = false"
+            @drop.prevent="onDrop"
+          >
+            <!-- 4:3 like the point-of-sale tiles -->
+            <div class="relative w-full sm:w-48 aspect-[4/3] shrink-0 rounded-lg overflow-hidden bg-surface border border-line">
+              <img v-if="photoPreview" :src="photoPreview" alt="" class="absolute inset-0 w-full h-full max-w-none object-cover">
+              <div v-else class="absolute inset-0 flex flex-col items-center justify-center gap-1 text-ink-subtle">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-9 w-9" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
+                <span class="text-xs">{{ $t('shop_products.no_photo') }}</span>
+              </div>
+              <span v-if="photoFile" class="absolute top-1.5 left-1.5 rounded-full bg-primary text-white text-[10px] font-bold px-2 py-0.5">{{ $t('shop_products.new_photo') }}</span>
+            </div>
+            <div class="flex flex-col justify-center gap-2 min-w-0">
+              <p class="text-xs text-ink-muted">{{ $t('shop_products.photo_hint') }}</p>
+              <div class="flex flex-wrap gap-2">
+                <label for="pp-photo" class="btn-secondary text-xs cursor-pointer">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" /></svg>
+                  {{ photoPreview ? $t('shop_products.change_photo') : $t('shop_products.choose_photo') }}
+                </label>
+                <input id="pp-photo" ref="photoInput" type="file" accept="image/jpeg,image/png,image/webp" class="sr-only" @change="onPhoto">
+                <button v-if="photoFile" type="button" class="btn-secondary text-xs" @click="clearNewPhoto">{{ $t('shop_products.keep_old_photo') }}</button>
+                <button v-else-if="modal.product?.photoUrl" type="button" class="btn-secondary text-xs text-danger" @click="removePhoto">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                  {{ $t('shop_products.remove_photo') }}
+                </button>
+              </div>
+              <p v-if="photoFile" class="text-[11px] text-ink-subtle truncate">{{ photoFile.name }} · {{ $t('shop_products.saved_on_save') }}</p>
+            </div>
           </div>
-        </FormField>
-        <label class="sm:col-span-2 flex items-center gap-2 text-sm">
-          <input v-model="form.isAvailable" type="checkbox" class="h-4 w-4 accent-primary">
-          {{ $t('shop_products.on_sale') }}
+        </div>
+        <!-- On sale: the same switch as in the table -->
+        <label class="sm:col-span-2 flex items-center justify-between gap-3 rounded-lg border border-line px-3 py-2.5 cursor-pointer">
+          <span>
+            <span class="block text-sm font-semibold">{{ $t('shop_products.on_sale') }}</span>
+            <span class="block text-xs text-ink-muted">{{ $t('shop_products.on_sale_hint') }}</span>
+          </span>
+          <span class="relative inline-flex items-center shrink-0">
+            <input v-model="form.isAvailable" type="checkbox" class="sr-only peer">
+            <span class="w-10 h-6 bg-slate-300 rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-4 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-success" />
+          </span>
         </label>
         <p v-if="modal.error" role="alert" class="sm:col-span-2 text-sm text-danger">{{ modal.error }}</p>
       </form>
@@ -174,8 +209,6 @@ const categoryTabs = computed(() => [
   ...categories.value.map((c) => ({ id: c.categoryId, label: pick(c.nameLo, c.nameEn) })),
   ...(products.value.some((p) => !p.categoryId) ? [{ id: 'none' as const, label: t('shop_products.no_category') }] : []),
 ]);
-// The categories page, for the same shop (staff pick it in the URL).
-const categoriesLink = computed(() => (staffShopId.value ? `/admin/finance/categories?shopId=${staffShopId.value}` : '/admin/finance/categories'));
 const filtered = computed(() => {
   const q = search.value.trim().toLowerCase();
   return products.value.filter((p) =>
@@ -229,7 +262,19 @@ const priceText = computed({
 });
 const photoFile = ref<File | null>(null);
 const photoPreview = computed(() => (photoFile.value ? URL.createObjectURL(photoFile.value) : modal.product?.photoUrl ? mediaUrl(modal.product.photoUrl) ?? '' : ''));
+const photoInput = ref<HTMLInputElement | null>(null);
+const dragging = ref(false);
+const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const onPhoto = (e: Event) => { photoFile.value = (e.target as HTMLInputElement).files?.[0] ?? null; };
+function onDrop(e: DragEvent) {
+  dragging.value = false;
+  const file = e.dataTransfer?.files?.[0];
+  if (file && IMAGE_TYPES.includes(file.type)) photoFile.value = file;
+}
+function clearNewPhoto() {
+  photoFile.value = null;
+  if (photoInput.value) photoInput.value.value = '';
+}
 
 function openCreate() {
   Object.assign(form, { nameLo: '', nameEn: '', categoryId: typeof category.value === 'number' ? category.value : 0, price: 0, isAvailable: true });
