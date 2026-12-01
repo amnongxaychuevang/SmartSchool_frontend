@@ -118,7 +118,7 @@
       </form>
 
       <!-- Left / Center: scan result -->
-      <div class="lg:col-span-7 flex flex-col items-center justify-center min-h-0">
+      <div class="lg:col-span-5 flex flex-col items-center justify-center min-h-0">
         <transition name="pop" mode="out-in">
           <div
             v-if="lastScan"
@@ -225,7 +225,7 @@
       </div>
 
       <!-- Right: today's counts and scans, read from the database -->
-      <div class="lg:col-span-5 flex flex-col gap-4 min-h-0">
+      <div class="lg:col-span-7 flex flex-col gap-4 min-h-0">
         <div class="grid grid-cols-3 gap-3 shrink-0">
           <div class="panel p-3.5 text-center">
             <p class="text-[11px] text-ink-muted font-semibold">{{ $t('attendance_simulator.stats_total') }}</p>
@@ -272,7 +272,7 @@
             {{ $t('attendance_simulator.today_empty') }}
           </div>
 
-          <ul v-else class="flex-1 min-h-0 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-2 content-start pr-1">
+          <ul v-else class="flex-1 min-h-0 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2 content-start pr-1">
             <li
               v-for="item in history"
               :key="item.logId"
