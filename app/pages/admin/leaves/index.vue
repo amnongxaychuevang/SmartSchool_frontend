@@ -19,11 +19,11 @@
               <th class="w-10 whitespace-nowrap" />
               <th class="whitespace-nowrap">{{ $t('leave_admin.col_student') }}</th>
               <th class="whitespace-nowrap">{{ $t('cards_admin.col_student_code') }}</th>
-              <th class="whitespace-nowrap">{{ locale === 'lo' ? 'ຫ້ອງ' : 'Class' }}</th>
+              <th class="whitespace-nowrap">{{ $t('leave_admin.col_class') }}</th>
               <th class="whitespace-nowrap">{{ $t('leave_admin.col_parent') }}</th>
               <th class="whitespace-nowrap">{{ $t('common.phone') }}</th>
               <th class="whitespace-nowrap">{{ $t('leave_admin.col_dates') }}</th>
-              <th class="whitespace-nowrap text-center">{{ locale === 'lo' ? 'ຈຳນວນມື້' : 'Days' }}</th>
+              <th class="whitespace-nowrap text-center">{{ $t('leave_admin.col_days') }}</th>
               <th class="whitespace-nowrap">{{ $t('leave_admin.col_reason') }}</th>
               <th class="whitespace-nowrap">{{ $t('leave_admin.col_requested') }}</th>
               <th class="whitespace-nowrap">{{ $t('leave_admin.col_status') }}</th>

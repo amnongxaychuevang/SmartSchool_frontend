@@ -328,7 +328,7 @@ const handleUserSubmit = async () => {
       delete payload.password;
     }
     if (userModal.mode === 'add' && userModal.accountType === 'teacher') {
-      if (!teacherId) throw new Error(locale.value === 'lo' ? 'ກະລຸນາເລືອກຄູສອນ' : 'Please select a teacher');
+      if (!teacherId) throw new Error(t('users_admin.select_teacher_required'));
       await adminRepository.openTeacherAccount({ teacherId, roleId: Number(form.roleId), password: form.password });
       await adminStore.fetchUsers({ page: 1 });
     } else if (userModal.mode === 'add') {

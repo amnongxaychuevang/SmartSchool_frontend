@@ -248,10 +248,10 @@ async function save() {
   modal.error = '';
   try {
     const payload = { nameLo: form.nameLo, nameEn: form.nameEn || null, categoryId: form.categoryId || null, price: form.price, isAvailable: form.isAvailable, shopId: staffShopId.value };
-    let product = modal.product
+    const product = modal.product
       ? await financeRepository.updateShopProduct(modal.product.productId, payload)
       : await financeRepository.createShopProduct(payload);
-    if (photoFile.value) product = await financeRepository.uploadShopProductPhoto(product.productId, photoFile.value, staffShopId.value);
+    if (photoFile.value) await financeRepository.uploadShopProductPhoto(product.productId, photoFile.value, staffShopId.value);
     modal.open = false;
     await load();
   } catch (err) {

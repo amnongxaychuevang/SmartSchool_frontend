@@ -180,7 +180,14 @@
     "empty": "No matching items",
     "no_results": "No results found",
     "date_from": "From date",
-    "date_to": "To date"
+    "date_to": "To date",
+    "download": "Download",
+    "saved_successfully": "Saved successfully",
+    "saved": "Saved",
+    "select": "Select",
+    "academic_year": "Academic year",
+    "view": "View",
+    "error_occurred": "An error occurred"
   },
   "admin": {
     "attendance_status": "Live check-in / check-out",
@@ -386,7 +393,8 @@
     "no_documents": "No documents yet.",
     "default_password_info": "Default login password is \"{password}\". The teacher can change it after login.",
     "delete_confirm_title": "Delete Teacher",
-    "delete_confirm_msg": "Are you sure you want to delete \"{name}\"? This action cannot be undone."
+    "delete_confirm_msg": "Are you sure you want to delete \"{name}\"? This action cannot be undone.",
+    "department": "Department"
   },
   "parents": {
     "title": "Parents",
@@ -2235,7 +2243,9 @@
     "col_actions": "Actions",
     "days": "{count} day | {count} days",
     "approve": "Approve",
-    "reject": "Reject"
+    "reject": "Reject",
+    "col_class": "Class",
+    "col_days": "Days"
   },
   "parent_behavior": {
     "title": "Behavior & Discipline",
@@ -2934,5 +2944,21 @@
     "move_up": "Move up",
     "move_down": "Move down",
     "new_category_link": "New category"
+  },
+  "payment": {
+    "cash": "Cash",
+    "bank_transfer": "Bank transfer"
+  },
+  "academic_terms": {
+    "title": "Academic terms"
+  },
+  "reports_filters": {
+    "all_classes": "All classes",
+    "from_date": "From date",
+    "to_date": "To date",
+    "clear": "Clear"
+  },
+  "users_admin": {
+    "select_teacher_required": "Please select a teacher"
   }
 }

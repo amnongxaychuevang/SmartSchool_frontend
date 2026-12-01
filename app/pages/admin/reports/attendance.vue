@@ -196,7 +196,7 @@
         <div class="flex flex-wrap items-center gap-2">
           <SearchInput v-model="search" class="w-full sm:w-72" :placeholder="$t('reports_detail.search_student')" />
           <AppSelect v-model="classFilter" class="input-field w-full sm:w-44" :aria-label="$t('attendance_report.col_class')">
-            <option value="all">{{ locale === 'lo' ? '— ທຸກຫ້ອງຮຽນ —' : '— All Classes —' }}</option>
+            <option value="all">— {{ $t('reports_filters.all_classes') }} —</option>
             <option v-for="c in report.classes" :key="c.classId" :value="c.classNameEn ?? c.classNameLo ?? ''">
               {{ className(c) }}
             </option>
@@ -207,9 +207,9 @@
             <option value="excused">{{ $t('attendance_report.status.excused') }}</option>
           </AppSelect>
           <div class="flex items-center gap-1.5 w-full sm:w-auto">
-            <input v-model="dateFrom" type="date" class="input-field text-xs w-full sm:w-36" :aria-label="locale === 'lo' ? 'ແຕ່ວັນທີ' : 'From date'" :title="locale === 'lo' ? 'ແຕ່ວັນທີ' : 'From date'">
+            <input v-model="dateFrom" type="date" class="input-field text-xs w-full sm:w-36" :aria-label="$t('reports_filters.from_date')" :title="$t('reports_filters.from_date')">
             <span class="text-xs text-ink-subtle">–</span>
-            <input v-model="dateTo" type="date" class="input-field text-xs w-full sm:w-36" :aria-label="locale === 'lo' ? 'ຫາວັນທີ' : 'To date'" :title="locale === 'lo' ? 'ຫາວັນທີ' : 'To date'">
+            <input v-model="dateTo" type="date" class="input-field text-xs w-full sm:w-36" :aria-label="$t('reports_filters.to_date')" :title="$t('reports_filters.to_date')">
           </div>
           <button
             v-if="classFilter !== 'all' || statusFilter !== 'all' || dateFrom || dateTo || search"
@@ -217,7 +217,7 @@
             class="btn-ghost text-xs"
             @click="resetFilters"
           >
-            {{ locale === 'lo' ? 'ລ້າງຕົວກອງ' : 'Clear' }}
+            {{ $t('reports_filters.clear') }}
           </button>
         </div>
 

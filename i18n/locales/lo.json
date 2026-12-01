@@ -180,7 +180,14 @@
     "empty": "ບໍ່ພົບລາຍການທີ່ຄົ້ນຫາ",
     "no_results": "ບໍ່ພົບຜົນລັບ",
     "date_from": "ຈາກວັນທີ",
-    "date_to": "ຫາວັນທີ"
+    "date_to": "ຫາວັນທີ",
+    "download": "ດາວໂຫຼດ",
+    "saved_successfully": "ບັນທຶກສຳເລັດ",
+    "saved": "ບັນທຶກແລ້ວ",
+    "select": "ເລືອກ",
+    "academic_year": "ສົກຮຽນ",
+    "view": "ເບິ່ງ",
+    "error_occurred": "ເກີດຂໍ້ຜິດພາດ"
   },
   "admin": {
     "attendance_status": "ສະຖານະການເຂົ້າ-ອອກໂຮງຮຽນສົດ",
@@ -386,7 +393,8 @@
     "no_documents": "ຍັງບໍ່ມີເອກະສານ.",
     "default_password_info": "ລະຫັດຜ່ານເລີ່ມຕົ້ນເຂົ້າສູ່ລະບົບແມ່ນ \"{password}\". ຄູສອນສາມາດປ່ຽນເອງໄດ້ພາຍຫຼັງ.",
     "delete_confirm_title": "ລຶບຄູສອນ",
-    "delete_confirm_msg": "ທ່ານແນ່ໃຈບໍ່ວ່າຕ້ອງການລຶບ \"{name}\"? ການດຳເນີນການນີ້ບໍ່ສາມາດຍ້ອນກັບໄດ້."
+    "delete_confirm_msg": "ທ່ານແນ່ໃຈບໍ່ວ່າຕ້ອງການລຶບ \"{name}\"? ການດຳເນີນການນີ້ບໍ່ສາມາດຍ້ອນກັບໄດ້.",
+    "department": "ພະແນກ"
   },
   "parents": {
     "title": "ຜູ້ປົກຄອງ",
@@ -2235,7 +2243,9 @@
     "col_actions": "ຈັດການ",
     "days": "{count} ມື້",
     "approve": "ອະນຸມັດ",
-    "reject": "ປະຕິເສດ"
+    "reject": "ປະຕິເສດ",
+    "col_class": "ຫ້ອງ",
+    "col_days": "ຈຳນວນມື້"
   },
   "parent_behavior": {
     "title": "ພຶດຕິກຳ ແລະ ວິໄນ",
@@ -2934,5 +2944,21 @@
     "move_up": "ຍ້າຍຂຶ້ນ",
     "move_down": "ຍ້າຍລົງ",
     "new_category_link": "ສ້າງໝວດໃໝ່"
+  },
+  "payment": {
+    "cash": "ເງິນສົດ",
+    "bank_transfer": "ໂອນຜ່ານທະນາຄານ"
+  },
+  "academic_terms": {
+    "title": "ພາກຮຽນ"
+  },
+  "reports_filters": {
+    "all_classes": "ທຸກຫ້ອງຮຽນ",
+    "from_date": "ແຕ່ວັນທີ",
+    "to_date": "ຫາວັນທີ",
+    "clear": "ລ້າງຕົວກອງ"
+  },
+  "users_admin": {
+    "select_teacher_required": "ກະລຸນາເລືອກຄູສອນ"
   }
 }
