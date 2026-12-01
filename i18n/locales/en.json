@@ -2881,9 +2881,9 @@
     "label": "Tenant / seller",
     "mode_none": "— No tenant (vacant) —",
     "no_free": "No free seller accounts. Create one on the Users page with the \"Shopkeeper\" role.",
-    "legacy": "\"{name}\" was typed in as the tenant but has no login yet. Create their account on the Users page (role \"Shopkeeper\"), then pick it here.",
-    "no_account": "no account",
-    "no_account_hint": "This tenant cannot sign in to sell yet: create the account on the Users page, then pick it in the shop form",
+    "legacy": "\"{name}\" is plain text, not linked to a seller account. Pick their account above; if they have none, create it on the Users page (role \"Shopkeeper\").",
+    "no_account": "not linked",
+    "no_account_hint": "This name is plain text, not linked to a seller account. Edit the shop and pick the account under \"Tenant / seller\".",
     "go_users": "Go to Users"
   }
 }
