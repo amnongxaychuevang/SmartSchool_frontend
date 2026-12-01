@@ -42,7 +42,7 @@
         <section v-if="products.length" class="panel p-4 flex flex-col gap-3">
           <p v-if="!shownProducts.length" class="text-sm text-ink-subtle text-center py-6">{{ $t('common.empty') }}</p>
           <!-- auto-rows-max: rows keep the tiles' full height inside the scrolling area -->
-          <div v-else class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 auto-rows-max gap-3 max-h-[52vh] overflow-y-auto pr-1">
+          <div v-else class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 auto-rows-max gap-3 max-h-[calc(100vh-17rem)] min-h-[20rem] overflow-y-auto pr-1">
             <button
               v-for="p in shownProducts"
               :key="p.productId"
@@ -63,47 +63,6 @@
           </div>
         </section>
 
-        <!-- Card field: once something is in the cart (or always, for a shop without products) -->
-        <section v-if="!products.length || cart.length || student" class="panel p-5">
-          <div class="flex items-center justify-between mb-2">
-            <label class="text-sm font-semibold text-ink flex items-center gap-2">
-              <span>{{ $t('pos.card_uid') }}</span>
-              <span class="w-2 h-2 rounded-full bg-success" />
-            </label>
-            <span class="text-xs text-primary font-medium">{{ $t('pos.ready_to_scan') }}</span>
-          </div>
-
-          <div class="flex gap-3">
-            <input
-              ref="uidInput"
-              v-model.trim="cardUid"
-              type="text"
-              class="input-field flex-1"
-              :placeholder="$t('pos.scan_placeholder')"
-              :disabled="!shopId"
-              autofocus
-              autocomplete="off"
-              @keydown.enter.prevent="lookupCard"
-              @keydown="onUidKey"
-            >
-            <button
-              type="button"
-              class="btn-primary shrink-0"
-              :disabled="!shopId || !cardUid || lookingUp"
-              @click="lookupCard"
-            >
-              <svg v-if="lookingUp" class="animate-spin h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24">
-                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" />
-                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-              </svg>
-              <svg v-else xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M10.5 18a7.5 7.5 0 100-15 7.5 7.5 0 000 15z" />
-              </svg>
-              <span>{{ $t('pos.lookup') }}</span>
-            </button>
-          </div>
-          <p v-if="lookupError" class="mt-2 text-sm text-danger font-medium">{{ lookupError }}</p>
-        </section>
 
         <!-- Student info + Amount presets & charge -->
         <section v-if="student" class="panel p-5 flex flex-col gap-4 border-primary/40">
@@ -206,6 +165,52 @@
           </div>
         </section>
 
+      </div>
+
+      <!-- Right: cart, session history & quick refund -->
+      <div class="flex flex-col gap-4">
+        <!-- Card field: once something is in the cart (or always, for a shop without products) -->
+        <section v-if="!products.length || cart.length || student" class="panel p-5">
+          <div class="flex items-center justify-between mb-2">
+            <label class="text-sm font-semibold text-ink flex items-center gap-2">
+              <span>{{ $t('pos.card_uid') }}</span>
+              <span class="w-2 h-2 rounded-full bg-success" />
+            </label>
+            <span class="text-xs text-primary font-medium">{{ $t('pos.ready_to_scan') }}</span>
+          </div>
+
+          <div class="flex gap-3">
+            <input
+              ref="uidInput"
+              v-model.trim="cardUid"
+              type="text"
+              class="input-field flex-1"
+              :placeholder="$t('pos.scan_placeholder')"
+              :disabled="!shopId"
+              autofocus
+              autocomplete="off"
+              @keydown.enter.prevent="lookupCard"
+              @keydown="onUidKey"
+            >
+            <button
+              type="button"
+              class="btn-primary shrink-0"
+              :disabled="!shopId || !cardUid || lookingUp"
+              @click="lookupCard"
+            >
+              <svg v-if="lookingUp" class="animate-spin h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" />
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+              </svg>
+              <svg v-else xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M10.5 18a7.5 7.5 0 100-15 7.5 7.5 0 000 15z" />
+              </svg>
+              <span>{{ $t('pos.lookup') }}</span>
+            </button>
+          </div>
+          <p v-if="lookupError" class="mt-2 text-sm text-danger font-medium">{{ lookupError }}</p>
+        </section>
+
         <!-- Result alert banner -->
         <section
           v-if="lastResult"
@@ -232,10 +237,7 @@
             </div>
           </div>
         </section>
-      </div>
 
-      <!-- Right: cart, session history & quick refund -->
-      <div class="flex flex-col gap-4">
         <section v-if="products.length" class="panel p-5 flex flex-col gap-3" :class="cart.length ? 'border-primary/50' : ''">
           <div class="flex items-center justify-between">
             <h3 class="text-sm font-semibold uppercase tracking-wider text-ink-subtle">{{ $t('pos.cart') }}</h3>
