@@ -34,7 +34,7 @@
 
       <!-- The tenant sells at the shop: their shopkeeper account (login for the point of sale) -->
       <!-- The tenant who sells here: a shopkeeper account (made on the Users page), or none -->
-      <div class="sm:col-span-2 flex flex-col gap-2">
+      <div class="flex flex-col gap-2">
         <FormField :label="$t('shop_seller.label')" for="sh-seller-user">
           <AppSelect id="sh-seller-user" v-model.number="seller.userId" class="input-field">
             <option :value="0">{{ $t('shop_seller.mode_none') }}</option>
@@ -77,7 +77,7 @@
         </div>
       </FormField>
 
-      <FormField class="sm:col-span-2" :label="$t('shops_admin.rental_notes')" for="sh-rental-notes">
+      <FormField :label="$t('shops_admin.rental_notes')" for="sh-rental-notes">
         <input
           id="sh-rental-notes"
           v-model.trim="form.rentalNotes"
