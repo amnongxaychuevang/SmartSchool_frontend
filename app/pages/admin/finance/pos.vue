@@ -20,7 +20,7 @@
             </div>
             <p v-else-if="contextLoaded && lockedShopId && !lockedShop" role="alert" class="text-sm text-danger">{{ $t('pos.your_shop_inactive') }}</p>
             <FormField v-else v-slot="{ id }" :label="$t('pos.select_shop')">
-              <AppSelect :id="id" v-model.number="shopId" @change="loadProducts(); focusUid()">
+              <AppSelect :id="id" v-model.number="shopId" @change="onShopChange">
                 <option :value="0" disabled>{{ $t('pos.choose_shop') }}</option>
                 <option v-for="s in shops" :key="s.shopId" :value="s.shopId">
                   {{ locale === 'lo' ? s.shopNameLo : s.shopNameEn }}
@@ -407,6 +407,13 @@ function clearCart() {
   cart.value = [];
   focusUid();
 }
+const LAST_SHOP_KEY = 'edusmart_pos_shop';
+function onShopChange() {
+  try { localStorage.setItem(LAST_SHOP_KEY, String(shopId.value)); } catch { /* storage unavailable */ }
+  loadProducts();
+  focusUid();
+}
+
 async function loadProducts() {
   cart.value = [];
   if (!shopId.value) { products.value = []; return; }
@@ -564,7 +571,12 @@ onMounted(async () => {
     lockedShopId.value = ctx.lockedShopId;
     undoMinutes.value = ctx.undoMinutes;
     const firstShop = shops.value[0];
-    if ((ctx.lockedShopId || shops.value.length === 1) && firstShop) shopId.value = firstShop.shopId;
+    // A seller: their shop. Staff: the shop used last on this device, else the first one,
+    // so the products show straight away.
+    let lastShop = 0;
+    try { lastShop = Number(localStorage.getItem(LAST_SHOP_KEY)) || 0; } catch { /* storage unavailable */ }
+    if (!ctx.lockedShopId && shops.value.some((s) => s.shopId === lastShop)) shopId.value = lastShop;
+    else if (firstShop) shopId.value = firstShop.shopId;
     await loadProducts();
   } catch (err) {
     lookupError.value = getErrorMessage(err);

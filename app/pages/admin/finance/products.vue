@@ -20,10 +20,6 @@
       <AppSelect v-model="category" class="input-field w-full sm:w-52" :aria-label="$t('shop_products.category')">
         <option v-for="tab in categoryTabs" :key="tab.id" :value="tab.id">{{ tab.id === 'all' ? $t('shop_products.all_categories') : tab.label }}</option>
       </AppSelect>
-      <button v-if="canEdit" type="button" class="btn-secondary text-xs" :disabled="!shopId" @click="catModal.open = true">
-        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M7 7h.01M7 3h5a1.99 1.99 0 011.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A2 2 0 013 12V7a4 4 0 014-4z" /></svg>
-        {{ $t('shop_products.manage_categories') }}
-      </button>
       <button v-if="canEdit" type="button" class="btn-primary ml-auto" :disabled="!shopId" @click="openCreate">
         <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" /></svg>
         {{ $t('shop_products.add') }}
@@ -92,6 +88,7 @@
             <option :value="0">{{ $t('shop_products.no_category') }}</option>
             <option v-for="c in categories" :key="c.categoryId" :value="c.categoryId">{{ pick(c.nameLo, c.nameEn) }}</option>
           </AppSelect>
+          <NuxtLink :to="categoriesLink" class="mt-1 inline-block text-xs font-semibold text-primary hover:underline">+ {{ $t('shop_products.new_category_link') }}</NuxtLink>
         </FormField>
         <FormField :label="`${$t('shop_products.price')} (₭)`" required for="pp-price">
           <input id="pp-price" v-model="priceText" required inputmode="numeric" class="input-field tnum font-semibold" placeholder="15,000">
@@ -119,46 +116,6 @@
           {{ modal.saving ? $t('common.saving') : $t('common.save') }}
         </button>
       </template>
-    </AppModal>
-
-    <!-- The shop's own categories -->
-    <AppModal :open="catModal.open" :title="$t('shop_products.manage_categories')" :subtitle="shopLabel(currentShop)" @update:open="catModal.open = $event">
-      <div class="flex flex-col gap-4">
-        <p class="text-sm text-ink-muted">{{ $t('shop_products.categories_hint') }}</p>
-        <ul v-if="categories.length" class="flex flex-col divide-y divide-line rounded-lg border border-line">
-          <li v-for="c in categories" :key="c.categoryId" class="flex items-center gap-2 px-3 py-2">
-            <template v-if="catEdit.id === c.categoryId">
-              <input v-model.trim="catEdit.nameLo" maxlength="60" lang="lo" class="input-field flex-1" :placeholder="$t('shop_products.name_lo')" @keydown.enter.prevent="saveCategoryEdit">
-              <input v-model.trim="catEdit.nameEn" maxlength="60" lang="en" class="input-field flex-1" :placeholder="$t('shop_products.name_en')" @keydown.enter.prevent="saveCategoryEdit">
-              <button type="button" class="btn-primary text-xs px-2.5 py-1" :disabled="!catEdit.nameLo || catBusy" @click="saveCategoryEdit">{{ $t('common.save') }}</button>
-              <button type="button" class="btn-secondary text-xs px-2.5 py-1" @click="catEdit.id = 0">{{ $t('common.cancel') }}</button>
-            </template>
-            <template v-else>
-              <div class="min-w-0 flex-1">
-                <p class="text-sm font-semibold">{{ c.nameLo }}<span v-if="c.nameEn" class="ml-2 text-xs font-normal text-ink-muted">{{ c.nameEn }}</span></p>
-                <p class="text-[11px] text-ink-subtle">{{ $t('shop_products.product_count', { count: c.productCount ?? 0 }) }}</p>
-              </div>
-              <IconButton icon="edit" size="sm" :label="$t('common.edit')" @click="startCategoryEdit(c)" />
-              <IconButton icon="delete" size="sm" :label="$t('common.delete')" @click="askDeleteCategory(c)" />
-            </template>
-          </li>
-        </ul>
-        <p v-else class="text-sm text-ink-subtle">{{ $t('shop_products.no_categories') }}</p>
-
-        <form class="flex flex-wrap items-end gap-2 pt-3 border-t border-line" @submit.prevent="addCategory">
-          <FormField :label="$t('shop_products.new_category')" for="pc-new-lo" class="flex-1 min-w-[10rem]">
-            <input id="pc-new-lo" v-model.trim="catNew.nameLo" required maxlength="60" lang="lo" class="input-field" :placeholder="$t('shop_products.category_example')">
-          </FormField>
-          <FormField :label="$t('shop_products.name_en')" for="pc-new-en" class="flex-1 min-w-[10rem]">
-            <input id="pc-new-en" v-model.trim="catNew.nameEn" maxlength="60" lang="en" class="input-field">
-          </FormField>
-          <button type="submit" class="btn-primary" :disabled="!catNew.nameLo || catBusy">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" /></svg>
-            {{ $t('shop_products.add_category') }}
-          </button>
-        </form>
-        <p v-if="catError" role="alert" class="text-sm text-danger">{{ catError }}</p>
-      </div>
     </AppModal>
   </div>
 </template>
@@ -208,7 +165,8 @@ const categoryTabs = computed(() => [
   ...categories.value.map((c) => ({ id: c.categoryId, label: pick(c.nameLo, c.nameEn) })),
   ...(products.value.some((p) => !p.categoryId) ? [{ id: 'none' as const, label: t('shop_products.no_category') }] : []),
 ]);
-const currentShop = computed(() => shops.value.find((s) => s.shopId === shopId.value) ?? null);
+// The categories page, for the same shop (staff pick it in the URL).
+const categoriesLink = computed(() => (staffShopId.value ? `/admin/finance/categories?shopId=${staffShopId.value}` : '/admin/finance/categories'));
 const filtered = computed(() => {
   const q = search.value.trim().toLowerCase();
   return products.value.filter((p) =>
@@ -309,55 +267,6 @@ function askDelete(p: ShopProduct) {
   });
 }
 
-// ── Categories ──
-const catModal = reactive({ open: false });
-const catNew = reactive({ nameLo: '', nameEn: '' });
-const catEdit = reactive({ id: 0, nameLo: '', nameEn: '' });
-const catBusy = ref(false);
-const catError = ref('');
-
-async function addCategory() {
-  catBusy.value = true;
-  catError.value = '';
-  try {
-    await financeRepository.createShopCategory({ nameLo: catNew.nameLo, nameEn: catNew.nameEn || null, sortOrder: categories.value.length + 1, shopId: staffShopId.value });
-    Object.assign(catNew, { nameLo: '', nameEn: '' });
-    await load();
-  } catch (err) {
-    catError.value = getErrorMessage(err);
-  } finally {
-    catBusy.value = false;
-  }
-}
-function startCategoryEdit(c: ShopCategory) {
-  Object.assign(catEdit, { id: c.categoryId, nameLo: c.nameLo, nameEn: c.nameEn ?? '' });
-}
-async function saveCategoryEdit() {
-  if (!catEdit.nameLo) return;
-  catBusy.value = true;
-  catError.value = '';
-  try {
-    await financeRepository.updateShopCategory(catEdit.id, { nameLo: catEdit.nameLo, nameEn: catEdit.nameEn || null, shopId: staffShopId.value });
-    catEdit.id = 0;
-    await load();
-  } catch (err) {
-    catError.value = getErrorMessage(err);
-  } finally {
-    catBusy.value = false;
-  }
-}
-function askDeleteCategory(c: ShopCategory) {
-  dialog.confirm({
-    message: t('shop_products.delete_category_confirm', { name: c.nameLo, count: c.productCount ?? 0 }),
-    confirmLabel: t('common.delete'),
-    tone: 'danger',
-    onConfirm: async () => {
-      await financeRepository.deleteShopCategory(c.categoryId, staffShopId.value);
-      await load();
-    },
-  });
-}
-
 onMounted(async () => {
   try {
     const ctx = await financeRepository.getPosContext();
@@ -369,7 +278,9 @@ onMounted(async () => {
     shops.value = (res.shops || []).filter((s) => s.isActive).map((s) => ({ shopId: s.shopId, shopNameEn: s.shopNameEn, shopNameLo: s.shopNameLo, locationEn: s.locationEn, locationLo: s.locationLo }));
   }
   const first = shops.value[0];
-  if ((lockedShopId.value || shops.value.length === 1) && first) shopId.value = first.shopId;
+  const fromLink = Number(useRoute().query.shopId);
+  if (!lockedShopId.value && shops.value.some((s) => s.shopId === fromLink)) shopId.value = fromLink;
+  else if ((lockedShopId.value || shops.value.length === 1) && first) shopId.value = first.shopId;
   await load();
 });
 </script>

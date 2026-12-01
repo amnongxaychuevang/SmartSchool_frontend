@@ -90,7 +90,8 @@
     "summer": "ຮຽນເສີມພາກລະດູຮ້ອນ",
     "classDismissals": "ປ່ອຍຫ້ອງກ່ອນເວລາ",
     "shopProducts": "ສິນຄ້າຂອງຮ້ານ",
-    "shopsGroup": "ຮ້ານຄ້າ"
+    "shopsGroup": "ຮ້ານຄ້າ",
+    "shopCategories": "ໝວດສິນຄ້າ"
   },
   "common": {
     "age": "ອາຍຸ",
@@ -2917,8 +2918,7 @@
     "remove_photo": "ລຶບຮູບ",
     "price_required": "ກະລຸນາໃສ່ລາຄາ",
     "delete_confirm": "ລຶບສິນຄ້າ \"{name}\"? ປະຫວັດການຂາຍທີ່ຜ່ານມາຍັງຢູ່ຄືເກົ່າ.",
-    "manage_categories": "ຈັດການໝວດສິນຄ້າ",
-    "categories_hint": "ແຕ່ລະຮ້ານຕັ້ງໝວດຂອງຕົນເອງ (ເຊັ່ນ ເຝີ, ເຄື່ອງດື່ມ, ປຶ້ມ). ໝວດຈະສະແດງເປັນແຖບຢູ່ໜ້າ POS.",
+    "categories_hint": "ແຕ່ລະຮ້ານຕັ້ງໝວດຂອງຕົນເອງ. ລຳດັບໃນຕາຕະລາງນີ້ ແມ່ນລຳດັບທີ່ສະແດງຢູ່ໜ້າ POS.",
     "no_categories": "ຍັງບໍ່ມີໝວດ",
     "new_category": "ໝວດໃໝ່ (ລາວ)",
     "category_example": "ເຊັ່ນ ເຄື່ອງດື່ມເຢັນ",
@@ -2926,6 +2926,13 @@
     "product_count": "{count} ສິນຄ້າ",
     "no_category": "ບໍ່ມີໝວດ",
     "delete_category_confirm": "ລຶບໝວດ \"{name}\"? ສິນຄ້າ {count} ລາຍການໃນໝວດນີ້ຍັງຢູ່ ແຕ່ຈະບໍ່ມີໝວດ.",
-    "all_categories": "ທຸກໝວດ"
+    "all_categories": "ທຸກໝວດ",
+    "categories_title": "ໝວດສິນຄ້າ",
+    "edit_category": "ແກ້ໄຂໝວດ",
+    "products": "ສິນຄ້າ",
+    "order": "ລຳດັບ",
+    "move_up": "ຍ້າຍຂຶ້ນ",
+    "move_down": "ຍ້າຍລົງ",
+    "new_category_link": "ສ້າງໝວດໃໝ່"
   }
 }

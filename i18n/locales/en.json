@@ -90,7 +90,8 @@
     "summer": "Summer Classes",
     "classDismissals": "Early dismissals",
     "shopProducts": "Shop products",
-    "shopsGroup": "Shops"
+    "shopsGroup": "Shops",
+    "shopCategories": "Product categories"
   },
   "common": {
     "age": "Age",
@@ -2917,8 +2918,7 @@
     "remove_photo": "Remove photo",
     "price_required": "Please enter a price",
     "delete_confirm": "Delete \"{name}\"? Past sales stay as they are.",
-    "manage_categories": "Manage categories",
-    "categories_hint": "Each shop sets its own categories (e.g. Noodles, Drinks, Books). They show as tabs on the point of sale.",
+    "categories_hint": "Each shop sets its own categories. The order here is the order on the point of sale.",
     "no_categories": "No categories yet",
     "new_category": "New category (Lao)",
     "category_example": "e.g. Cold drinks",
@@ -2926,6 +2926,13 @@
     "product_count": "{count} products",
     "no_category": "No category",
     "delete_category_confirm": "Delete the category \"{name}\"? Its {count} products stay, without a category.",
-    "all_categories": "All categories"
+    "all_categories": "All categories",
+    "categories_title": "Product categories",
+    "edit_category": "Edit category",
+    "products": "Products",
+    "order": "Order",
+    "move_up": "Move up",
+    "move_down": "Move down",
+    "new_category_link": "New category"
   }
 }
