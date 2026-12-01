@@ -3008,7 +3008,12 @@
     "dates": "Dates",
     "nothing_waiting": "Nothing waiting to be paid in this period 🎉",
     "seller": "Seller",
-    "phone": "Phone"
+    "phone": "Phone",
+    "slip_hint": "JPG, PNG or WebP. You can also drop the slip here.",
+    "slip_choose": "Choose slip",
+    "slip_change": "Change",
+    "slip_remove": "Remove",
+    "slip_open": "View slip"
   },
   "my_sales": {
     "title": "Sales & payouts",

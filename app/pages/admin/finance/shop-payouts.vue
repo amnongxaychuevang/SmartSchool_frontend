@@ -107,15 +107,50 @@
             <option value="cash">{{ $t('shop_payouts.method_cash') }}</option>
           </AppSelect>
         </FormField>
-        <FormField :label="$t('shop_payouts.reference')" for="sp-ref">
+        <FormField :label="$t('shop_payouts.reference')" for="sp-ref" class="sm:col-span-2">
           <input id="sp-ref" v-model.trim="pay.referenceNo" maxlength="80" class="input-field" :placeholder="$t('shop_payouts.reference_ph')">
-        </FormField>
-        <FormField :label="$t('shop_payouts.slip_optional')" for="sp-slip">
-          <input id="sp-slip" type="file" accept="image/jpeg,image/png,image/webp" class="input-field" @change="onSlip">
         </FormField>
         <FormField :label="$t('shop_payouts.note')" for="sp-note" class="sm:col-span-2">
           <input id="sp-note" v-model.trim="pay.note" maxlength="255" class="input-field">
         </FormField>
+        <!-- Slip: drop zone with a preview -->
+        <div class="sm:col-span-2 flex flex-col gap-1.5">
+          <span class="text-sm font-semibold">{{ $t('shop_payouts.slip_optional') }}</span>
+          <div
+            class="flex items-center gap-4 rounded-xl border-2 border-dashed p-3 transition-colors"
+            :class="slipDragging ? 'border-primary bg-primary-soft/40' : 'border-line bg-surface-2/40'"
+            @dragover.prevent="slipDragging = true"
+            @dragleave.prevent="slipDragging = false"
+            @drop.prevent="onSlipDrop"
+          >
+            <button
+              type="button"
+              class="relative w-20 h-24 shrink-0 rounded-lg overflow-hidden bg-surface border border-line"
+              :aria-label="slipPreview ? $t('shop_payouts.slip_open') : $t('shop_payouts.slip_choose')"
+              @click="slipPreview ? openPreview() : slipInput?.click()"
+            >
+              <img v-if="slipPreview" :src="slipPreview" alt="" class="absolute inset-0 w-full h-full max-w-none object-cover">
+              <span v-else class="absolute inset-0 flex items-center justify-center text-ink-subtle">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+              </span>
+            </button>
+            <div class="flex flex-col gap-2 min-w-0">
+              <p v-if="slipFile" class="text-sm font-semibold truncate">{{ slipFile.name }} <span class="font-normal text-ink-subtle">· {{ Math.ceil(slipFile.size / 1024) }} KB</span></p>
+              <p v-else class="text-xs text-ink-muted">{{ $t('shop_payouts.slip_hint') }}</p>
+              <div class="flex flex-wrap gap-2">
+                <label for="sp-slip" class="btn-secondary text-xs cursor-pointer">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" /></svg>
+                  {{ slipFile ? $t('shop_payouts.slip_change') : $t('shop_payouts.slip_choose') }}
+                </label>
+                <input id="sp-slip" ref="slipInput" type="file" accept="image/jpeg,image/png,image/webp" class="sr-only" @change="onSlip">
+                <button v-if="slipFile" type="button" class="btn-secondary text-xs text-danger" @click="setSlip(null)">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                  {{ $t('shop_payouts.slip_remove') }}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
         <p v-if="pay.row && pay.amount !== pay.row.netAmount" class="sm:col-span-2 text-xs text-warning">{{ $t('shop_payouts.amount_differs') }}</p>
         <p v-if="pay.error" role="alert" class="sm:col-span-2 text-sm text-danger">{{ pay.error }}</p>
       </form>
@@ -134,7 +169,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted } from 'vue';
+import { ref, reactive, computed, onMounted, onBeforeUnmount } from 'vue';
 import { financeRepository, type ShopPayoutLedger, type ShopPayoutLedgerRow } from '../../../infrastructure/api/FinanceRepository';
 import type { Shop } from '../../../domain/models/Finance';
 import { useAuthStore } from '../../../application/stores/auth';
@@ -192,7 +227,24 @@ const amountText = computed({
   get: () => (pay.amount ? pay.amount.toLocaleString('en-US') : ''),
   set: (v: string) => { pay.amount = Number(v.replace(/\D/g, '')) || 0; },
 });
-const onSlip = (e: Event) => { slipFile.value = (e.target as HTMLInputElement).files?.[0] ?? null; };
+const slipInput = ref<HTMLInputElement | null>(null);
+const slipDragging = ref(false);
+const slipPreview = ref('');
+const SLIP_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+function setSlip(file: File | null) {
+  if (slipPreview.value) URL.revokeObjectURL(slipPreview.value);
+  slipFile.value = file;
+  slipPreview.value = file ? URL.createObjectURL(file) : '';
+  if (!file && slipInput.value) slipInput.value.value = '';
+}
+const onSlip = (e: Event) => setSlip((e.target as HTMLInputElement).files?.[0] ?? null);
+function onSlipDrop(e: DragEvent) {
+  slipDragging.value = false;
+  const file = e.dataTransfer?.files?.[0];
+  if (file && SLIP_TYPES.includes(file.type)) setSlip(file);
+}
+const openPreview = () => window.open(slipPreview.value, '_blank', 'noopener');
+onBeforeUnmount(() => setSlip(null));
 
 function openSlip(url: string) {
   const href = mediaUrl(url);
@@ -201,7 +253,7 @@ function openSlip(url: string) {
 
 function openPay(r: ShopPayoutLedgerRow) {
   Object.assign(pay, { open: true, saving: false, error: '', row: r, amount: r.owed > 0 ? r.owed : r.netAmount, method: 'bank_transfer', referenceNo: '', note: '' });
-  slipFile.value = null;
+  setSlip(null);
 }
 
 async function savePay() {
