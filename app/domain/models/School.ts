@@ -99,6 +99,9 @@ export interface TodayScans {
     gateLocationEn: string | null;
     student: { studentId: number; studentCode: string; fullNameEn: string; fullNameLo: string; photoUrl: string | null } | null;
   }[];
+  total: number;
+  page: number;
+  limit: number;
   counts: { checkIn: number; checkOut: number };
 }
 

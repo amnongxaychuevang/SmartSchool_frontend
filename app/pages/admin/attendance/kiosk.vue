@@ -103,7 +103,7 @@
     </header>
 
     <!-- Main Kiosk Body -->
-    <main class="flex-1 min-h-0 p-6 lg:p-8 grid grid-cols-1 lg:grid-cols-12 gap-8 max-w-7xl mx-auto w-full">
+    <main class="flex-1 min-h-0 p-6 lg:p-8 grid grid-cols-1 lg:grid-cols-12 gap-8 max-w-[1600px] mx-auto w-full">
       <!-- Hidden, always-focused input: USB card readers and barcode scanners type here -->
       <form class="sr-only" @submit.prevent="handleScan">
         <input
@@ -118,7 +118,7 @@
       </form>
 
       <!-- Left / Center: scan result -->
-      <div class="lg:col-span-8 flex flex-col items-center justify-center min-h-0">
+      <div class="lg:col-span-7 flex flex-col items-center justify-center min-h-0">
         <transition name="pop" mode="out-in">
           <div
             v-if="lastScan"
@@ -225,7 +225,7 @@
       </div>
 
       <!-- Right: today's counts and scans, read from the database -->
-      <div class="lg:col-span-4 flex flex-col gap-4 min-h-0">
+      <div class="lg:col-span-5 flex flex-col gap-4 min-h-0">
         <div class="grid grid-cols-3 gap-3 shrink-0">
           <div class="panel p-3.5 text-center">
             <p class="text-[11px] text-ink-muted font-semibold">{{ $t('attendance_simulator.stats_total') }}</p>
@@ -272,29 +272,37 @@
             {{ $t('attendance_simulator.today_empty') }}
           </div>
 
-          <ul v-else class="flex-1 min-h-0 overflow-y-auto space-y-2 pr-1">
+          <ul v-else class="flex-1 min-h-0 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-2 content-start pr-1">
             <li
               v-for="item in history"
               :key="item.logId"
-              class="p-2.5 rounded-md border border-line bg-surface flex items-center justify-between gap-3 text-xs"
+              class="p-2.5 rounded-md border border-line bg-surface flex flex-col gap-1 text-xs min-w-0"
             >
-              <div class="flex items-center gap-2.5 min-w-0">
-                <span :class="item.logType === 'check_in' ? 'badge-success' : 'badge-info'" class="shrink-0 justify-center min-w-[2.75rem]">
+              <div class="flex items-center justify-between gap-2">
+                <span :class="item.logType === 'check_in' ? 'badge-success' : 'badge-info'" class="shrink-0">
                   {{ item.logType === 'check_in' ? $t('attendance_simulator.check_in') : $t('attendance_simulator.check_out') }}
                 </span>
-                <div class="min-w-0">
-                  <p class="font-semibold text-ink truncate">{{ item.name }}</p>
-                  <p class="text-[11px] text-ink-subtle">
-                    <span class="font-mono">{{ item.code }}</span>
-                    <span v-if="scope === 'all'"> · {{ gateLabel(item.gate) }}</span>
-                  </p>
-                </div>
+                <span class="font-mono text-ink-muted text-[11px] tnum">{{ f.timeWithSeconds(item.time) }}</span>
               </div>
-              <span class="font-mono text-ink-muted text-[11px] tnum shrink-0">
-                {{ f.timeWithSeconds(item.time) }}
-              </span>
+              <p class="font-semibold text-ink truncate" :title="item.name">{{ item.name }}</p>
+              <p class="text-[11px] text-ink-subtle truncate">
+                <span class="font-mono">{{ item.code }}</span>
+                <span v-if="scope === 'all'"> · {{ gateLabel(item.gate) }}</span>
+              </p>
             </li>
           </ul>
+
+          <PaginationBar
+            class="shrink-0 !px-0 !pb-0"
+            :loading="historyLoading"
+            :current-page="page"
+            :total-pages="totalPages"
+            :total="total"
+            :page-size="pageSize"
+            :page-size-options="PAGE_SIZES"
+            @update:page="goToPage"
+            @update:page-size="changePageSize"
+          />
         </div>
       </div>
     </main>
@@ -357,9 +365,13 @@ interface HistoryItem {
   time: string;
   gate: string | null;
 }
-const HISTORY_LIMIT = 200;
 const SCOPES = ['gate', 'all'] as const;
+const PAGE_SIZES = [20, 40, 60];
 const history = ref<HistoryItem[]>([]);
+const page = ref(1);
+const pageSize = ref(20);
+const total = ref(0);
+const totalPages = computed(() => Math.max(1, Math.ceil(total.value / pageSize.value)));
 const counts = ref({ checkIn: 0, checkOut: 0 });
 const historyLoading = ref(false);
 const historyError = ref('');
@@ -423,7 +435,9 @@ async function loadToday() {
   historyLoading.value = true;
   historyError.value = '';
   try {
-    const query = scope.value === 'gate' ? `?gate=${encodeURIComponent(gateValue.value)}` : '';
+    const params = new URLSearchParams({ page: String(page.value), limit: String(pageSize.value) });
+    if (scope.value === 'gate') params.set('gate', gateValue.value);
+    const query = `?${params}`;
     const res = await useApiClient()<ApiResponse<TodayScans>>(`${API_ENDPOINTS.attendance.scansToday}${query}`);
     history.value = res.data.logs.map((log) => ({
       logId: log.logId,
@@ -434,6 +448,7 @@ async function loadToday() {
       gate: log.gateLocationEn,
     }));
     counts.value = { ...res.data.counts };
+    total.value = res.data.total;
     loadedDay = schoolDay(new Date());
   } catch (err) {
     historyError.value = getErrorMessage(err);
@@ -447,6 +462,11 @@ function addScan(data: ScanResult) {
   if (data.duplicate || !data.logId) return;
   if (scope.value === 'gate' && (data.gateLocation ?? '') !== gateValue.value) return;
   if (history.value.some((h) => h.logId === data.logId)) return;
+  total.value += 1;
+  if (data.logType === 'check_in') counts.value.checkIn += 1;
+  else counts.value.checkOut += 1;
+  // Newest first: only page 1 shows it; later pages shift on their next load.
+  if (page.value !== 1) return;
   history.value.unshift({
     logId: data.logId,
     name: studentDisplayName(data.student),
@@ -455,14 +475,26 @@ function addScan(data: ScanResult) {
     time: data.time,
     gate: data.gateLocation ?? null,
   });
-  if (history.value.length > HISTORY_LIMIT) history.value.pop();
-  if (data.logType === 'check_in') counts.value.checkIn += 1;
-  else counts.value.checkOut += 1;
+  if (history.value.length > pageSize.value) history.value.pop();
+}
+
+function goToPage(next: number) {
+  page.value = next;
+  loadToday();
+  focusInput();
+}
+
+function changePageSize(size: number) {
+  pageSize.value = size;
+  page.value = 1;
+  loadToday();
+  focusInput();
 }
 
 function setScope(next: 'gate' | 'all') {
   if (scope.value === next) return;
   scope.value = next;
+  page.value = 1;
   loadToday();
   focusInput();
 }
@@ -476,7 +508,10 @@ function startEditGate() {
 function saveGate() {
   const changed = gateLocation.value !== gateDraft.value;
   gateLocation.value = gateDraft.value;
-  if (changed && scope.value === 'gate') loadToday();
+  if (changed && scope.value === 'gate') {
+    page.value = 1;
+    loadToday();
+  }
   try {
     if (gateDraft.value) localStorage.setItem(GATE_STORAGE_KEY, gateDraft.value);
     else localStorage.removeItem(GATE_STORAGE_KEY);
@@ -578,7 +613,10 @@ onMounted(() => {
   clockTimer = setInterval(() => {
     now.value = new Date();
     // A kiosk left on overnight starts the new school day with that day's list.
-    if (loadedDay && schoolDay(now.value) !== loadedDay) loadToday();
+    if (loadedDay && schoolDay(now.value) !== loadedDay) {
+      page.value = 1;
+      loadToday();
+    }
   }, 1000);
 
   loadToday();
