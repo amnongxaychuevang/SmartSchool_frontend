@@ -96,11 +96,8 @@ export interface ShopSellerAccount {
   posShopId?: number | null;
 }
 
-/** The seller part of a shop save: no tenant, an existing shopkeeper, or a new account. */
-export type ShopSellerChoice =
-  | { mode: 'none' }
-  | { mode: 'existing'; userId: number }
-  | { mode: 'new'; fullNameLo: string; fullNameEn: string; phoneNumber: string; password: string };
+/** The seller part of a shop save: no tenant, or a shopkeeper account (made on the Users page). */
+export type ShopSellerChoice = { mode: 'none' } | { mode: 'existing'; userId: number };
 
 export interface Shop {
   shopId: number;

@@ -47,8 +47,9 @@
           </label>
         </div>
 
-        <p v-if="legacyTenant" class="rounded-lg border border-warning-line bg-warning-soft px-3 py-2 text-xs text-warning">
+        <p v-if="legacyTenant && seller.mode === 'none'" class="rounded-lg border border-warning-line bg-warning-soft px-3 py-2 text-xs text-warning">
           {{ $t('shop_seller.legacy', { name: legacyTenant }) }}
+          <NuxtLink to="/admin/users" class="font-semibold underline">{{ $t('shop_seller.go_users') }}</NuxtLink>
         </p>
 
         <template v-if="seller.mode === 'existing'">
@@ -60,26 +61,13 @@
               </option>
             </AppSelect>
           </FormField>
-          <p v-if="!optionsLoading && !sellerOptions.length" class="text-xs text-ink-muted">{{ $t('shop_seller.no_free') }}</p>
+          <p v-if="!optionsLoading && !sellerOptions.length" class="text-xs text-ink-muted">
+            {{ $t('shop_seller.no_free') }}
+            <NuxtLink to="/admin/users" class="font-semibold text-primary underline">{{ $t('shop_seller.go_users') }}</NuxtLink>
+          </p>
         </template>
 
-        <div v-else-if="seller.mode === 'new'" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <FormField :label="$t('shop_seller.name_lo')" required for="sh-seller-name-lo">
-            <input id="sh-seller-name-lo" v-model.trim="seller.fullNameLo" required maxlength="150" lang="lo" class="input-field">
-          </FormField>
-          <FormField :label="$t('shop_seller.name_en')" required for="sh-seller-name-en">
-            <input id="sh-seller-name-en" v-model.trim="seller.fullNameEn" required maxlength="150" lang="en" class="input-field">
-          </FormField>
-          <FormField :label="$t('shop_seller.phone')" required for="sh-seller-phone">
-            <input id="sh-seller-phone" v-model.trim="seller.phoneNumber" required type="tel" class="input-field tnum" placeholder="020 XXXX XXXX">
-          </FormField>
-          <FormField :label="$t('shop_seller.password')" required for="sh-seller-password">
-            <input id="sh-seller-password" v-model="seller.password" required type="password" minlength="6" maxlength="100" autocomplete="new-password" class="input-field">
-          </FormField>
-          <p class="sm:col-span-2 text-xs text-ink-subtle">{{ $t('shop_seller.new_hint') }}</p>
-        </div>
-
-        <p v-else class="text-xs text-ink-muted">{{ $t('shop_seller.none_hint') }}</p>
+        <p v-else-if="!legacyTenant" class="text-xs text-ink-muted">{{ $t('shop_seller.none_hint') }}</p>
       </fieldset>
 
       <FormField :label="$t('shops_admin.rental_type')" for="sh-rental-type">
@@ -135,8 +123,6 @@ import AppModal from '../AppModal.vue';
 import type { Shop, ShopSellerAccount, ShopSellerChoice } from '../../domain/models/Finance';
 import { useFinanceStore } from '../../application/stores/finance';
 import { financeRepository } from '../../infrastructure/api/FinanceRepository';
-import { useAuthStore } from '../../application/stores/auth';
-import { hasPermission } from '../layout/adminNav';
 import { getErrorMessage } from '../../utils/errors';
 
 const props = defineProps<{
@@ -153,11 +139,12 @@ const financeStore = useFinanceStore();
 const pick = (lo?: string | null, en?: string | null) => (locale.value === 'lo' ? lo || en : en || lo) ?? '';
 
 // ── Seller (the tenant's shopkeeper account) ──
-// Opening an account also needs users.manage (checked by the server too).
-const authStore = useAuthStore();
-const canCreateAccount = computed(() => hasPermission(authStore.permissions, 'users.manage'));
-const sellerModes = computed(() => (canCreateAccount.value ? ['none', 'existing', 'new'] : ['none', 'existing']) as ('none' | 'existing' | 'new')[]);
-const seller = reactive({ mode: 'none' as 'none' | 'existing' | 'new', userId: 0, fullNameLo: '', fullNameEn: '', phoneNumber: '', password: '' });
+// Accounts are made on the Users page (role "Shopkeeper"); here one is only picked.
+const sellerModes = ['none', 'existing'] as const;
+const seller = reactive({ mode: 'none' as 'none' | 'existing', userId: 0 });
+// What the form opened with: the seller is only sent when changed, so editing other
+// fields never clears a tenant name typed in before accounts existed.
+const initialSeller = { mode: 'none' as 'none' | 'existing', userId: 0 };
 const sellerOptions = ref<ShopSellerAccount[]>([]);
 const optionsLoading = ref(false);
 // A tenant typed in before accounts existed (name only, no login yet).
@@ -178,22 +165,16 @@ async function loadSellerOptions() {
 }
 
 function resetSeller() {
-  const s = props.shop;
-  const current = s?.sellers?.[0];
-  Object.assign(seller, { mode: 'none', userId: 0, fullNameLo: '', fullNameEn: '', phoneNumber: '', password: '' });
-  if (current) Object.assign(seller, { mode: 'existing', userId: current.userId });
-  else if (s?.vendorName && canCreateAccount.value) {
-    // Offer to open the account for the tenant already typed in.
-    Object.assign(seller, { mode: 'new', fullNameLo: s.vendorName, fullNameEn: s.vendorName, phoneNumber: s.vendorPhone ?? '' });
-  }
+  const current = props.shop?.sellers?.[0];
+  Object.assign(seller, current ? { mode: 'existing', userId: current.userId } : { mode: 'none', userId: 0 });
+  Object.assign(initialSeller, { ...seller });
 }
 
-function sellerPayload(): ShopSellerChoice {
-  if (seller.mode === 'existing') return { mode: 'existing', userId: seller.userId };
-  if (seller.mode === 'new') {
-    return { mode: 'new', fullNameLo: seller.fullNameLo, fullNameEn: seller.fullNameEn, phoneNumber: seller.phoneNumber, password: seller.password };
-  }
-  return { mode: 'none' };
+/** The seller change to save, or undefined when it was left as it was. */
+function sellerPayload(): ShopSellerChoice | undefined {
+  const unchanged = seller.mode === initialSeller.mode && (seller.mode === 'none' || seller.userId === initialSeller.userId);
+  if (props.shop && unchanged) return undefined;
+  return seller.mode === 'existing' ? { mode: 'existing', userId: seller.userId } : { mode: 'none' };
 }
 
 const isOpen = computed({
@@ -267,7 +248,7 @@ async function handleSubmit() {
     const payload = {
       ...form,
       rentalAmount: form.rentalBillingType === 'none' ? null : (form.rentalAmount !== null ? Number(form.rentalAmount) : 0),
-      seller: sellerPayload(),
+      ...(sellerPayload() ? { seller: sellerPayload() } : {}),
     };
 
     if (shopId.value) {
