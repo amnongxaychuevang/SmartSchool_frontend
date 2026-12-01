@@ -247,23 +247,25 @@
           </div>
         </div>
 
-        <div class="panel p-4 flex-1 flex flex-col min-h-0">
-          <div class="flex items-center justify-between gap-2 mb-3 shrink-0">
-            <h3 class="text-xs font-bold text-ink-muted">{{ $t('attendance_simulator.today_scans') }}</h3>
-            <div class="inline-flex rounded border border-line p-0.5 text-[11px]" role="group" :aria-label="$t('attendance_simulator.today_scans')">
-              <button
-                v-for="opt in SCOPES"
-                :key="opt"
-                type="button"
-                class="px-2 py-0.5 rounded-sm font-semibold transition-colors"
-                :class="scope === opt ? 'bg-primary-soft text-primary-ink' : 'text-ink-muted hover:text-ink'"
-                :aria-pressed="scope === opt"
-                @click="setScope(opt)"
-              >
-                {{ opt === 'gate' ? $t('attendance_simulator.scope_gate') : $t('attendance_simulator.scope_all') }}
-              </button>
-            </div>
+        <!-- Section heading and gate filter, above the list box -->
+        <div class="flex items-center justify-between gap-2 shrink-0 -mb-1">
+          <h3 class="text-sm font-bold text-ink">{{ $t('attendance_simulator.today_scans') }}</h3>
+          <div class="inline-flex rounded-lg border border-line bg-surface p-0.5 text-xs" role="group" :aria-label="$t('attendance_simulator.today_scans')">
+            <button
+              v-for="opt in SCOPES"
+              :key="opt"
+              type="button"
+              class="px-3 py-1 rounded-md font-semibold transition-colors"
+              :class="scope === opt ? 'bg-primary-soft text-primary-ink' : 'text-ink-muted hover:text-ink'"
+              :aria-pressed="scope === opt"
+              @click="setScope(opt)"
+            >
+              {{ opt === 'gate' ? $t('attendance_simulator.scope_gate') : $t('attendance_simulator.scope_all') }}
+            </button>
           </div>
+        </div>
+
+        <div class="panel p-4 flex-1 flex flex-col min-h-0">
 
           <p v-if="historyError" role="alert" class="text-xs text-danger mb-2 shrink-0">{{ historyError }}</p>
 
