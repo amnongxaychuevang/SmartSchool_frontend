@@ -87,6 +87,21 @@ export interface ShopRentalPayment {
   };
 }
 
+/** A shopkeeper login account (role code "shopkeeper"). */
+export interface ShopSellerAccount {
+  userId: number;
+  fullNameEn: string;
+  fullNameLo: string;
+  phoneNumber: string | null;
+  posShopId?: number | null;
+}
+
+/** The seller part of a shop save: no tenant, an existing shopkeeper, or a new account. */
+export type ShopSellerChoice =
+  | { mode: 'none' }
+  | { mode: 'existing'; userId: number }
+  | { mode: 'new'; fullNameLo: string; fullNameEn: string; phoneNumber: string; password: string };
+
 export interface Shop {
   shopId: number;
   shopNameEn: string;
@@ -97,6 +112,8 @@ export interface Shop {
   descriptionLo: string | null;
   vendorName?: string | null;
   vendorPhone?: string | null;
+  /** The shopkeeper account(s) selling here (normally one: the tenant). */
+  sellers?: ShopSellerAccount[];
   rentalBillingType?: 'none' | 'annual' | 'monthly' | 'installment';
   rentalAmount?: number | null;
   rentalNotes?: string | null;

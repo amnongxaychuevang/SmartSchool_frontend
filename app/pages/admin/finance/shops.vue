@@ -46,10 +46,15 @@
               {{ pick(shop.descriptionLo, shop.descriptionEn) || '—' }}
             </td>
             <td class="text-sm font-medium text-slate-900 dark:text-white whitespace-nowrap">
-              {{ shop.vendorName || '—' }}
+              <template v-if="shop.sellers?.length">{{ pick(shop.sellers[0]!.fullNameLo, shop.sellers[0]!.fullNameEn) }}</template>
+              <template v-else-if="shop.vendorName">
+                {{ shop.vendorName }}
+                <span class="ml-1 text-[10px] font-semibold text-warning" :title="$t('shop_seller.no_account_hint')">{{ $t('shop_seller.no_account') }}</span>
+              </template>
+              <template v-else>—</template>
             </td>
             <td class="text-xs font-mono text-slate-600 dark:text-slate-400 whitespace-nowrap">
-              {{ shop.vendorPhone || '—' }}
+              {{ (shop.sellers?.length ? shop.sellers[0]!.phoneNumber : shop.vendorPhone) || '—' }}
             </td>
             <td class="text-sm whitespace-nowrap">
               <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
@@ -89,16 +94,6 @@
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
                   </svg>
                 </button>
-                <button
-                  type="button"
-                  class="p-1.5 rounded-lg text-primary hover:bg-primary/10 transition-all"
-                  :title="$t('shop_sellers.title')"
-                  :aria-label="$t('shop_sellers.title')"
-                  @click="openSellers(shop)">
-                  <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
-                  </svg>
-                </button>
                 <IconButton icon="edit" :label="$t('common.edit')" @click="openEdit(shop)" />
                 <IconButton icon="delete" :label="$t('common.delete')" @click="openDelete(shop)" />
               </div>
@@ -117,7 +112,6 @@
     />
 
     <ShopFormModal :open="modal.open" :shop="modal.shop" @update:open="modal.open = $event" />
-    <ShopSellersModal :open="sellersModal.open" :shop="sellersModal.shop" @update:open="sellersModal.open = $event" />
     <ShopRentalModal :open="rentalModal.open" :shop="rentalModal.shop" @update:open="rentalModal.open = $event" @updated="financeStore.fetchShops()" />
 
     <ConfirmDialog
@@ -145,7 +139,6 @@ import ConfirmDialog from '../../../components/ConfirmDialog.vue';
 import LoadingSpinner from '../../../components/LoadingSpinner.vue';
 import ShopFormModal from '../../../components/admin/ShopFormModal.vue';
 import ShopRentalModal from '../../../components/admin/ShopRentalModal.vue';
-import ShopSellersModal from '../../../components/admin/ShopSellersModal.vue';
 
 definePageMeta({ layout: 'admin' });
 
@@ -183,10 +176,6 @@ const openEdit = (s: Shop) => Object.assign(modal, { open: true, shop: s });
 
 const rentalModal = reactive({ open: false, shop: null as Shop | null });
 const openRentals = (s: Shop) => Object.assign(rentalModal, { open: true, shop: s });
-
-// Who sells at this shop's point of sale.
-const sellersModal = reactive({ open: false, shop: null as Shop | null });
-const openSellers = (s: Shop) => Object.assign(sellersModal, { open: true, shop: s });
 
 const del = reactive({ open: false, busy: false, error: '', shop: null as Shop | null });
 const openDelete = (shop: Shop) => Object.assign(del, { open: true, busy: false, error: '', shop });

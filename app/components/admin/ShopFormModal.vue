@@ -32,12 +32,55 @@
         </h4>
       </div>
 
-      <FormField :label="$t('shops_admin.vendor_name')" for="sh-vendor-name">
-        <input id="sh-vendor-name" v-model.trim="form.vendorName" maxlength="150" :placeholder="$t('shops_admin.vendor_name_placeholder')" class="input-field">
-      </FormField>
-      <FormField :label="$t('shops_admin.vendor_phone')" for="sh-vendor-phone">
-        <input id="sh-vendor-phone" v-model.trim="form.vendorPhone" maxlength="50" placeholder="+856 20 ..." class="input-field">
-      </FormField>
+      <!-- The tenant sells at the shop: their shopkeeper account (login for the point of sale) -->
+      <fieldset class="sm:col-span-2 flex flex-col gap-3">
+        <legend class="text-sm font-semibold mb-1">{{ $t('shop_seller.label') }}</legend>
+        <div class="flex flex-wrap gap-2" role="radiogroup">
+          <label
+            v-for="m in sellerModes"
+            :key="m"
+            class="flex items-center gap-2 rounded-lg border px-3 py-2 cursor-pointer text-sm transition-colors"
+            :class="seller.mode === m ? 'border-primary bg-primary-soft text-primary-ink font-semibold' : 'border-line hover:bg-surface-2'"
+          >
+            <input v-model="seller.mode" type="radio" name="sh-seller-mode" :value="m" class="sr-only">
+            {{ $t(`shop_seller.mode_${m}`) }}
+          </label>
+        </div>
+
+        <p v-if="legacyTenant" class="rounded-lg border border-warning-line bg-warning-soft px-3 py-2 text-xs text-warning">
+          {{ $t('shop_seller.legacy', { name: legacyTenant }) }}
+        </p>
+
+        <template v-if="seller.mode === 'existing'">
+          <FormField :label="$t('shop_seller.account')" required for="sh-seller-user">
+            <AppSelect id="sh-seller-user" v-model.number="seller.userId" class="input-field" required>
+              <option :value="0" disabled>{{ optionsLoading ? $t('common.loading') : $t('shop_seller.choose') }}</option>
+              <option v-for="u in sellerOptions" :key="u.userId" :value="u.userId">
+                {{ pick(u.fullNameLo, u.fullNameEn) }}{{ u.phoneNumber ? ` · ${u.phoneNumber}` : '' }}
+              </option>
+            </AppSelect>
+          </FormField>
+          <p v-if="!optionsLoading && !sellerOptions.length" class="text-xs text-ink-muted">{{ $t('shop_seller.no_free') }}</p>
+        </template>
+
+        <div v-else-if="seller.mode === 'new'" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <FormField :label="$t('shop_seller.name_lo')" required for="sh-seller-name-lo">
+            <input id="sh-seller-name-lo" v-model.trim="seller.fullNameLo" required maxlength="150" lang="lo" class="input-field">
+          </FormField>
+          <FormField :label="$t('shop_seller.name_en')" required for="sh-seller-name-en">
+            <input id="sh-seller-name-en" v-model.trim="seller.fullNameEn" required maxlength="150" lang="en" class="input-field">
+          </FormField>
+          <FormField :label="$t('shop_seller.phone')" required for="sh-seller-phone">
+            <input id="sh-seller-phone" v-model.trim="seller.phoneNumber" required type="tel" class="input-field tnum" placeholder="020 XXXX XXXX">
+          </FormField>
+          <FormField :label="$t('shop_seller.password')" required for="sh-seller-password">
+            <input id="sh-seller-password" v-model="seller.password" required type="password" minlength="6" maxlength="100" autocomplete="new-password" class="input-field">
+          </FormField>
+          <p class="sm:col-span-2 text-xs text-ink-subtle">{{ $t('shop_seller.new_hint') }}</p>
+        </div>
+
+        <p v-else class="text-xs text-ink-muted">{{ $t('shop_seller.none_hint') }}</p>
+      </fieldset>
 
       <FormField :label="$t('shops_admin.rental_type')" for="sh-rental-type">
         <AppSelect id="sh-rental-type" v-model="form.rentalBillingType" class="input-field">
@@ -89,8 +132,11 @@
 import { ref, reactive, computed, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import AppModal from '../AppModal.vue';
-import type { Shop } from '../../domain/models/Finance';
+import type { Shop, ShopSellerAccount, ShopSellerChoice } from '../../domain/models/Finance';
 import { useFinanceStore } from '../../application/stores/finance';
+import { financeRepository } from '../../infrastructure/api/FinanceRepository';
+import { useAuthStore } from '../../application/stores/auth';
+import { hasPermission } from '../layout/adminNav';
 import { getErrorMessage } from '../../utils/errors';
 
 const props = defineProps<{
@@ -102,8 +148,53 @@ const emit = defineEmits<{
   (e: 'update:open', val: boolean): void;
 }>();
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const financeStore = useFinanceStore();
+const pick = (lo?: string | null, en?: string | null) => (locale.value === 'lo' ? lo || en : en || lo) ?? '';
+
+// ── Seller (the tenant's shopkeeper account) ──
+// Opening an account also needs users.manage (checked by the server too).
+const authStore = useAuthStore();
+const canCreateAccount = computed(() => hasPermission(authStore.permissions, 'users.manage'));
+const sellerModes = computed(() => (canCreateAccount.value ? ['none', 'existing', 'new'] : ['none', 'existing']) as ('none' | 'existing' | 'new')[]);
+const seller = reactive({ mode: 'none' as 'none' | 'existing' | 'new', userId: 0, fullNameLo: '', fullNameEn: '', phoneNumber: '', password: '' });
+const sellerOptions = ref<ShopSellerAccount[]>([]);
+const optionsLoading = ref(false);
+// A tenant typed in before accounts existed (name only, no login yet).
+const legacyTenant = computed(() => {
+  const s = props.shop;
+  return s && !s.sellers?.length && s.vendorName ? s.vendorName : '';
+});
+
+async function loadSellerOptions() {
+  optionsLoading.value = true;
+  try {
+    sellerOptions.value = await financeRepository.getShopSellerOptions(props.shop?.shopId);
+  } catch {
+    sellerOptions.value = [];
+  } finally {
+    optionsLoading.value = false;
+  }
+}
+
+function resetSeller() {
+  const s = props.shop;
+  const current = s?.sellers?.[0];
+  Object.assign(seller, { mode: 'none', userId: 0, fullNameLo: '', fullNameEn: '', phoneNumber: '', password: '' });
+  if (current) Object.assign(seller, { mode: 'existing', userId: current.userId });
+  else if (s?.vendorName && canCreateAccount.value) {
+    // Offer to open the account for the tenant already typed in.
+    Object.assign(seller, { mode: 'new', fullNameLo: s.vendorName, fullNameEn: s.vendorName, phoneNumber: s.vendorPhone ?? '' });
+  }
+}
+
+function sellerPayload(): ShopSellerChoice {
+  if (seller.mode === 'existing') return { mode: 'existing', userId: seller.userId };
+  if (seller.mode === 'new') {
+    return { mode: 'new', fullNameLo: seller.fullNameLo, fullNameEn: seller.fullNameEn, phoneNumber: seller.phoneNumber, password: seller.password };
+  }
+  return { mode: 'none' };
+}
 
 const isOpen = computed({
   get: () => props.open,
@@ -117,8 +208,6 @@ const emptyForm = () => ({
   locationLo: '',
   descriptionEn: '',
   descriptionLo: '',
-  vendorName: '',
-  vendorPhone: '',
   rentalBillingType: 'none',
   rentalAmount: null as number | null,
   rentalNotes: '',
@@ -154,8 +243,6 @@ watch(() => props.open, (newVal) => {
         locationLo: s.locationLo ?? '',
         descriptionEn: s.descriptionEn ?? '',
         descriptionLo: s.descriptionLo ?? '',
-        vendorName: s.vendorName ?? '',
-        vendorPhone: s.vendorPhone ?? '',
         rentalBillingType: s.rentalBillingType ?? 'none',
         rentalAmount: s.rentalAmount !== undefined && s.rentalAmount !== null ? Number(s.rentalAmount) : null,
         rentalNotes: s.rentalNotes ?? '',
@@ -164,16 +251,23 @@ watch(() => props.open, (newVal) => {
     } else {
       Object.assign(form, emptyForm());
     }
+    resetSeller();
+    loadSellerOptions();
   }
 });
 
 async function handleSubmit() {
+  if (seller.mode === 'existing' && !seller.userId) {
+    error.value = t('shop_seller.choose');
+    return;
+  }
   saving.value = true;
   error.value = '';
   try {
     const payload = {
       ...form,
       rentalAmount: form.rentalBillingType === 'none' ? null : (form.rentalAmount !== null ? Number(form.rentalAmount) : 0),
+      seller: sellerPayload(),
     };
 
     if (shopId.value) {
@@ -182,6 +276,8 @@ async function handleSubmit() {
       await financeStore.createShop(payload);
     }
     isOpen.value = false;
+    // The list shows the seller's name and phone, refreshed from the server.
+    financeStore.fetchShops();
   } catch (err) {
     error.value = getErrorMessage(err, t('common.error'));
   } finally {

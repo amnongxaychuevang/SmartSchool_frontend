@@ -2,7 +2,7 @@ import { useApiClient } from './apiClient';
 import { API_ENDPOINTS } from './endpoints';
 import type { ApiResponse, Paged } from './types';
 import type { Payload } from '../../domain/models/Academics';
-import type { Wallet, WalletTransaction, TopUpRequest, Shop, ShopRentalPayment, SpendingLimit, FeeType, FeeStructure, Invoice, FeePayment, Expense, ExpenseCategory } from '../../domain/models/Finance';
+import type { Wallet, WalletTransaction, TopUpRequest, Shop, ShopRentalPayment, SpendingLimit, FeeType, FeeStructure, Invoice, FeePayment, Expense, ExpenseCategory, ShopSellerAccount } from '../../domain/models/Finance';
 
 export interface PosCard {
   cardUid: string;
@@ -21,16 +21,6 @@ export interface PosCard {
 /** GET /pos/context: the shops this cashier may sell for; lockedShopId = bound to that shop. */
 export interface PosShop { shopId: number; shopNameEn: string; shopNameLo: string; locationEn: string | null; locationLo: string | null }
 export interface PosContext { lockedShopId: number | null; shops: PosShop[]; undoMinutes: number }
-/** GET /shops/:id/sellers: users who can be, or are, a shop's sellers. */
-export interface ShopSeller {
-  userId: number; fullNameEn: string; fullNameLo: string; phoneNumber: string | null; email: string | null; isActive: boolean;
-  role: { nameEn: string; nameLo: string };
-  assigned: boolean;
-  otherShop: { shopNameEn: string; shopNameLo: string } | null;
-}
-/** A role a seller account can have (has finance.pos); permissionCount > 1 means it can do more than sell. */
-export interface SellerRole { roleId: number; nameEn: string; nameLo: string; permissionCount: number }
-
 export const financeRepository = {
   // Wallets
   async getWallets(params: { search?: string; page?: number; limit?: number; status?: string } = {}) {
@@ -238,19 +228,10 @@ export const financeRepository = {
     return res.data;
   },
 
-  async getShopSellers(shopId: number) {
-    const res = await useApiClient()<ApiResponse<{ sellers: ShopSeller[]; roles: SellerRole[] }>>(`/shops/${shopId}/sellers`);
-    return res.data;
-  },
-
-  /** Opens a login account for a seller, already bound to the shop. */
-  async createShopSeller(shopId: number, payload: { fullNameLo: string; fullNameEn: string; phoneNumber?: string; email?: string; roleId: number; password: string }) {
-    const res = await useApiClient()<ApiResponse<{ user: { userId: number }; sellers: ShopSeller[] }>>(`/shops/${shopId}/sellers/new`, { method: 'POST', body: payload });
-    return res.data;
-  },
-
-  async setShopSellers(shopId: number, userIds: number[]) {
-    const res = await useApiClient()<ApiResponse<{ sellers: ShopSeller[] }>>(`/shops/${shopId}/sellers`, { method: 'PUT', body: { userIds } });
+  /** Shopkeeper accounts the shop form can pick (free ones, plus this shop's). */
+  async getShopSellerOptions(shopId?: number) {
+    const query = shopId ? `?shopId=${shopId}` : '';
+    const res = await useApiClient()<ApiResponse<{ sellers: ShopSellerAccount[] }>>(`/shops/seller-options${query}`);
     return res.data.sellers;
   },
 
