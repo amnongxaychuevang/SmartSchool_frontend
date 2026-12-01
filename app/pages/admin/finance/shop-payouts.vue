@@ -38,6 +38,8 @@
               <th class="w-10 text-center">#</th>
               <th>{{ $t('shop_payouts.date') }}</th>
               <th>{{ $t('shop_payouts.shop') }}</th>
+              <th>{{ $t('shop_payouts.seller') }}</th>
+              <th>{{ $t('shop_payouts.phone') }}</th>
               <th class="text-right">{{ $t('shop_payouts.sales') }}</th>
               <th class="text-right">{{ $t('shop_payouts.net') }}</th>
               <th>{{ $t('shop_payouts.status') }}</th>
@@ -48,10 +50,9 @@
             <tr v-for="(r, i) in ledger.rows" :key="`${r.shopId}-${r.date}`">
               <td class="text-center tnum text-ink-subtle text-xs">{{ (page - 1) * pageSize + i + 1 }}</td>
               <td class="text-sm tnum whitespace-nowrap">{{ f.date(r.date) }}</td>
-              <td>
-                <p class="text-sm font-semibold">{{ pick(r.shopNameLo, r.shopNameEn) }}</p>
-                <p v-if="r.seller" class="text-[11px] text-ink-muted">{{ pick(r.seller.fullNameLo, r.seller.fullNameEn) }}<template v-if="r.seller.phoneNumber"> · {{ r.seller.phoneNumber }}</template></p>
-              </td>
+              <td class="text-sm font-semibold whitespace-nowrap">{{ pick(r.shopNameLo, r.shopNameEn) }}</td>
+              <td class="text-sm whitespace-nowrap">{{ r.seller ? pick(r.seller.fullNameLo, r.seller.fullNameEn) : '—' }}</td>
+              <td class="text-sm tnum text-ink-muted whitespace-nowrap">{{ r.seller?.phoneNumber || '—' }}</td>
               <td class="text-right tnum text-sm">
                 {{ r.saleCount }}
                 <span v-if="r.refundedCount" class="block text-[11px] text-ink-subtle">{{ $t('shop_payouts.refunded', { count: r.refundedCount }) }}</span>

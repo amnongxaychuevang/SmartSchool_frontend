@@ -3006,7 +3006,9 @@
     "all": "All",
     "all_shops": "All shops",
     "dates": "Dates",
-    "nothing_waiting": "Nothing waiting to be paid in this period 🎉"
+    "nothing_waiting": "Nothing waiting to be paid in this period 🎉",
+    "seller": "Seller",
+    "phone": "Phone"
   },
   "my_sales": {
     "title": "Sales & payouts",
