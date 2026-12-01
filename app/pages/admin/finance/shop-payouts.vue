@@ -154,17 +154,17 @@ const today = vientianeDay(new Date());
 const authStore = useAuthStore();
 const canPay = computed(() => hasPermission(authStore.permissions, 'finance.shop_payouts'));
 
-// ── Filters: by default every day still to pay over the last 3 months ──
+// ── Filters: by default every day still to pay this month (1st → today) ──
 const status = ref<'waiting' | 'paid' | 'all'>('waiting');
 const shopId = ref(0);
-const from = ref(vientianeDay(new Date(Date.now() - 90 * 86_400_000)));
+const from = ref(`${today.slice(0, 7)}-01`);
 const to = ref(today);
 const shops = ref<Shop[]>([]);
 
 const ledger = ref<ShopPayoutLedger | null>(null);
 const loading = ref(false);
 const page = ref(1);
-const pageSize = ref(20);
+const pageSize = ref(15);
 const totalPages = computed(() => Math.max(1, Math.ceil((ledger.value?.total ?? 0) / pageSize.value)));
 
 async function load() {
