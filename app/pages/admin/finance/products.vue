@@ -1,7 +1,8 @@
 <template>
   <div class="flex flex-col gap-5">
-    <!-- Shop (fixed for a seller) + filters + add -->
+    <!-- Search, shop (fixed for a seller) + filters + add -->
     <div class="flex flex-wrap items-end gap-3">
+      <SearchInput v-model="search" class="w-full sm:w-64" :placeholder="$t('shop_products.search')" />
       <div v-if="lockedShopId" class="flex flex-col gap-1">
         <span class="text-xs font-semibold text-ink-muted">{{ $t('pos.your_shop') }}</span>
         <p class="input-field flex items-center gap-2 font-semibold bg-surface-2 min-w-[14rem]">
@@ -16,7 +17,6 @@
         </AppSelect>
       </FormField>
 
-      <SearchInput v-model="search" class="w-full sm:w-64" :placeholder="$t('shop_products.search')" />
       <AppSelect v-model="category" class="input-field w-full sm:w-52" :aria-label="$t('shop_products.category')">
         <option v-for="tab in categoryTabs" :key="tab.id" :value="tab.id">{{ tab.id === 'all' ? $t('shop_products.all_categories') : tab.label }}</option>
       </AppSelect>
