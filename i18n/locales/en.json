@@ -1416,6 +1416,8 @@
       "grades_view": "View grades",
       "grades_manage": "Enter / publish grades",
       "finance_view": "View wallets & transactions",
+      "finance_manage": "Manage payroll & expenses",
+      "finance_payroll_manage": "Manage payroll",
       "finance_topups_approve": "Approve top-ups",
       "finance_wallets_manage": "Manage wallets",
       "finance_shops_manage": "Manage shops",

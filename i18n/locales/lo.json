@@ -1469,6 +1469,8 @@
       "grades_view": "ເບິ່ງຄະແນນ",
       "grades_manage": "ປ້ອນ / ເຜີຍແຜ່ຄະແນນ",
       "finance_view": "ເບິ່ງກະເປົາເງິນ ແລະ ທຸລະກຳ",
+      "finance_manage": "ຈັດການເງິນເດືອນ ແລະ ລາຍຈ່າຍ",
+      "finance_payroll_manage": "ຈັດການເງິນເດືອນ",
       "finance_topups_approve": "ອະນຸມັດການເຕີມເງິນ",
       "finance_wallets_manage": "ຈັດການກະເປົາເງິນ",
       "finance_shops_manage": "ຈັດການຮ້ານຄ້າ",
