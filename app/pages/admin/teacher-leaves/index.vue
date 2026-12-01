@@ -70,7 +70,7 @@
                       class="w-8 h-8 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 flex items-center justify-center transition-colors"
                       :title="$t('leave_admin.approve')"
                       :aria-label="$t('leave_admin.approve')"
-                      @click="decide(l, 'approved')"
+                      @click="openApprove(l)"
                     >
                       <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
@@ -94,6 +94,49 @@
         @update:page-size="(size) => { pageSize = size; }"
       />
     </section>
+
+    <!-- Approve: optionally let the teacher's classes out early on the leave's school days -->
+    <AppModal :open="!!approving" :title="$t('teacher_leave.approve_title')" :subtitle="approving ? pick(approving.teacher.user.fullNameLo, approving.teacher.user.fullNameEn) : ''" @update:open="(v) => { if (!v) approving = null; }">
+      <form id="approve-form" class="flex flex-col gap-4" @submit.prevent="submitApprove">
+        <p v-if="approving" class="text-sm tnum">
+          {{ f.date(approving.startDate) }} – {{ f.date(approving.endDate) }}
+          <span v-if="ctx" class="text-ink-muted">· {{ $t('teacher_leave.school_days', { count: ctx.schoolDays.length }) }}</span>
+        </p>
+        <LoadingSpinner v-if="ctxLoading" />
+        <template v-else-if="ctx">
+          <fieldset class="flex flex-col gap-2">
+            <legend class="text-sm font-semibold mb-1">{{ $t('teacher_leave.dismiss_title') }}</legend>
+            <p class="text-xs text-ink-muted">{{ $t('teacher_leave.dismiss_hint') }}</p>
+            <p v-if="!ctx.classes.length" class="text-xs text-ink-subtle">{{ $t('teacher_leave.no_classes') }}</p>
+            <p v-else-if="!ctx.schoolDays.length" class="text-xs text-ink-subtle">{{ $t('teacher_leave.no_school_days') }}</p>
+            <div v-else class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <label v-for="c in ctx.classes" :key="c.classId" class="flex items-center gap-2 rounded-lg border border-line px-3 py-2 cursor-pointer hover:bg-surface-2">
+                <input v-model="dismissIds" type="checkbox" :value="c.classId" class="h-4 w-4 accent-primary">
+                <span class="text-sm">{{ pick(c.classNameLo, c.classNameEn) }}</span>
+                <span v-if="c.homeroom" class="ml-auto text-[11px] text-ink-muted">{{ $t('teacher_leave.homeroom') }}</span>
+              </label>
+            </div>
+          </fieldset>
+          <div v-if="dismissIds.length" class="flex flex-wrap items-end gap-4">
+            <FormField :label="$t('teacher_leave.dismiss_time')" required for="tl-dismiss-time">
+              <input id="tl-dismiss-time" v-model="dismissAt" type="time" required class="input-field tnum w-36">
+            </FormField>
+            <label class="flex items-center gap-2 cursor-pointer pb-2">
+              <input v-model="notifyParents" type="checkbox" class="h-4 w-4 accent-primary">
+              <span class="text-sm">{{ $t('teacher_leave.notify_parents') }}</span>
+            </label>
+          </div>
+          <p v-if="dismissIds.length" class="text-xs text-ink-muted">{{ $t('teacher_leave.dismiss_summary', { classes: dismissIds.length, days: ctx.schoolDays.length }) }}</p>
+        </template>
+        <FormField :label="$t('teacher_leave.note')" for="tl-note">
+          <input id="tl-note" v-model.trim="approveNote" type="text" maxlength="255" class="input-field">
+        </FormField>
+      </form>
+      <template #footer>
+        <button type="button" class="btn-secondary" @click="approving = null">{{ $t('common.cancel') }}</button>
+        <button type="submit" form="approve-form" class="btn-primary" :disabled="approveSaving || ctxLoading">{{ approveSaving ? $t('common.saving') : $t('leave_admin.approve') }}</button>
+      </template>
+    </AppModal>
   </div>
 </template>
 
@@ -162,6 +205,57 @@ const decide = (l: LeaveRow, decision: 'approved' | 'rejected') => {
       await load(page.value);
     },
   });
+};
+
+// ── Approve ──
+interface ApprovalContext { schoolDays: string[]; classes: { classId: number; classNameLo: string; classNameEn: string; homeroom: boolean }[] }
+const approving = ref<LeaveRow | null>(null);
+const ctx = ref<ApprovalContext | null>(null);
+const ctxLoading = ref(false);
+const dismissIds = ref<number[]>([]);
+const dismissAt = ref('12:00');
+const notifyParents = ref(true);
+const approveNote = ref('');
+const approveSaving = ref(false);
+
+const openApprove = async (l: LeaveRow) => {
+  approving.value = l;
+  ctx.value = null;
+  dismissIds.value = [];
+  dismissAt.value = '12:00';
+  notifyParents.value = true;
+  approveNote.value = '';
+  ctxLoading.value = true;
+  try {
+    const res = await api<ApiResponse<ApprovalContext>>(`/teacher-leaves/${l.leaveId}/approval-context`);
+    ctx.value = res.data;
+  } catch (err) {
+    approving.value = null;
+    dialog.error(getErrorMessage(err));
+  } finally {
+    ctxLoading.value = false;
+  }
+};
+
+const submitApprove = async () => {
+  if (!approving.value) return;
+  approveSaving.value = true;
+  try {
+    const dismiss = dismissIds.value.length && ctx.value?.schoolDays.length
+      ? { classIds: dismissIds.value, dismissedAt: dismissAt.value, notifyParents: notifyParents.value }
+      : undefined;
+    const res = await api<ApiResponse<{ dismissals: number }>>(`/teacher-leaves/${approving.value.leaveId}/status`, {
+      method: 'PUT',
+      body: { status: 'approved', note: approveNote.value || null, ...(dismiss ? { dismiss } : {}) },
+    });
+    approving.value = null;
+    await load(page.value);
+    if (res.data.dismissals) dialog.success(t('teacher_leave.dismiss_done', { count: res.data.dismissals }));
+  } catch (err) {
+    dialog.error(getErrorMessage(err));
+  } finally {
+    approveSaving.value = false;
+  }
 };
 
 onMounted(() => load(1));

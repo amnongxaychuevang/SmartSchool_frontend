@@ -2408,7 +2408,19 @@
     "empty": "No leave requests",
     "col_teacher": "Teacher",
     "confirm_approve": "Approve {name}'s leave?",
-    "confirm_reject": "Reject {name}'s leave?"
+    "confirm_reject": "Reject {name}'s leave?",
+    "approve_title": "Approve leave",
+    "school_days": "{count} school days",
+    "dismiss_title": "Let classes out early (no substitute teacher)",
+    "dismiss_hint": "Pick the classes that finish early on every school day of the leave. Students who go home early are not counted as leaving early. Leave empty if a substitute covers the classes.",
+    "no_classes": "This teacher has no classes this school year.",
+    "no_school_days": "The leave covers no school days.",
+    "homeroom": "Homeroom",
+    "dismiss_time": "Finish time",
+    "notify_parents": "Notify parents",
+    "dismiss_summary": "Records an early dismissal for {classes} classes × {days} days.",
+    "note": "Note (the teacher sees it)",
+    "dismiss_done": "Approved, with {count} early dismissals recorded."
   },
   "chat": {
     "title": "Chat",
