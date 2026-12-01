@@ -28,15 +28,45 @@ const hasLaoIntl = () => {
   return laoIntlSupported;
 };
 
-/** "ວັນອັງຄານ, 1 ທັນວາ 2026" on the school's calendar, without relying on the browser's Lao data. */
-export function laoLongDate(date: Date): string {
+// Short names as ICU prints them for lo-LA ("24 ກ.ຍ. 2026", weekday "ພະຫັດ").
+const LAO_MONTHS_SHORT = ['ມ.ກ.', 'ກ.ພ.', 'ມ.ນ.', 'ມ.ສ.', 'ພ.ພ.', 'ມິ.ຖ.', 'ກ.ລ.', 'ສ.ຫ.', 'ກ.ຍ.', 'ຕ.ລ.', 'ພ.ຈ.', 'ທ.ວ.'];
+const LAO_WEEKDAYS_SHORT = ['ອາທິດ', 'ຈັນ', 'ອັງຄານ', 'ພຸດ', 'ພະຫັດ', 'ສຸກ', 'ເສົາ'];
+
+/** Calendar parts of `date` on the school's clock. */
+function schoolParts(date: Date) {
   const parts = new Intl.DateTimeFormat('en-US', {
     timeZone: SCHOOL_TIME_ZONE, year: 'numeric', month: 'numeric', day: 'numeric', weekday: 'short',
+    hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
   }).formatToParts(date);
   const get = (type: string) => parts.find((p) => p.type === type)?.value ?? '';
-  const weekday = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(get('weekday'));
-  return `${LAO_WEEKDAYS[weekday]}, ${get('day')} ${LAO_MONTHS[Number(get('month')) - 1]} ${get('year')}`;
+  return {
+    year: get('year'),
+    month: Number(get('month')) - 1,
+    day: get('day'),
+    weekday: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(get('weekday')),
+    time: `${get('hour')}:${get('minute')}`,
+    // timeStyle 'short' in lo-LA has no leading zero on the hour ("8:00")
+    timeShort: `${Number(get('hour'))}:${get('minute')}`,
+  };
 }
+
+export type LaoDateStyle = 'date' | 'dateTime' | 'dateTimeShort' | 'weekdayShort' | 'dateLong';
+
+/** Lao dates matching ICU's lo-LA output, for browsers that lack Lao date data. */
+export function laoDate(date: Date, style: LaoDateStyle): string {
+  const p = schoolParts(date);
+  const short = `${p.day} ${LAO_MONTHS_SHORT[p.month]}`;
+  switch (style) {
+    case 'date': return `${short} ${p.year}`;
+    case 'dateTime': return `${short} ${p.year}, ${p.timeShort}`;
+    case 'dateTimeShort': return `${short}, ${p.time}`;
+    case 'weekdayShort': return LAO_WEEKDAYS_SHORT[p.weekday]!;
+    case 'dateLong': return `${LAO_WEEKDAYS[p.weekday]}, ${p.day} ${LAO_MONTHS[p.month]} ${p.year}`;
+  }
+}
+
+/** "ວັນອັງຄານ, 1 ທັນວາ 2026" on the school's calendar. */
+export const laoLongDate = (date: Date) => laoDate(date, 'dateLong');
 
 /**
  * Locale-aware formatting for dates, times, numbers and Lao kip.
@@ -52,6 +82,15 @@ export function useFormat() {
     return date ? new Intl.DateTimeFormat(dateLocale.value, { timeZone: SCHOOL_TIME_ZONE, ...options }).format(date) : '—';
   };
 
+  // Lao text even when the browser has no Lao date data; otherwise Intl as usual.
+  const styled = (value: DateInput, style: LaoDateStyle, options: Intl.DateTimeFormatOptions) => {
+    if (locale.value === 'lo' && !hasLaoIntl()) {
+      const date = toDate(value);
+      return date ? laoDate(date, style) : '—';
+    }
+    return fmt(value, options);
+  };
+
   const number = (value: number | string | null | undefined, maximumFractionDigits = 0) => {
     if (value === null || value === undefined || value === '') return '—';
     const n = Number(value);
@@ -60,24 +99,19 @@ export function useFormat() {
 
   return {
     /** 24 ກ.ຍ. 2026 / 24 Sept 2026 */
-    date: (value: DateInput) => fmt(value, { dateStyle: 'medium' }),
+    date: (value: DateInput) => styled(value, 'date', { dateStyle: 'medium' }),
     /** 24 ກ.ຍ. 2026, 14:15 */
-    dateTime: (value: DateInput) => fmt(value, { dateStyle: 'medium', timeStyle: 'short' }),
+    dateTime: (value: DateInput) => styled(value, 'dateTime', { dateStyle: 'medium', timeStyle: 'short' }),
     /** 24 ກ.ຍ., 14:15 — compact, for narrow lists */
-    dateTimeShort: (value: DateInput) => fmt(value, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }),
+    dateTimeShort: (value: DateInput) => styled(value, 'dateTimeShort', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }),
     /** 14:15 */
     time: (value: DateInput) => fmt(value, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }),
     /** 14:15:08 */
     timeWithSeconds: (value: DateInput) => fmt(value, { hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }),
     /** ວັນອັງຄານ, 1 ທັນວາ 2026 / Tuesday 1 December 2026 */
-    dateLong: (value: DateInput) => {
-      const date = toDate(value);
-      if (!date) return '—';
-      if (locale.value === 'lo' && !hasLaoIntl()) return laoLongDate(date);
-      return fmt(date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-    },
+    dateLong: (value: DateInput) => styled(value, 'dateLong', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
     /** ພະຫັດ / Thu */
-    weekdayShort: (value: DateInput) => fmt(value, { weekday: 'short' }),
+    weekdayShort: (value: DateInput) => styled(value, 'weekdayShort', { weekday: 'short' }),
     /** 1,520,000 */
     number,
     /** ₭ 1,520,000 */

@@ -55,6 +55,7 @@
                 :placeholder="$t('attendance_simulator.scan_input_placeholder')"
                 :disabled="scanning"
                 autocomplete="off"
+                @keydown="onScannerKey"
                 @blur="handleInputBlur"
               >
               <button
@@ -468,6 +469,7 @@ import type { ScanResult } from "../../../domain/models/School";
 import type { Card } from "../../../domain/models/Academics";
 import { useFormat } from "../../../composables/useFormat";
 import { getErrorMessage, getScanErrorMessage, isWrongKeyboardInput } from "../../../utils/errors";
+import { applyScannerKey } from "../../../utils/scannerKeys";
 import { useApiClient } from "../../../infrastructure/api/apiClient";
 import { API_ENDPOINTS } from "../../../infrastructure/api/endpoints";
 import { academicsRepository } from "../../../infrastructure/api/AcademicsRepository";
@@ -704,6 +706,12 @@ async function processCardUid(uid: string) {
     scanning.value = false;
     focusKioskInput();
   }
+}
+
+// Readers type through the Windows layout; read the physical keys so a Lao layout still works.
+function onScannerKey(event: KeyboardEvent) {
+  const next = applyScannerKey(event, kioskUid.value);
+  if (next !== null) kioskUid.value = next;
 }
 
 async function handleKioskSubmit() {

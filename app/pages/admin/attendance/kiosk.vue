@@ -112,6 +112,7 @@
           type="text"
           autocomplete="off"
           :aria-label="$t('attendance_simulator.card_uid')"
+          @keydown="onScannerKey"
           @blur="keepFocus"
         >
       </form>
@@ -285,6 +286,7 @@ import type { ApiResponse } from '../../../infrastructure/api/types';
 import type { ScanResult } from '../../../domain/models/School';
 import { useFormat } from '../../../composables/useFormat';
 import { getScanErrorMessage, isWrongKeyboardInput } from '../../../utils/errors';
+import { applyScannerKey } from '../../../utils/scannerKeys';
 import { useApiClient } from '../../../infrastructure/api/apiClient';
 import { API_ENDPOINTS } from '../../../infrastructure/api/endpoints';
 import { useSettingsStore } from '../../../application/stores/settings';
@@ -353,6 +355,12 @@ const studentDisplayName = (s?: ScanResult['student']) => {
   if (!s) return t('attendance_simulator.card');
   return (locale.value === 'lo' ? s.fullNameLo : s.fullNameEn) || s.fullNameEn || s.studentCode;
 };
+
+// Readers type through the Windows layout; read the physical keys so a Lao layout still works.
+function onScannerKey(event: KeyboardEvent) {
+  const next = applyScannerKey(event, cardUidInput.value);
+  if (next !== null) cardUidInput.value = next;
+}
 
 function focusInput() {
   nextTick(() => {
