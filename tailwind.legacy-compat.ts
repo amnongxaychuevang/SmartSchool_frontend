@@ -34,6 +34,10 @@ const onSolidColor = [
   ...HUES.flatMap((h) => [`[class*="bg-${h}-5"]`, `[class*="bg-${h}-6"]`, `[class*="bg-${h}-7"]`]),
   '[class*="bg-gradient"]',
   '[class*="bg-primary"]',
+  // Solid status fills (exact class, so the pale *-soft backgrounds are not included)
+  '.bg-success',
+  '.bg-warning',
+  '.bg-danger',
   '[class*="btn-"]',
 ].join(', ')
 
