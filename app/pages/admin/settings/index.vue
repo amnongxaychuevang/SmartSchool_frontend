@@ -200,6 +200,18 @@
         <form class="flex flex-col gap-5" @submit.prevent="handleScanSettingsSave">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div class="flex flex-col gap-1.5">
+              <label for="scan-start" class="text-xs font-semibold text-ink-muted uppercase tracking-wider">{{ $t('scan_settings.school_start') }}</label>
+              <input id="scan-start" v-model="scanForm.schoolStart" type="time" required class="input-field tnum w-40">
+              <p class="text-xs text-ink-subtle">{{ $t('scan_settings.school_start_hint') }}</p>
+            </div>
+            <div class="flex flex-col gap-1.5">
+              <label for="scan-end" class="text-xs font-semibold text-ink-muted uppercase tracking-wider">{{ $t('scan_settings.school_end') }}</label>
+              <input id="scan-end" v-model="scanForm.schoolEnd" type="time" required class="input-field tnum w-40">
+              <p class="text-xs text-ink-subtle">{{ $t('scan_settings.school_end_hint') }}</p>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="flex flex-col gap-1.5">
               <label for="scan-duplicate" class="text-xs font-semibold text-ink-muted uppercase tracking-wider">{{ $t('scan_settings.duplicate_seconds') }}</label>
               <input id="scan-duplicate" v-model.number="scanForm.duplicateSeconds" type="number" min="5" max="3600" step="1" required class="input-field tnum w-40">
               <p class="text-xs text-ink-subtle">{{ $t('scan_settings.duplicate_hint') }}</p>
@@ -487,7 +499,7 @@ const load = async () => {
       schoolDays: [...(aa?.schoolDays ?? [1, 2, 3, 4, 5])],
       notifyParents: aa?.notifyParents ?? true,
     });
-    Object.assign(scanForm, settingsStore.attendanceScan ?? ATTENDANCE_SCAN_DEFAULTS);
+    Object.assign(scanForm, ATTENDANCE_SCAN_DEFAULTS, settingsStore.attendanceScan ?? {});
   } catch (err) {
     loadError.value = getErrorMessage(err);
   } finally {
@@ -632,9 +644,15 @@ const handleScanSettingsSave = async () => {
   scanSaved.value = false;
   scanError.value = '';
   try {
+    if (scanForm.schoolStart >= scanForm.schoolEnd) {
+      scanError.value = t('scan_settings.end_before_start');
+      return;
+    }
     await settingsStore.saveAttendanceScan({
       duplicateSeconds: Math.round(Number(scanForm.duplicateSeconds)),
       minStayMinutes: Math.round(Number(scanForm.minStayMinutes)),
+      schoolStart: scanForm.schoolStart,
+      schoolEnd: scanForm.schoolEnd,
     });
     scanSaved.value = true;
     setTimeout(() => { scanSaved.value = false; }, 3000);

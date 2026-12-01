@@ -124,66 +124,74 @@
             v-if="lastScan"
             :key="lastScan.studentId + '-' + lastScan.time + (lastScan.duplicate ? '-dup' : '')"
             role="status"
-            class="w-full max-w-xl rounded-card p-8 border-2 shadow-float"
-            :class="scanTone.card"
+            class="w-full max-w-md rounded-card border-2 bg-surface shadow-float overflow-hidden"
+            :class="scanTone.border"
           >
-            <div class="text-center mb-6">
-              <span class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-sm font-bold border" :class="scanTone.badge">
-                <svg v-if="lastScan.duplicate" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3" aria-hidden="true">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-                <svg v-else-if="lastScan.logType === 'check_in'" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3" aria-hidden="true">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-                </svg>
-                <svg v-else class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3" aria-hidden="true">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7" />
-                </svg>
+            <!-- Status band -->
+            <div class="px-5 py-3 flex items-center justify-center gap-2 text-white text-sm font-bold" :class="scanTone.band">
+              <svg v-if="lastScan.duplicate" class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <svg v-else-if="lastScan.logType === 'check_in'" class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+              </svg>
+              <svg v-else class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7" />
+              </svg>
+              <span>
                 {{ lastScan.duplicate
                   ? $t('attendance_simulator.already_scanned')
                   : lastScan.logType === 'check_in' ? $t('attendance_simulator.welcome_in') : $t('attendance_simulator.welcome_out') }}
               </span>
-              <p v-if="lastScan.duplicate" class="mt-3 text-sm text-warning">
-                {{ $t(lastScan.duplicateReason === 'min_stay' ? 'attendance_simulator.min_stay_note' : 'attendance_simulator.already_scanned_note', { time: f.time(lastScan.time) }) }}
-              </p>
             </div>
 
-            <div class="flex flex-col sm:flex-row items-center gap-6">
-              <div class="shrink-0">
-                <img
-                  v-if="lastScan.student?.photoUrl"
-                  :src="lastScan.student.photoUrl"
-                  :alt="studentDisplayName(lastScan.student)"
-                  class="w-32 h-32 sm:w-36 sm:h-36 object-cover rounded-card border-4 border-surface shadow-float"
-                >
-                <div
-                  v-else
-                  class="w-32 h-32 sm:w-36 sm:h-36 rounded-card border-4 border-surface bg-primary-soft text-primary-ink flex items-center justify-center text-5xl font-black shadow-float"
-                  aria-hidden="true"
-                >
-                  {{ (lastScan.student?.fullNameEn || 'S').charAt(0).toUpperCase() }}
-                </div>
+            <div class="p-6 flex flex-col items-center text-center gap-4">
+              <img
+                v-if="lastScan.student?.photoUrl"
+                :src="lastScan.student.photoUrl"
+                :alt="studentDisplayName(lastScan.student)"
+                class="w-36 h-36 object-cover rounded-full ring-4 ring-surface shadow-float"
+              >
+              <div
+                v-else
+                class="w-36 h-36 rounded-full ring-4 ring-surface bg-primary-soft text-primary-ink flex items-center justify-center text-5xl font-black shadow-float"
+                aria-hidden="true"
+              >
+                {{ (lastScan.student?.fullNameEn || 'S').charAt(0).toUpperCase() }}
               </div>
 
-              <div class="flex-1 text-center sm:text-left min-w-0">
-                <h2 class="text-2xl sm:text-3xl font-black text-ink truncate">
+              <div class="min-w-0 w-full">
+                <h2 class="text-2xl font-black text-ink line-clamp-2 break-words">
                   {{ studentDisplayName(lastScan.student) }}
                 </h2>
-                <p v-if="locale === 'lo' && lastScan.student?.fullNameEn" class="text-sm text-ink-muted mt-1 truncate">
+                <p v-if="locale === 'lo' && lastScan.student?.fullNameEn" class="text-sm text-ink-muted mt-0.5 truncate">
                   {{ lastScan.student.fullNameEn }}
                 </p>
-
-                <div class="mt-4 flex flex-wrap gap-2 justify-center sm:justify-start">
-                  <span class="badge-neutral !text-xs !px-2.5 !py-1 font-mono">
-                    {{ $t('attendance_simulator.student_code') }}: {{ lastScan.student?.studentCode || '—' }}
-                  </span>
-                  <span v-if="lastScan.student?.class" class="badge-neutral !text-xs !px-2.5 !py-1">
-                    {{ (locale === 'lo' ? lastScan.student.class.classNameLo : lastScan.student.class.classNameEn) || lastScan.student.class.classNameEn }}
-                  </span>
-                  <span class="badge-neutral !text-xs !px-2.5 !py-1 tnum">
-                    {{ f.timeWithSeconds(lastScan.time) }}
-                  </span>
-                </div>
               </div>
+
+              <dl class="w-full grid grid-cols-3 rounded-md border border-line bg-surface-2 divide-x divide-line">
+                <div class="px-2 py-2 min-w-0">
+                  <dt class="text-[11px] text-ink-muted">{{ $t('attendance_simulator.student_code') }}</dt>
+                  <dd class="text-xs font-mono font-semibold text-ink truncate">{{ lastScan.student?.studentCode || '—' }}</dd>
+                </div>
+                <div class="px-2 py-2 min-w-0">
+                  <dt class="text-[11px] text-ink-muted">{{ $t('attendance_simulator.class') }}</dt>
+                  <dd class="text-sm font-semibold text-ink truncate">
+                    {{ lastScan.student?.class ? ((locale === 'lo' ? lastScan.student.class.classNameLo : lastScan.student.class.classNameEn) || lastScan.student.class.classNameEn) : '—' }}
+                  </dd>
+                </div>
+                <div class="px-2 py-2 min-w-0">
+                  <dt class="text-[11px] text-ink-muted">{{ $t('attendance_simulator.time') }}</dt>
+                  <dd class="text-sm font-semibold text-ink tnum">{{ f.timeWithSeconds(lastScan.time) }}</dd>
+                </div>
+              </dl>
+
+              <!-- Punctuality against the school day (Settings > Attendance) -->
+              <span v-if="punctuality" :class="punctuality.tone" class="!text-sm !px-3 !py-1">{{ punctuality.label }}</span>
+
+              <p v-if="lastScan.duplicate" class="text-sm text-warning">
+                {{ $t(lastScan.duplicateReason === 'min_stay' ? 'attendance_simulator.min_stay_note' : 'attendance_simulator.already_scanned_note', { time: f.time(lastScan.time) }) }}
+              </p>
             </div>
           </div>
 
@@ -283,14 +291,16 @@
                 <span :class="item.logType === 'check_in' ? 'badge-success' : 'badge-info'" class="shrink-0 !px-1.5 !py-0">
                   {{ item.logType === 'check_in' ? $t('attendance_simulator.check_in') : $t('attendance_simulator.check_out') }}
                 </span>
-                <p class="font-semibold text-ink truncate" :title="item.name">{{ item.name }}</p>
+                <p class="font-semibold text-ink truncate flex-1" :title="item.name">{{ item.name }}</p>
+                <span v-if="item.late" class="text-[11px] font-semibold text-warning shrink-0">{{ $t('punctuality.late_short', { m: item.late }) }}</span>
+                <span v-else-if="item.early" class="text-[11px] font-semibold text-warning shrink-0">{{ $t('punctuality.early_short', { m: item.early }) }}</span>
               </div>
               <div class="flex items-center justify-between gap-2 text-[11px] leading-4 mt-0.5">
                 <span class="text-ink-subtle truncate">
                   <span class="font-mono">{{ item.code }}</span>
                   <span v-if="scope === 'all'"> · {{ gateLabel(item.gate) }}</span>
                 </span>
-                <span class="font-mono text-ink-muted tnum shrink-0">{{ f.timeWithSeconds(item.time) }}</span>
+                <span class="text-ink-muted tnum shrink-0">{{ f.timeWithSeconds(item.time) }}</span>
               </div>
             </li>
           </ul>
@@ -367,6 +377,8 @@ interface HistoryItem {
   logType: 'check_in' | 'check_out';
   time: string;
   gate: string | null;
+  late: number | null;
+  early: number | null;
 }
 const SCOPES = ['gate', 'all'] as const;
 // Multiples of 4 and 6, so full rows at either width.
@@ -450,6 +462,8 @@ async function loadToday() {
       logType: log.logType,
       time: log.logTime,
       gate: log.gateLocationEn,
+      late: log.lateMinutes,
+      early: log.earlyLeaveMinutes,
     }));
     counts.value = { ...res.data.counts };
     total.value = res.data.total;
@@ -478,6 +492,8 @@ function addScan(data: ScanResult) {
     logType: data.logType,
     time: data.time,
     gate: data.gateLocation ?? null,
+    late: data.lateMinutes ?? null,
+    early: data.earlyLeaveMinutes ?? null,
   });
   if (history.value.length > pageSize.value) history.value.pop();
 }
@@ -534,9 +550,19 @@ function cancelGate() {
 // Card colours follow the outcome: repeat = warning, arriving = success, leaving = primary.
 const scanTone = computed(() => {
   const s = lastScan.value;
-  if (s?.duplicate) return { card: 'bg-warning-soft border-warning-line', badge: 'bg-warning text-white border-warning' };
-  if (s?.logType === 'check_out') return { card: 'bg-primary-soft border-primary/30', badge: 'bg-primary text-white border-primary' };
-  return { card: 'bg-success-soft border-success-line', badge: 'bg-success text-white border-success' };
+  if (s?.duplicate) return { band: 'bg-warning', border: 'border-warning-line' };
+  if (s?.logType === 'check_out') return { band: 'bg-primary', border: 'border-primary/30' };
+  return { band: 'bg-success', border: 'border-success-line' };
+});
+
+// "Late 12 min" / "On time" / "Left 25 min early", from the minutes the API recorded.
+const punctuality = computed(() => {
+  const s = lastScan.value;
+  if (!s) return null;
+  if (s.lateMinutes) return { tone: 'badge-warning', label: t('punctuality.late', { d: f.minutes(s.lateMinutes) }) };
+  if (s.earlyLeaveMinutes) return { tone: 'badge-warning', label: t('punctuality.early', { d: f.minutes(s.earlyLeaveMinutes) }) };
+  if (s.logType === 'check_in' && s.lateMinutes === 0) return { tone: 'badge-success', label: t('punctuality.on_time') };
+  return null;
 });
 
 function toggleFullscreen() {

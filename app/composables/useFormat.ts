@@ -74,7 +74,7 @@ export const laoLongDate = (date: Date) => laoDate(date, 'dateLong');
  * grouping in both languages, matching the design system ("₭ 450,000").
  */
 export function useFormat() {
-  const { locale } = useI18n();
+  const { locale, t } = useI18n();
   const dateLocale = computed(() => (locale.value === 'lo' ? 'lo-LA' : 'en-GB'));
 
   const fmt = (value: DateInput, options: Intl.DateTimeFormatOptions) => {
@@ -112,6 +112,14 @@ export function useFormat() {
     dateLong: (value: DateInput) => styled(value, 'dateLong', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
     /** ພະຫັດ / Thu */
     weekdayShort: (value: DateInput) => styled(value, 'weekdayShort', { weekday: 'short' }),
+    /** 12 ນາທີ / 2 ຊົ່ວໂມງ 5 ນາທີ (a duration in whole minutes) */
+    minutes: (value: number | null | undefined) => {
+      if (value === null || value === undefined) return '—';
+      const h = Math.floor(value / 60);
+      const m = value % 60;
+      if (!h) return t('duration.minutes', { n: m });
+      return m ? t('duration.hours_minutes', { h, m }) : t('duration.hours', { h });
+    },
     /** 1,520,000 */
     number,
     /** ₭ 1,520,000 */

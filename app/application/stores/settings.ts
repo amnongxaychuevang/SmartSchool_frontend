@@ -47,8 +47,10 @@ export interface AutoAbsenceSettings {
 export interface AttendanceScanSettings {
   duplicateSeconds: number; // 5 … 3600
   minStayMinutes: number; // 0 (off) … 600
+  schoolStart: string; // "HH:MM": arriving later is late
+  schoolEnd: string; // "HH:MM": leaving earlier is an early leave
 }
-export const ATTENDANCE_SCAN_DEFAULTS: AttendanceScanSettings = { duplicateSeconds: 60, minStayMinutes: 30 };
+export const ATTENDANCE_SCAN_DEFAULTS: AttendanceScanSettings = { duplicateSeconds: 60, minStayMinutes: 30, schoolStart: '07:30', schoolEnd: '16:00' };
 
 /** Automatic reminders to parents about unpaid fees, before and after the due date. */
 export interface FeeReminderSettings {

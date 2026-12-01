@@ -533,7 +533,9 @@
     "today_scans": "Today's scans",
     "today_empty": "No scans yet today",
     "scope_gate": "This gate",
-    "scope_all": "All gates"
+    "scope_all": "All gates",
+    "class": "Class",
+    "time": "Time"
   },
   "reports_detail": {
     "attendance_analytics": "Attendance Analytics",
@@ -814,7 +816,8 @@
     "filter_all": "All Statuses",
     "quick_filter": "Filter",
     "showing_range": "Showing {start}–{end} of {total}",
-    "per_page": "Per page"
+    "per_page": "Per page",
+    "tab_punctuality": "Late / early"
   },
   "status": {
     "pending": "Pending",
@@ -2749,6 +2752,41 @@
     "duplicate_hint": "Scanning the same card again within this time is not recorded (5–3600).",
     "min_stay_minutes": "Minimum stay (minutes)",
     "min_stay_hint": "After a check-in, scans within this time are not counted as leaving. 0 = off.",
-    "saved": "Scan settings saved"
+    "saved": "Scan settings saved",
+    "school_start": "School starts",
+    "school_start_hint": "Scanning in after this is late, counted in minutes.",
+    "school_end": "School ends",
+    "school_end_hint": "Scanning out before this is an early leave, counted in minutes.",
+    "end_before_start": "School must end after it starts"
+  },
+  "punctuality": {
+    "late": "Late {d}",
+    "early": "Left {d} early",
+    "on_time": "On time",
+    "late_short": "Late {m}m",
+    "early_short": "Early {m}m"
+  },
+  "duration": {
+    "minutes": "{n} min",
+    "hours": "{h} h",
+    "hours_minutes": "{h} h {m} min"
+  },
+  "punctuality_report": {
+    "month": "Month",
+    "class": "Class",
+    "all_classes": "All classes",
+    "basis": "From card scans: late = scanned in after {start}, early = scanned out before {end} (change in Settings › Attendance).",
+    "students": "Students late or early",
+    "late_times": "Late (times)",
+    "early_times": "Left early (times)",
+    "avg_late": "Average lateness",
+    "col_code": "Code",
+    "col_student": "Student",
+    "col_class": "Class",
+    "col_late_days": "Late (times)",
+    "col_late_minutes": "Late total",
+    "col_early_days": "Early (times)",
+    "col_early_minutes": "Early total",
+    "empty": "Nobody was late or left early this month"
   }
 }

@@ -73,6 +73,9 @@ export interface ScanResult {
   success: boolean;
   logId?: number;
   gateLocation?: string | null;
+  /** Minutes late on the day's first check-in; minutes early on a check-out (null = not applicable). */
+  lateMinutes?: number | null;
+  earlyLeaveMinutes?: number | null;
   logType: 'check_in' | 'check_out';
   studentId: number;
   time: string;
@@ -97,6 +100,8 @@ export interface TodayScans {
     logType: 'check_in' | 'check_out';
     logTime: string;
     gateLocationEn: string | null;
+    lateMinutes: number | null;
+    earlyLeaveMinutes: number | null;
     student: { studentId: number; studentCode: string; fullNameEn: string; fullNameLo: string; photoUrl: string | null } | null;
   }[];
   total: number;
