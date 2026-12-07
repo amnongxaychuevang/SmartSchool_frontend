@@ -1,40 +1,33 @@
 <template>
   <div class="flex flex-col gap-6">
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:items-start">
       <!-- Left: scan + student info -->
       <div class="lg:col-span-2 flex flex-col gap-5">
         <!-- Shop selector & Mode -->
         <section class="panel p-5">
           <div class="grid grid-cols-1 gap-4 items-end" :class="products.length ? 'md:grid-cols-3' : 'md:grid-cols-1'">
             <!-- Find a product by name -->
-            <FormField v-if="products.length" :label="$t('shop_products.search')" for="pos-search">
-              <SearchInput id="pos-search" v-model="productSearch" :placeholder="$t('pos.search_products')" />
-            </FormField>
+            <SearchInput v-if="products.length" id="pos-search" v-model="productSearch" :placeholder="$t('pos.search_products')" />
 
             <div v-if="lockedShop" class="flex flex-col gap-1">
-              <span class="text-xs font-semibold text-ink-muted">{{ $t('pos.your_shop') }}</span>
               <p class="input-field flex items-center gap-2 font-semibold bg-surface-2">
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-ink-subtle shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
                 {{ shopLabel(lockedShop) }}
               </p>
             </div>
             <p v-else-if="contextLoaded && lockedShopId && !lockedShop" role="alert" class="text-sm text-danger">{{ $t('pos.your_shop_inactive') }}</p>
-            <FormField v-else v-slot="{ id }" :label="$t('pos.select_shop')">
-              <AppSelect :id="id" v-model.number="shopId" @change="onShopChange">
-                <option :value="0" disabled>{{ $t('pos.choose_shop') }}</option>
-                <option v-for="s in shops" :key="s.shopId" :value="s.shopId">
-                  {{ locale === 'lo' ? s.shopNameLo : s.shopNameEn }}
-                  <template v-if="s.locationLo || s.locationEn"> — {{ locale === 'lo' ? (s.locationLo || s.locationEn) : (s.locationEn || s.locationLo) }}</template>
-                </option>
-              </AppSelect>
-            </FormField>
+            <AppSelect v-else id="pos-shop" v-model.number="shopId" :aria-label="$t('pos.select_shop')" @change="onShopChange">
+              <option :value="0" disabled>{{ $t('pos.choose_shop') }}</option>
+              <option v-for="s in shops" :key="s.shopId" :value="s.shopId">
+                {{ locale === 'lo' ? s.shopNameLo : s.shopNameEn }}
+                <template v-if="s.locationLo || s.locationEn"> — {{ locale === 'lo' ? (s.locationLo || s.locationEn) : (s.locationEn || s.locationLo) }}</template>
+              </option>
+            </AppSelect>
 
             <!-- Product category, next to the shop -->
-            <FormField v-if="products.length" :label="$t('shop_products.category')" for="pos-category">
-              <AppSelect id="pos-category" v-model="productCategory" @change="focusUid">
-                <option v-for="tab in productCategories" :key="tab.id" :value="tab.id">{{ tab.id === 'all' ? $t('shop_products.all_categories') : tab.label }}</option>
-              </AppSelect>
-            </FormField>
+            <AppSelect v-if="products.length" id="pos-category" v-model="productCategory" :aria-label="$t('shop_products.category')" @change="focusUid">
+              <option v-for="tab in productCategories" :key="tab.id" :value="tab.id">{{ tab.id === 'all' ? $t('shop_products.all_categories') : tab.label }}</option>
+            </AppSelect>
           </div>
         </section>
 
@@ -167,10 +160,11 @@
 
       </div>
 
-      <!-- Right: cart, session history & quick refund -->
-      <div class="flex flex-col gap-4">
+      <!-- Right: cart, session history & quick refund. On wide screens it stays on screen
+           (sticky, one viewport tall) and only the sales list scrolls. -->
+      <div class="flex flex-col gap-4 lg:sticky lg:top-4 lg:h-[calc(100vh-8rem)] lg:min-h-[32rem]">
         <!-- Card field: once something is in the cart (or always, for a shop without products) -->
-        <section v-if="!products.length || cart.length || student" class="panel p-5">
+        <section v-if="!products.length || cart.length || student" class="panel p-5 shrink-0">
           <div class="flex items-center justify-between mb-2">
             <label class="text-sm font-semibold text-ink flex items-center gap-2">
               <span>{{ $t('pos.card_uid') }}</span>
@@ -211,40 +205,10 @@
           <p v-if="lookupError" class="mt-2 text-sm text-danger font-medium">{{ lookupError }}</p>
         </section>
 
-        <!-- Result alert banner -->
-        <section
-          v-if="lastResult"
-          class="panel p-5 border-l-4 transition-all"
-          :class="lastResult.ok ? 'border-l-success bg-success/5' : 'border-l-danger bg-danger/5'"
-        >
-          <div v-if="lastResult.ok" class="flex items-center gap-3">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-success shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
-            </svg>
-            <div>
-              <p class="font-bold text-success text-base">{{ $t('pos.success') }}</p>
-              <p class="text-sm text-ink-muted">{{ $t('pos.deducted', { amount: f.kip(lastResult.amount) }) }}</p>
-              <p class="text-sm text-ink-muted">{{ $t('pos.new_balance', { balance: f.kip(lastResult.balanceAfter) }) }}</p>
-            </div>
-          </div>
-          <div v-else class="flex items-center gap-3">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-danger shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12" />
-            </svg>
-            <div>
-              <p class="font-bold text-danger text-base">{{ $t('pos.failed') }}</p>
-              <p class="text-sm text-ink-muted">{{ lastResult.error }}</p>
-            </div>
-          </div>
-        </section>
 
-        <section v-if="products.length" class="panel p-5 flex flex-col gap-3" :class="cart.length ? 'border-primary/50' : ''">
-          <div class="flex items-center justify-between">
-            <h3 class="text-sm font-semibold uppercase tracking-wider text-ink-subtle">{{ $t('pos.cart') }}</h3>
-            <button v-if="cart.length" type="button" class="text-xs text-danger hover:underline font-medium" @click="clearCart">{{ $t('pos.clear_cart') }}</button>
-          </div>
+        <section v-if="products.length" class="panel p-5 flex flex-col gap-3 shrink-0" :class="cart.length ? 'border-primary/50' : ''">
           <p v-if="!cart.length" class="text-sm text-ink-subtle">{{ $t('pos.cart_empty') }}</p>
-          <ul v-else class="flex flex-col divide-y divide-line">
+          <ul v-else class="flex flex-col divide-y divide-line max-h-[30vh] overflow-y-auto pr-1">
             <li v-for="line in cart" :key="line.product.productId" class="flex items-center gap-2 py-2">
               <div class="min-w-0 flex-1">
                 <p class="text-sm font-semibold truncate">{{ productName(line.product) }}</p>
@@ -265,47 +229,119 @@
           <p v-if="cart.length" class="text-xs font-semibold text-primary">{{ $t('pos.tap_to_pay') }}</p>
         </section>
 
-        <section class="panel p-5">
-          <div class="flex items-center justify-between mb-3">
-            <h3 class="text-sm font-semibold uppercase tracking-wider text-ink-subtle">{{ $t('pos.session_history') }}</h3>
-            <span class="text-xs text-ink-muted tnum">{{ todayTotals.saleCount }} {{ $t('pos.transactions') }}</span>
+        <!-- Today's sales: the total stays in the header; only the list scrolls. -->
+        <section class="panel flex flex-col min-h-[14rem] lg:flex-1 lg:min-h-0 overflow-hidden">
+          <div class="px-5 pt-4 pb-3 border-b border-line bg-gradient-to-br from-primary/10 via-transparent to-transparent shrink-0">
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-ink-subtle">{{ $t('pos.session_total') }}</h3>
+            <div class="flex items-baseline justify-between gap-2 mt-0.5">
+              <p class="text-2xl font-extrabold tnum text-primary">{{ f.kip(todayTotals.netAmount) }}</p>
+              <span class="text-xs text-ink-muted tnum whitespace-nowrap">{{ todayTotals.saleCount }} {{ $t('pos.transactions') }}</span>
+            </div>
           </div>
           <EmptyState v-if="!history.length" :title="$t('pos.no_transactions')" size="sm" />
-          <EmptyState v-else-if="!filteredHistory.length" icon="search" :title="$t('common.empty')" size="sm" />
-          <ul v-else class="flex flex-col gap-2 max-h-[60vh] overflow-y-auto divide-y divide-line">
-            <li v-for="(h, i) in filteredHistory" :key="i" class="flex items-center justify-between gap-2 py-2.5">
-              <div class="min-w-0">
-                <p class="text-sm font-semibold truncate">{{ h.studentName }}</p>
-                <p class="text-xs text-ink-muted tnum">{{ h.time }}</p>
-                <p v-if="h.items" class="text-[11px] text-ink-subtle truncate" :title="h.items">{{ h.items }}</p>
-                <span v-if="h.refunded" class="inline-block mt-0.5 text-[10px] font-bold text-amber-500 uppercase tracking-wide">
-                  {{ $t('wallets_admin.refunded') }}
-                </span>
-              </div>
-              <div class="text-right flex flex-col items-end gap-1">
-                <span class="text-sm font-bold tnum whitespace-nowrap" :class="h.refunded ? 'text-slate-400 line-through' : (h.ok ? 'text-success' : 'text-danger')">
-                  {{ h.ok ? '-' + f.kip(h.amount) : $t('pos.failed') }}
-                </span>
-                <button
-                  v-if="h.ok && !h.refunded && h.transactionId && canUndo(h)"
-                  type="button"
-                  class="text-[11px] text-red-500 hover:underline font-semibold"
-                  @click="openRefundModal(h)"
-                >
-                  {{ $t('pos.undo') }}
+          <template v-else>
+            <ul class="flex-1 min-h-0 max-h-[60vh] lg:max-h-none overflow-y-auto divide-y divide-line px-5" @scroll.passive="onHistoryScroll">
+              <li v-for="(h, i) in history" :key="h.transactionId || 'row-' + i" class="py-2">
+                <div class="flex items-center justify-between gap-2">
+                  <p class="text-sm font-semibold truncate min-w-0">{{ h.studentName }}</p>
+                  <span class="text-sm font-bold tnum whitespace-nowrap" :class="h.refunded ? 'text-ink-subtle line-through' : (h.ok ? 'text-success' : 'text-danger')">
+                    {{ h.ok ? '-' + f.kip(h.amount) : $t('pos.failed') }}
+                  </span>
+                </div>
+                <div class="flex items-center justify-between gap-2 mt-0.5">
+                  <p class="text-[11px] text-ink-muted truncate min-w-0" :title="h.items || undefined">
+                    <span class="tnum">{{ h.time }}</span><template v-if="h.items"> · {{ h.items }}</template>
+                  </p>
+                  <span v-if="h.refunded" class="text-[10px] font-bold text-warning uppercase tracking-wide whitespace-nowrap">{{ $t('wallets_admin.refunded') }}</span>
+                  <button
+                    v-else-if="h.ok && h.transactionId && canUndo(h)"
+                    type="button"
+                    class="text-[11px] text-danger hover:underline font-semibold whitespace-nowrap"
+                    @click="openRefundModal(h)"
+                  >
+                    {{ $t('pos.undo') }}
+                  </button>
+                </div>
+              </li>
+              <!-- Next page: loads by itself near the end of the list; the button is the fallback. -->
+              <li v-if="historyCursor" class="py-2 text-center">
+                <button type="button" class="text-xs font-semibold text-primary hover:underline disabled:opacity-60" :disabled="loadingMore" @click="loadToday(true)">
+                  {{ loadingMore ? $t('common.loading') : $t('pos.load_more') }}
                 </button>
-              </div>
-            </li>
-          </ul>
-        </section>
-
-        <section class="panel p-5 bg-gradient-to-br from-primary/10 via-transparent to-transparent">
-          <h3 class="text-sm font-semibold uppercase tracking-wider text-ink-subtle mb-1">{{ $t('pos.session_total') }}</h3>
-          <p class="text-3xl font-extrabold tnum text-primary">{{ f.kip(todayTotals.netAmount) }}</p>
-          <p class="text-xs text-ink-muted mt-1">{{ todayTotals.saleCount }} {{ $t('pos.successful') }}</p>
+              </li>
+            </ul>
+          </template>
         </section>
       </div>
     </div>
+
+    <!-- Payment result: a dialog in the same style as the app's alerts.
+         Paid: closes by itself after a moment. Failed: stays until closed or the next card.
+         Focus stays on the card field, so the next tap works with the dialog open. -->
+    <Teleport to="body">
+      <Transition
+        enter-active-class="transition-opacity duration-150 ease-out"
+        enter-from-class="opacity-0"
+        leave-active-class="transition-opacity duration-200 ease-in"
+        leave-to-class="opacity-0"
+      >
+        <div v-if="lastResult" class="fixed inset-0 z-[110] flex items-center justify-center p-4">
+          <div class="absolute inset-0 bg-ink/40" @click="closeResult" />
+          <div
+            :role="lastResult.ok ? 'status' : 'alertdialog'"
+            aria-live="assertive"
+            class="result-card relative w-full max-w-sm panel-float overflow-hidden px-6 pt-7 pb-5 flex flex-col items-center text-center"
+          >
+            <!-- Icon -->
+            <span class="relative flex h-16 w-16 items-center justify-center mb-4">
+              <span class="result-ring absolute inset-0 rounded-full" :class="lastResult.ok ? 'bg-success/25' : 'bg-danger/25'" />
+              <span class="relative flex h-16 w-16 items-center justify-center rounded-full" :class="lastResult.ok ? 'bg-success-soft text-success' : 'bg-danger-soft text-danger'">
+                <svg class="h-8 w-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path v-if="lastResult.ok" class="result-draw" d="M5 12.5l4.5 4.5L19 7.5" />
+                  <path v-else class="result-draw" d="M7 7l10 10M17 7L7 17" />
+                </svg>
+              </span>
+            </span>
+
+            <h2 class="text-lg font-bold leading-snug" :class="lastResult.ok ? 'text-ink' : 'text-danger'">
+              {{ lastResult.ok ? $t('pos.paid_title') : $t('pos.failed') }}
+            </h2>
+
+            <!-- Paid -->
+            <template v-if="lastResult.ok">
+              <div v-if="lastResult.studentName" class="mt-1.5 flex items-center justify-center gap-2 min-w-0 max-w-full">
+                <PersonAvatar :name="lastResult.studentName" :photo-url="lastResult.photoUrl" size="xs" />
+                <span class="truncate text-sm text-ink-muted">{{ lastResult.studentName }}</span>
+              </div>
+
+              <p class="mt-4 text-4xl font-extrabold tnum text-ink">{{ f.kip(lastResult.amount) }}</p>
+              <p v-if="lastResult.items && lastResult.items.length" class="mt-1 text-xs text-ink-subtle line-clamp-2">
+                {{ lastResult.items.map((i) => `${i.name} ×${i.quantity}`).join(' · ') }}
+              </p>
+
+              <div class="mt-5 w-full flex items-center justify-between rounded-lg border border-line bg-surface-2 px-4 py-2.5">
+                <span class="text-sm text-ink-muted">{{ $t('pos.balance_left') }}</span>
+                <span class="text-base font-bold tnum text-success">{{ f.kip(lastResult.balanceAfter) }}</span>
+              </div>
+            </template>
+
+            <!-- Failed -->
+            <p v-else class="mt-1.5 text-sm text-ink-muted leading-relaxed">{{ lastResult.error }}</p>
+
+            <button type="button" class="mt-5 w-full" :class="lastResult.ok ? 'btn-primary' : 'btn-secondary'" @click="closeResult">
+              {{ $t('dialog.ok') }}
+            </button>
+
+            <!-- Time left before a "paid" dialog closes -->
+            <span
+              v-if="lastResult.ok"
+              class="result-timer absolute bottom-0 left-0 h-1 w-full origin-left bg-success"
+              :style="{ animationDuration: `${SUCCESS_POPUP_MS}ms` }"
+            />
+          </div>
+        </div>
+      </Transition>
+    </Teleport>
 
     <!-- Confirm Undo / Refund Modal -->
     <ConfirmDialog
@@ -357,6 +393,10 @@ interface LastResult {
   amount?: number;
   balanceAfter?: number;
   error?: string;
+  /** Kept from the sale for the "paid" popup (the cart and card are cleared at once). */
+  studentName?: string;
+  photoUrl?: string | null;
+  items?: { name: string; quantity: number }[];
 }
 
 const PRESET_AMOUNTS = [3000, 5000, 7000, 10000, 15000, 20000, 25000, 30000];
@@ -408,10 +448,6 @@ function changeQty(productId: number, delta: number) {
   if (line.quantity <= 0) cart.value = cart.value.filter((l) => l !== line);
   focusUid();
 }
-function clearCart() {
-  cart.value = [];
-  focusUid();
-}
 const LAST_SHOP_KEY = 'edusmart_pos_shop';
 function onShopChange() {
   try { localStorage.setItem(LAST_SHOP_KEY, String(shopId.value)); } catch { /* storage unavailable */ }
@@ -451,12 +487,23 @@ const lastResult = ref<LastResult | null>(null);
 const history = ref<HistoryEntry[]>([]);
 const todayTotals = ref({ saleCount: 0, netAmount: 0 });
 const authStore = useAuthStore();
-async function loadToday() {
-  if (!shopId.value) { history.value = []; todayTotals.value = { saleCount: 0, netAmount: 0 }; return; }
+const HISTORY_PAGE = 30;
+const historyCursor = ref<number | null>(null);
+const loadingMore = ref(false);
+
+/** First page of today's sales (after every sale too); `more` appends the next page. */
+async function loadToday(more = false) {
+  if (!shopId.value) { history.value = []; historyCursor.value = null; todayTotals.value = { saleCount: 0, netAmount: 0 }; return; }
+  if (more && (!historyCursor.value || loadingMore.value)) return;
+  if (more) loadingMore.value = true;
   try {
-    const res = await financeRepository.getPosTodaySales(lockedShopId.value ? undefined : shopId.value);
+    const res = await financeRepository.getPosTodaySales({
+      shopId: lockedShopId.value ? undefined : shopId.value,
+      before: more ? historyCursor.value : null,
+      limit: HISTORY_PAGE,
+    });
     const me = authStore.user?.userId;
-    history.value = res.sales.map((s) => ({
+    const rows: HistoryEntry[] = res.sales.map((s) => ({
       transactionId: s.transactionId,
       studentName: (locale.value === 'lo' ? s.student.fullNameLo || s.student.fullNameEn : s.student.fullNameEn || s.student.fullNameLo) || s.student.studentCode,
       shopName: '',
@@ -468,13 +515,21 @@ async function loadToday() {
       mine: me != null && s.processedBy === me,
       ...(s.items.length ? { items: s.items.map((i) => `${(locale.value === 'lo' ? i.nameLo : i.nameEn || i.nameLo)} ×${i.quantity}`).join(', ') } : {}),
     }));
+    history.value = more ? [...history.value, ...rows] : rows;
+    historyCursor.value = res.nextCursor;
     todayTotals.value = res.totals;
   } catch {
     // The history is a convenience: a failed load never blocks selling.
+  } finally {
+    loadingMore.value = false;
   }
 }
 
-const filteredHistory = computed(() => history.value);
+/** Load the next page when the list is scrolled near its end. */
+function onHistoryScroll(e: Event) {
+  const el = e.target as HTMLElement;
+  if (el.scrollHeight - el.scrollTop - el.clientHeight < 120) loadToday(true);
+}
 
 // Audio
 const soundEnabled = ref(true);
@@ -583,12 +638,29 @@ function resetStudent() {
 }
 
 // USB readers type through the Windows layout; read the physical keys so a Lao layout still works.
+// Once a UID has been looked up, the next typed character starts a new UID: a second
+// tap must replace the last card, never append to it (that read as one long, unknown UID).
+let uidSubmitted = false;
 function onUidKey(event: KeyboardEvent) {
   if (event.key === 'Enter') return;
-  const next = applyScannerKey(event, cardUid.value);
-  if (next !== null) cardUid.value = next;
+  const next = applyScannerKey(event, uidSubmitted ? '' : cardUid.value);
+  if (next !== null) {
+    cardUid.value = next;
+    uidSubmitted = false;
+  } else if (!['Shift', 'CapsLock', 'Tab'].includes(event.key)) {
+    // Backspace, arrows ...: the person is correcting the UID by hand, keep it.
+    uidSubmitted = false;
+  }
 }
 
+/** How long the "paid" popup stays on screen. */
+const SUCCESS_POPUP_MS = 2000;
+let successTimer: ReturnType<typeof setTimeout> | null = null;
+function closeResult() {
+  if (successTimer) clearTimeout(successTimer);
+  lastResult.value = null;
+  focusUid();
+}
 let clock: ReturnType<typeof setInterval> | null = null;
 onMounted(async () => {
   clock = setInterval(() => { now.value = Date.now(); }, 15_000);
@@ -615,10 +687,12 @@ onMounted(async () => {
 });
 onUnmounted(() => {
   if (clock) clearInterval(clock);
+  if (successTimer) clearTimeout(successTimer);
 });
 
 async function lookupCard() {
   if (!cardUid.value || !shopId.value) return;
+  uidSubmitted = true;
   if (isWrongKeyboardInput(cardUid.value)) {
     lookupError.value = `${t('attendance_simulator.wrong_keyboard')} (${cardUid.value})`;
     cardUid.value = '';
@@ -648,9 +722,11 @@ async function lookupCard() {
     await nextTick();
     if (amountInput.value) amountInput.value.focus();
   } catch (err) {
-    lookupError.value = posError(err, 'pos.lookup_failed');
+    // Name the UID that was read, so a card not yet registered is easy to look up.
+    lookupError.value = `${posError(err, 'pos.lookup_failed')} (${cardUid.value})`;
     playErrorBuzzer();
     focusUid();
+    uidInput.value?.select();
   } finally {
     lookingUp.value = false;
   }
@@ -672,7 +748,18 @@ async function handlePurchase() {
       ...(lines.length ? { items: lines } : { amount: chargedAmount }),
     });
 
-    lastResult.value = { ok: true, amount: res.amount, balanceAfter: res.balanceAfter };
+    lastResult.value = {
+      ok: true,
+      amount: res.amount,
+      balanceAfter: res.balanceAfter,
+      studentName: studentDisplayName.value,
+      photoUrl: student.value?.photoUrl ?? null,
+      items: cart.value.map((l) => ({ name: productName(l.product), quantity: l.quantity })),
+    };
+    if (successTimer) clearTimeout(successTimer);
+    successTimer = setTimeout(() => {
+      if (lastResult.value?.ok) lastResult.value = null;
+    }, SUCCESS_POPUP_MS);
     playSuccessChime();
 
     cart.value = [];
@@ -729,3 +816,41 @@ async function handleRefundConfirm() {
   }
 }
 </script>
+
+<style scoped>
+/* Payment result dialog: card pops in, the icon draws itself, a ring pulses once, and a bar counts down. */
+.result-card {
+  animation: paid-pop 320ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.result-draw {
+  stroke-dasharray: 30;
+  stroke-dashoffset: 30;
+  animation: paid-draw 380ms 180ms ease-out forwards;
+}
+.result-ring {
+  animation: paid-ring 900ms 120ms ease-out both;
+}
+.result-timer {
+  animation-name: paid-timer;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+@keyframes paid-pop {
+  from { opacity: 0; transform: translateY(12px) scale(0.92); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes paid-draw {
+  to { stroke-dashoffset: 0; }
+}
+@keyframes paid-ring {
+  from { opacity: 0.9; transform: scale(1); }
+  to { opacity: 0; transform: scale(1.7); }
+}
+@keyframes paid-timer {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .result-card, .result-draw, .result-ring { animation: none; stroke-dashoffset: 0; }
+}
+</style>

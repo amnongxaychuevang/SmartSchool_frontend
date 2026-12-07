@@ -77,7 +77,7 @@
             <div class="w-11 h-11 rounded-full bg-gradient-to-tr from-teal-500 to-blue-500 text-white font-bold flex items-center justify-center text-sm shadow-sm overflow-hidden">
               <img
                 v-if="getPartner(conv).avatarUrl"
-                :src="getPartner(conv).avatarUrl!"
+                :src="mediaUrl(getPartner(conv).avatarUrl) || undefined"
                 class="w-full h-full object-cover"
                 alt="Avatar"
               >
@@ -100,7 +100,7 @@
 
             <!-- Student context if applicable -->
             <p v-if="conv.student" class="text-[11px] text-teal-600 dark:text-teal-400 font-medium truncate mb-0.5">
-              🎒 {{ pick(conv.student.fullNameLo, conv.student.fullNameEn) }} ({{ conv.student.studentCode }})
+              {{ pick(conv.student.fullNameLo, conv.student.fullNameEn) }} ({{ conv.student.studentCode }})
             </p>
 
             <div class="flex items-center justify-between gap-2">
@@ -147,7 +147,7 @@
               <div class="w-10 h-10 rounded-full bg-gradient-to-tr from-teal-500 to-blue-500 text-white font-bold flex items-center justify-center text-sm shadow-sm overflow-hidden">
                 <img
                   v-if="activePartner?.avatarUrl"
-                  :src="activePartner.avatarUrl"
+                  :src="mediaUrl(activePartner.avatarUrl) || undefined"
                   class="w-full h-full object-cover"
                   alt="Avatar"
                 >
@@ -165,7 +165,7 @@
                   {{ isTeacher ? $t('chat.role_parent') : $t('chat.role_teacher') }}
                 </span>
                 <span v-if="chatStore.activeConversation.student" class="text-teal-600 dark:text-teal-400 font-medium text-[11px]">
-                  🎒 {{ pick(chatStore.activeConversation.student.fullNameLo, chatStore.activeConversation.student.fullNameEn) }}
+                  {{ pick(chatStore.activeConversation.student.fullNameLo, chatStore.activeConversation.student.fullNameEn) }}
                 </span>
               </p>
             </div>
@@ -201,7 +201,7 @@
                 class="text-xs px-3 py-1.5 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-teal-500 hover:text-teal-600 transition-all shadow-2xs"
                 @click="sendIcebreaker(phrase)"
               >
-                👋 {{ phrase }}
+                {{ phrase }}
               </button>
             </div>
           </div>
@@ -380,7 +380,7 @@
           >
             <div class="flex items-center gap-3">
               <div class="w-10 h-10 rounded-full bg-teal-500 text-white font-bold flex items-center justify-center text-sm shadow-xs overflow-hidden">
-                <img v-if="contact.avatarUrl" :src="contact.avatarUrl" class="w-full h-full object-cover" alt="Avatar" >
+                <img v-if="contact.avatarUrl" :src="mediaUrl(contact.avatarUrl) || undefined" class="w-full h-full object-cover" alt="Avatar" >
                 <span v-else>{{ (pick(contact.fullNameLo, contact.fullNameEn)[0] || 'U').toUpperCase() }}</span>
               </div>
               <div>
@@ -388,7 +388,7 @@
                   {{ pick(contact.fullNameLo, contact.fullNameEn) }}
                 </p>
                 <p v-if="contact.studentName" class="text-xs text-teal-600 dark:text-teal-400">
-                  🎒 {{ $t('chat.student') }}: {{ contact.studentName }}
+                  {{ $t('chat.student') }}: {{ contact.studentName }}
                 </p>
                 <p v-else class="text-xs text-slate-400">
                   {{ typeof contact.role === 'string' ? contact.role : contact.role?.roleName || '' }}
@@ -414,6 +414,7 @@ import LoadingSpinner from '../LoadingSpinner.vue';
 import { useChatStore } from '../../application/stores/chat';
 import { useAuthStore } from '../../application/stores/auth';
 import type { ChatConversation, ChatMessage, ChatUser } from '../../infrastructure/api/ChatRepository';
+const mediaUrl = useMediaUrl();
 
 const { t, locale } = useI18n();
 const chatStore = useChatStore();

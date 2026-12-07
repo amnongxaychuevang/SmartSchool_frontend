@@ -2,7 +2,7 @@
   <div class="flex flex-col gap-6">
     <!-- Header + Search / Filters -->
     <div class="flex flex-col sm:flex-row sm:items-center gap-4">
-      <SearchInput v-model="search" class="flex-1 max-w-md" :placeholder="$t('teacher_leave.search_ph')" :aria-label="$t('teacher_leave.search_ph')" @input="onSearch" @clear="load(1)" />
+      <SearchInput v-model="search" class="w-full sm:w-80" :placeholder="$t('teacher_leave.search_ph')" :aria-label="$t('teacher_leave.search_ph')" @input="onSearch" @clear="load(1)" />
       <AppSelect v-model="status" class="input-field w-full sm:w-44" :aria-label="$t('leave_admin.col_status')" @change="load(1)">
         <option value="all">{{ $t('leave_admin.tab_all') }}</option>
         <option value="pending">{{ $t('status.pending') }}</option>
@@ -158,6 +158,7 @@ const { t, locale } = useI18n();
 const f = useFormat();
 const api = useApiClient();
 const dialog = useDialog();
+const toast = useToast();
 useHead({ title: () => t('teacher_leave.admin_title') });
 
 const rows = ref<LeaveRow[]>([]);
@@ -200,6 +201,7 @@ const decide = (l: LeaveRow, decision: 'approved' | 'rejected') => {
     message: t(decision === 'approved' ? 'teacher_leave.confirm_approve' : 'teacher_leave.confirm_reject', { name: pick(l.teacher.user.fullNameLo, l.teacher.user.fullNameEn) }),
     confirmLabel: t(decision === 'approved' ? 'leave_admin.approve' : 'leave_admin.reject'),
     tone: decision === 'approved' ? 'primary' : 'danger',
+    successMessage: t(decision === 'approved' ? 'toast.approved' : 'toast.rejected', { name: t('entity.leave_request') }),
     onConfirm: async () => {
       await api(`/teacher-leaves/${l.leaveId}/status`, { method: 'PUT', body: { status: decision } });
       await load(page.value);
@@ -250,7 +252,7 @@ const submitApprove = async () => {
     });
     approving.value = null;
     await load(page.value);
-    if (res.data.dismissals) dialog.success(t('teacher_leave.dismiss_done', { count: res.data.dismissals }));
+    if (res.data.dismissals) toast.success(t('teacher_leave.dismiss_done', { count: res.data.dismissals }));
   } catch (err) {
     dialog.error(getErrorMessage(err));
   } finally {

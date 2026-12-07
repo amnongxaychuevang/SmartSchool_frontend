@@ -72,6 +72,7 @@ const { t, locale } = useI18n();
 const f = useFormat();
 const api = useApiClient();
 const dialog = useDialog();
+const toast = useToast();
 useHead({ title: () => `${t('teacher_leave.my_title')} — Teacher Portal` });
 
 const leaves = ref<TeacherLeave[]>([]);
@@ -105,7 +106,7 @@ const submit = async () => {
   try {
     await api('/teacher-leaves/me', { method: 'POST', body: { ...form, reason: form.reason || null } });
     formOpen.value = false;
-    dialog.success(t('teacher_leave.submitted'));
+    toast.success(t('teacher_leave.submitted'));
     await load();
   } catch (err) {
     dialog.error(getErrorMessage(err));
@@ -119,6 +120,7 @@ const cancel = (l: TeacherLeave) => {
     message: t('teacher_leave.confirm_cancel'),
     tone: 'danger',
     confirmLabel: t('teacher_leave.cancel'),
+    successMessage: t('toast.cancelled', { name: t('entity.leave_request') }),
     onConfirm: async () => {
       await api(`/teacher-leaves/me/${l.leaveId}`, { method: 'DELETE' });
       await load();

@@ -93,6 +93,7 @@ definePageMeta({ layout: 'teacher' });
 
 const { t, locale } = useI18n();
 const dialog = useDialog();
+const toast = useToast();
 useHead({ title: computed(() => `${t('teacherPortal.class_attendance')} — Teacher Portal`) });
 
 const route = useRoute();
@@ -148,7 +149,7 @@ const saveAttendance = async () => {
     }));
 
     await teacherStore.saveAttendance(Number(selectedClass.value), attendanceDate.value, records);
-    dialog.success(t('teacherPortal.attendance_saved'));
+    toast.success(t('teacherPortal.attendance_saved'));
   } catch (err) {
     dialog.error(getErrorMessage(err, t('teacherPortal.attendance_save_failed')));
   } finally {

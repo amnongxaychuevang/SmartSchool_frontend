@@ -194,7 +194,7 @@
 
         <!-- Filters -->
         <div class="flex flex-wrap items-center gap-2">
-          <SearchInput v-model="search" class="w-full sm:w-72" :placeholder="$t('reports_detail.search_student')" />
+          <SearchInput v-model="search" class="w-full sm:w-80" :placeholder="$t('reports_detail.search_student')" />
           <AppSelect v-model="classFilter" class="input-field w-full sm:w-44" :aria-label="$t('attendance_report.col_class')">
             <option value="all">— {{ $t('reports_filters.all_classes') }} —</option>
             <option v-for="c in report.classes" :key="c.classId" :value="c.classNameEn ?? c.classNameLo ?? ''">

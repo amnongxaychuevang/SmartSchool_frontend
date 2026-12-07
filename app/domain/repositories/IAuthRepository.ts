@@ -8,7 +8,7 @@ export interface IAuthRepository {
    * Returns a short-lived access token, a long-lived refresh token, and the
    * authenticated user on success.
    */
-  login(phoneOrEmail: string, password: string): Promise<{ token: string; refreshToken: string; user: User }>;
+  login(phoneOrEmail: string, password: string, rememberMe?: boolean): Promise<{ token: string; refreshToken: string; user: User }>;
 
   /**
    * Fetch the currently authenticated user using the stored token.

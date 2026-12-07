@@ -24,6 +24,7 @@ export default <Partial<Config>>{
           ink: token('primary-ink'),
         },
         canvas: token('canvas'),
+        'brand-gold': token('brand-gold'),
         surface: {
           DEFAULT: token('surface'),
           2: token('surface-2'),

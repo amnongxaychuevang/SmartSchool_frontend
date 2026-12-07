@@ -12,7 +12,7 @@
     />
 
     <!-- Stats Row -->
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-2 md:gap-3">
+    <div class="grid grid-cols-2 gap-2 md:gap-3" :class="walletOn ? 'lg:grid-cols-4' : 'lg:grid-cols-3'">
       <StatCard
         class="page-enter"
         style="animation-delay: 0.1s"
@@ -58,6 +58,7 @@
       </StatCard>
 
       <StatCard
+        v-if="walletOn"
         class="page-enter"
         style="animation-delay: 0.25s"
         :title="$t('admin.transactions_today')"
@@ -73,11 +74,8 @@
     </div>
 
     <!-- 7-day trend charts; an all-zero week reads as a message, not a flat line -->
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-2 md:gap-3">
+    <div class="grid grid-cols-1 gap-2 md:gap-3" :class="{ 'lg:grid-cols-2': walletOn }">
       <div class="glass-panel p-2 sm:p-3 flex flex-col gap-1.5 page-enter" style="animation-delay: 0.3s">
-        <h3 class="text-xs sm:text-sm font-semibold text-slate-300">
-          {{ $t("admin.attendance_trend") }}
-        </h3>
         <TrendLineChart
           v-if="hasAttendanceTrend"
           :categories="attendanceTrendCategories"
@@ -85,31 +83,45 @@
           :series="attendanceTrendSeries"
           :end-label="attendanceEndLabel"
           :height="200"
-        />
-        <p v-else class="h-[200px] flex items-center justify-center text-sm text-ink-muted text-center px-4">
-          {{ adminStore.statsLoading ? '…' : $t("admin.no_attendance_data") }}
-        </p>
+        >
+          <template #title>
+            <h3 class="text-xs sm:text-sm font-semibold text-slate-300">{{ $t("admin.attendance_trend") }}</h3>
+          </template>
+        </TrendLineChart>
+        <template v-else>
+          <h3 class="text-xs sm:text-sm font-semibold text-slate-300">{{ $t("admin.attendance_trend") }}</h3>
+          <p class="h-[200px] flex items-center justify-center text-sm text-ink-muted text-center px-4">
+            {{ adminStore.statsLoading ? '…' : $t("admin.no_attendance_data") }}
+          </p>
+        </template>
       </div>
-      <div class="glass-panel p-2 sm:p-3 flex flex-col gap-1.5 page-enter" style="animation-delay: 0.33s">
-        <h3 class="text-xs sm:text-sm font-semibold text-slate-300">
-          {{ $t("admin.wallet_trend") }}
-        </h3>
-        <TrendBarChart
+      <div v-if="walletOn" class="glass-panel p-2 sm:p-3 flex flex-col gap-1.5 page-enter" style="animation-delay: 0.33s">
+        <!-- Same structure as the attendance chart (title in the chart's row) so both plots line up -->
+        <TrendLineChart
           v-if="hasWalletTrend"
           :categories="walletTrendCategories"
           :tooltip-titles="walletTrendTitles"
           :series="walletTrendSeries"
           value-prefix="₭ "
           :height="200"
-        />
-        <p v-else class="h-[200px] flex items-center justify-center text-sm text-ink-muted text-center px-4">
-          {{ adminStore.statsLoading ? '…' : $t("admin.no_wallet_activity") }}
-        </p>
+        >
+          <template #title>
+            <h3 class="text-xs sm:text-sm font-semibold text-slate-300">{{ $t("admin.wallet_trend") }}</h3>
+            <span class="ml-auto text-sm font-bold text-ink tnum">{{ f.kip(walletWeekTotal) }}</span>
+          </template>
+        </TrendLineChart>
+        <template v-else>
+          <h3 class="text-xs sm:text-sm font-semibold text-slate-300">{{ $t("admin.wallet_trend") }}</h3>
+          <p class="h-[200px] flex items-center justify-center text-sm text-ink-muted text-center px-4">
+            {{ adminStore.statsLoading ? '…' : $t("admin.no_wallet_activity") }}
+          </p>
+        </template>
       </div>
     </div>
 
     <!-- Finance Overview Cards -->
-    <FinanceOverviewCards />
+    <!-- Top-ups, purchases and balances: all the wallet module's -->
+    <FinanceOverviewCards v-if="walletOn" />
 
     <!-- Live gate scans, pending top-ups & recent changes (latest 5 each).
          The two lists keep their natural height; the live feed takes no height of its
@@ -119,8 +131,8 @@
         <LiveFeed class="h-full md:absolute md:inset-0" />
       </div>
 
-      <!-- Pending Top-Ups -->
-      <div class="glass-panel p-3 flex flex-col gap-2 self-start page-enter" style="animation-delay: 0.44s">
+      <!-- Pending Top-Ups (the wallet module) -->
+      <div v-if="walletOn" class="glass-panel p-3 flex flex-col gap-2 self-start page-enter" style="animation-delay: 0.44s">
         <div class="flex items-center justify-between">
           <h3 class="text-sm font-semibold text-white flex items-center gap-2">
             <span class="w-1.5 h-5 bg-amber-500 rounded-full" />
@@ -152,7 +164,7 @@
       </div>
 
       <!-- Recent Activity (audit log, sign-ins excluded) -->
-      <div class="glass-panel p-3 flex flex-col gap-2 self-start md:col-span-2 lg:col-span-1 page-enter" style="animation-delay: 0.48s">
+      <div class="glass-panel p-3 flex flex-col gap-2 self-start page-enter" :class="walletOn ? 'md:col-span-2 lg:col-span-1' : 'lg:col-span-2'" style="animation-delay: 0.48s">
         <div class="flex items-center justify-between">
           <h3 class="text-sm font-semibold text-white flex items-center gap-2">
             <span class="w-1.5 h-5 bg-indigo-500 rounded-full" />
@@ -195,12 +207,12 @@ import type { TopUpRequest } from "../../domain/models/Finance";
 import type { AuditLog } from "../../domain/models/School";
 import { ref, onMounted, computed } from "vue";
 import { useAdminStore } from "../../application/stores/admin";
+import { useModulesStore } from "../../application/stores/modules";
 import { financeRepository } from "../../infrastructure/api/FinanceRepository";
 import { adminRepository } from "../../infrastructure/api/AdminRepository";
 import StatCard from "../../components/StatCard.vue";
 import { useFormat } from "../../composables/useFormat";
 import LiveFeed from "../../components/LiveFeed.vue";
-import TrendBarChart from "../../components/TrendBarChart.vue";
 import TrendLineChart from "../../components/TrendLineChart.vue";
 import FinanceOverviewCards from "../../components/dashboard/FinanceOverviewCards.vue";
 import TopPerformers from "../../components/dashboard/TopPerformers.vue";
@@ -283,9 +295,11 @@ const walletTrendSeries = computed(() => [
 ]);
 
 const hasWalletTrend = computed(() => walletTrend.value.some((d) => d.totalAmount > 0));
+const walletWeekTotal = computed(() => walletTrend.value.reduce((sum, d) => sum + (Number(d.totalAmount) || 0), 0));
 
 useHead({ title: () => t('page_titles.dashboard') });
 
+const walletOn = computed(() => useModulesStore().isOn("wallet"));
 const pendingTopUps = ref<TopUpRequest[]>([]);
 const pendingTopUpsLoading = ref(false);
 const recentActivity = ref<AuditLog[]>([]);
@@ -320,7 +334,7 @@ async function fetchRecentActivity() {
 
 onMounted(() => {
   adminStore.fetchStats();
-  fetchPendingTopUps();
+  if (walletOn.value) fetchPendingTopUps();
   fetchRecentActivity();
 });
 </script>

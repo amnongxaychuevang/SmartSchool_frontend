@@ -2,39 +2,11 @@
   <div class="flex flex-col gap-6">
     <!-- Header + Filters -->
     <div class="flex flex-col sm:flex-row sm:items-center gap-4">
-      <SearchInput v-model="searchInput" class="flex-1 max-w-md" :placeholder="$t('users.search')" @input="handleSearch" @clear="clearSearch" />
+      <SearchInput v-model="searchInput" class="w-full sm:w-80" :placeholder="$t('users.search')" @input="handleSearch" @clear="clearSearch" />
       <div class="flex flex-1 flex-wrap items-center gap-3">
-        <!-- Role Dropdown Menu -->
-        <div class="relative z-50">
-          <button
-            :class="[
-              'relative h-9 px-3 border rounded-lg text-sm focus:outline-none flex items-center justify-between min-w-[140px] transition-colors',
-              roleFilter === '' 
-                ? 'bg-transparent border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-600'
-                : 'bg-teal-50 dark:bg-teal-500/20 border-teal-500/50 text-teal-700 dark:text-teal-400'
-            ]" 
-            @click="roleDropdownOpen = !roleDropdownOpen">
-            <span class="flex items-center gap-2 truncate">
-              {{ roleFilter === '' ? $t('common.all') : selectedRoleLabel }}
-            </span>
-
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 transition-transform ml-2 shrink-0" :class="[roleDropdownOpen ? 'rotate-180' : '', roleFilter === '' ? 'text-slate-400' : 'text-teal-500 dark:text-teal-400']" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
-          </button>
-          
-          <Transition enter-active-class="transition duration-100 ease-out" enter-from-class="transform scale-95 opacity-0" enter-to-class="transform scale-100 opacity-100" leave-active-class="transition duration-75 ease-out" leave-from-class="transform scale-100 opacity-100" leave-to-class="transform scale-95 opacity-0">
-            <div v-if="roleDropdownOpen" class="absolute left-0 top-full mt-2 w-full min-w-[160px] glass-panel !p-1 border border-slate-200 dark:border-slate-700 rounded-xl shadow-[0_8px_30px_rgb(0,0,0,0.1)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.5)] overflow-hidden z-50">
-              <button
-                v-for="r in roles" :key="r.value" class="w-full text-left px-4 py-2.5 text-sm transition-colors flex items-center gap-3 rounded-lg"
-                :class="roleFilter === r.value ? 'bg-teal-50 dark:bg-teal-500/10 text-teal-700 dark:text-teal-400 font-medium' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/50 hover:text-slate-900 dark:hover:text-white'"
-                @click="selectRole(r.value)">
-                <div class="w-1.5 h-1.5 rounded-full shrink-0" :class="roleFilter === r.value ? 'bg-teal-500' : 'bg-transparent'"/>
-                <span class="truncate">{{ r.value === '' ? $t('common.all') : r.label }}</span>
-              </button>
-            </div>
-          </Transition>
-        </div>
-        <!-- Backdrop -->
-        <div v-if="roleDropdownOpen" class="fixed inset-0 z-40" @click="roleDropdownOpen = false"/>
+        <AppSelect :model-value="roleFilter" class="input-field w-full sm:w-52" :aria-label="$t('common.all')" @update:model-value="(v) => setRoleFilter(String(v))">
+          <option v-for="r in roles" :key="r.value" :value="r.value">{{ r.label }}</option>
+        </AppSelect>
 
         <!-- Add User button -->
         <button
@@ -176,7 +148,6 @@ const { locale, t } = useI18n();
 const fmt = useFormat();
 const searchInput = ref('');
 const roleFilter = ref('');
-const roleDropdownOpen = ref(false);
 let searchTimeout: ReturnType<typeof setTimeout>;
 
 useHead({ title: () => t('page_titles.users') });
@@ -205,7 +176,6 @@ const fetchRoles = async () => {
   }
 };
 
-const selectedRoleLabel = computed(() => roles.value.find(r => r.value === roleFilter.value)?.label ?? '');
 const roleBadgeClass = (u: User) => roleColors[roleCode(u)]?.badge ?? 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700';
 
 const roleColors: Record<string, { bg: string; badge: string }> = {
@@ -238,11 +208,6 @@ const clearSearch = () => {
 const setRoleFilter = (role: string) => {
   roleFilter.value = role;
   adminStore.fetchUsers({ role, search: searchInput.value, page: 1, limit: pageSize.value });
-};
-
-const selectRole = (role: string) => {
-  roleDropdownOpen.value = false;
-  setRoleFilter(role);
 };
 
 const changePage = (page: number) => {
@@ -338,6 +303,7 @@ const handleUserSubmit = async () => {
       await adminStore.updateUser(userModal.userId, payload);
     }
     userModal.open = false;
+    toast.success(t(userModal.mode === 'add' ? 'toast.created' : 'toast.updated', { name: t('entity.user') }));
   } catch (err) {
     userModal.error = getErrorMessage(err, 'Failed to save user');
   } finally {
@@ -349,6 +315,7 @@ const handleUserSubmit = async () => {
 // Accounts are never deleted: their top-up, leave and audit history must stay.
 const togglingId = ref<number | null>(null);
 const dialog = useDialog();
+const toast = useToast();
 
 const setActive = async (u: User, isActive: boolean) => {
   togglingId.value = u.userId;
@@ -367,12 +334,14 @@ const toggleActive = async (u: User) => {
       message: t('common.deactivate_confirm', { name }),
       confirmLabel: t('common.deactivate'),
       tone: 'danger',
+      successMessage: t('toast.deactivated', { name: t('entity.user') }),
       onConfirm: () => setActive(u, false),
     });
     return;
   }
   try {
     await setActive(u, true);
+    toast.success(t('toast.activated', { name: t('entity.user') }));
   } catch (err) {
     dialog.error(getErrorMessage(err, 'Failed to update status'));
   }

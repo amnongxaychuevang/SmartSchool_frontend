@@ -23,6 +23,11 @@ export class SettingsRepository {
     return useApiClient()(API_ENDPOINTS.settings.list, { method: 'GET' }) as Promise<SettingsApiResponse>;
   }
 
+  /** The school's name and contacts (any signed-in user). */
+  async getSchoolInfo(): Promise<{ success: boolean; data: { schoolInfo: Record<string, string> | null } }> {
+    return useApiClient()(`${API_ENDPOINTS.settings.list}/school-info`, { method: 'GET' }) as Promise<{ success: boolean; data: { schoolInfo: Record<string, string> | null } }>;
+  }
+
   async updateSettings(data: Record<string, unknown>): Promise<SettingsApiResponse> {
     return useApiClient()(API_ENDPOINTS.settings.list, { method: 'PUT', body: data }) as Promise<SettingsApiResponse>;
   }

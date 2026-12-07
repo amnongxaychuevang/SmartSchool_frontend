@@ -2,10 +2,14 @@
   <div class="flex flex-col gap-6">
     <!-- Header + Search / Filters -->
     <div class="flex flex-col sm:flex-row sm:items-center gap-4">
-      <SearchInput v-model="searchInput" class="flex-1 max-w-md" :placeholder="$t('cards_admin.search')" :aria-label="$t('cards_admin.search')" @input="handleSearch" @clear="clearSearch" />
+      <SearchInput v-model="searchInput" class="w-full sm:w-80" :placeholder="$t('cards_admin.search')" :aria-label="$t('cards_admin.search')" @input="handleSearch" @clear="clearSearch" />
       <AppSelect v-model="statusFilter" class="input-field w-full sm:w-44" :aria-label="$t('common.status')" @change="handleFilter">
         <option value="">{{ $t('cards_admin.all_status') }}</option>
         <option v-for="s in statuses" :key="s" :value="s">{{ $t(`status.${s}`) }}</option>
+      </AppSelect>
+      <AppSelect v-model.number="classFilter" class="input-field w-full sm:w-52" :aria-label="$t('card_print.all_classes')" @change="handleClassFilter">
+        <option :value="0">{{ $t('card_print.all_classes') }}</option>
+        <option v-for="c in classes" :key="c.classId" :value="c.classId">{{ locale === 'lo' ? c.classNameLo : c.classNameEn }}</option>
       </AppSelect>
       <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto sm:ml-auto">
         <NuxtLink to="/admin/cards/print" class="btn-secondary flex-1 sm:flex-none flex items-center justify-center gap-1.5 font-semibold text-teal-600 dark:text-teal-400">
@@ -14,7 +18,7 @@
           </svg>
           <span>{{ $t('card_print.title') }}</span>
         </NuxtLink>
-        <ExportButton path="/cards/export" permission="cards.export" :filters="{ search: searchInput, status: statusFilter }" file-base="student-cards" class="flex-1 sm:flex-none" :disabled="!academicsStore.cardsTotal" />
+        <ExportButton path="/cards/export" permission="cards.export" :filters="{ search: searchInput, status: statusFilter, classId: classFilter || '' }" file-base="student-cards" class="flex-1 sm:flex-none" :disabled="!academicsStore.cardsTotal" />
         <button type="button" class="btn-primary flex-1 sm:flex-none" @click="openCreate">{{ $t('cards_admin.issue') }}</button>
       </div>
     </div>
@@ -26,8 +30,9 @@
         <table class="data-table w-full min-w-max">
           <thead>
             <tr>
+              <th class="w-12 text-center">#</th>
               <th class="whitespace-nowrap">{{ $t('cards_admin.col_uid') }}</th>
-              <th class="whitespace-nowrap">{{ $t('cards_admin.col_student_code') }}</th>
+              <th class="w-10 whitespace-nowrap" />
               <th class="whitespace-nowrap">{{ $t('cards_admin.col_student') }}</th>
               <th class="whitespace-nowrap">{{ $t('common.status') }}</th>
               <th class="whitespace-nowrap">{{ $t('cards_admin.col_issued') }}</th>
@@ -37,10 +42,16 @@
             </tr>
           </thead>
           <tbody>
-            <tr v-for="card in academicsStore.cards" :key="card.cardId">
+            <tr v-for="(card, i) in academicsStore.cards" :key="card.cardId">
+              <td class="text-center tnum text-ink-subtle text-xs">{{ (academicsStore.cardsPage - 1) * CARDS_PER_PAGE + i + 1 }}</td>
               <td class="font-mono text-xs font-semibold text-primary-ink whitespace-nowrap">{{ card.cardUid }}</td>
-              <td class="font-mono text-xs text-ink-subtle whitespace-nowrap">{{ (card.student && card.student.studentCode) || '—' }}</td>
-              <td class="text-xs font-medium whitespace-nowrap">{{ studentName(card) }}</td>
+              <td class="whitespace-nowrap">
+                <PersonAvatar :name="studentName(card)" :photo-url="card.student && card.student.photoUrl" size="sm" />
+              </td>
+              <td class="whitespace-nowrap">
+                <p class="text-xs font-semibold leading-tight">{{ studentName(card) }}</p>
+                <p class="text-[10px] text-ink-muted font-mono tnum leading-tight mt-0.5">{{ (card.student && card.student.studentCode) || '—' }}</p>
+              </td>
               <td class="whitespace-nowrap"><StatusBadge :status="card.status" /></td>
               <td class="text-xs tnum whitespace-nowrap">{{ f.date(card.issuedDate) }}</td>
               <td class="text-xs tnum whitespace-nowrap">{{ f.date(card.expiredDate) }}</td>
@@ -134,6 +145,8 @@
 
 <script setup lang="ts">
 import type { Card } from '../../../domain/models/Academics';
+import type { SchoolClass } from '../../../domain/models/SchoolClass';
+import { adminRepository } from '../../../infrastructure/api/AdminRepository';
 import { ref, reactive, computed, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAcademicsStore, CARDS_PER_PAGE } from '../../../application/stores/academics';
@@ -146,6 +159,7 @@ import { useFormat } from '../../../composables/useFormat';
 definePageMeta({ layout: 'admin' });
 
 const { t, locale } = useI18n();
+const toast = useToast();
 const f = useFormat();
 useHead({ title: () => t('cards_admin.title') });
 
@@ -153,18 +167,28 @@ const academicsStore = useAcademicsStore();
 const statuses = ['active', 'lost', 'deactivated'] as const;
 const searchInput = ref('');
 const statusFilter = ref('');
+const classFilter = ref(0);
+const classes = ref<SchoolClass[]>([]);
 const totalPages = computed(() => Math.ceil(academicsStore.cardsTotal / CARDS_PER_PAGE));
 let searchTimeout: ReturnType<typeof setTimeout>;
 
 const studentName = (c: Card) => (locale.value === 'lo' ? c.student?.fullNameLo : c.student?.fullNameEn) || c.student?.fullNameEn || '—';
 
-onMounted(() => academicsStore.fetchCards());
+onMounted(async () => {
+  academicsStore.fetchCards({ classId: 0 });
+  try {
+    classes.value = (await adminRepository.getClasses({ limit: 100 })).classes || [];
+  } catch {
+    // The class filter is optional; the list works without it.
+  }
+});
 const handleSearch = () => {
   clearTimeout(searchTimeout);
   searchTimeout = setTimeout(() => academicsStore.fetchCards({ search: searchInput.value, page: 1 }), 400);
 };
 const clearSearch = () => { searchInput.value = ''; academicsStore.fetchCards({ search: '', page: 1 }); };
 const handleFilter = () => academicsStore.fetchCards({ status: statusFilter.value, page: 1 });
+const handleClassFilter = () => academicsStore.fetchCards({ classId: classFilter.value, page: 1 });
 const changePage = (page: number) => academicsStore.fetchCards({ page });
 
 // Standard export: the server builds the file from the same filters (and audit-logs it).
@@ -189,6 +213,7 @@ async function handleSubmit() {
     if (modal.cardId) await academicsStore.updateCard(modal.cardId, { status, ...optional });
     else await academicsStore.createCard({ cardUid, studentId, ...optional });
     modal.open = false;
+    toast.success(t(modal.cardId ? 'toast.updated' : 'toast.created', { name: t('entity.card') }));
   } catch (err) {
     modal.error = getErrorMessage(err, t('common.error'));
   } finally {
@@ -206,6 +231,7 @@ async function handleDelete() {
   try {
     await academicsStore.deleteCard(del.card.cardId);
     del.open = false;
+    toast.success(t('toast.deleted', { name: t('entity.card') }));
   } catch (err) {
     del.error = getErrorMessage(err, t('common.error'));
   } finally {

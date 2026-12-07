@@ -354,7 +354,7 @@ async function loadGrades() {
 }
 
 onMounted(async () => {
-  settingsStore.loadSettings().catch(() => {});
+  settingsStore.loadSchoolInfo().catch(() => {});
   try {
     let studentData: Student | null = null;
     if (props.portal === 'parent') {

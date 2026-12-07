@@ -52,6 +52,10 @@
               <span>{{ $t('cashflow.student_fees_income') }}:</span>
               <span class="font-semibold">{{ format.kip(report.summary.totalStudentFees) }}</span>
             </div>
+            <div v-if="showSummer" class="flex justify-between text-slate-600 dark:text-slate-300">
+              <span>{{ $t('cashflow.summer_fees_income') }}:</span>
+              <span class="font-semibold">{{ format.kip(report.summary.totalSummerFees) }}</span>
+            </div>
             <div class="flex justify-between text-slate-600 dark:text-slate-300">
               <span>{{ $t('cashflow.shop_rentals_income') }}:</span>
               <span class="font-semibold">{{ format.kip(report.summary.totalShopRentals) }}</span>
@@ -139,7 +143,7 @@
               {{ $t('cashflow.breakdown_student_fees') }}
             </h3>
             <span class="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-              {{ format.kip(report.summary.totalStudentFees) }}
+              {{ format.kip(report.summary.totalStudentFees + (showSummer ? report.summary.totalSummerFees : 0)) }}
             </span>
           </div>
           <div class="overflow-x-auto">
@@ -161,7 +165,16 @@
                     {{ report.summary.totalIncome > 0 ? ((ft.total / report.summary.totalIncome) * 100).toFixed(1) + '%' : '0%' }}
                   </td>
                 </tr>
-                <EmptyRow v-if="!report.breakdown.feesByType.length" :colspan="4" />
+                <!-- Summer school is paid on its registration, not through an invoice -->
+                <tr v-if="showSummer" class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                  <td class="font-medium text-slate-900 dark:text-white">{{ $t('cashflow.summer_fees_income') }}</td>
+                  <td class="text-center text-slate-500 dark:text-slate-400">{{ report.summary.summerPaymentsCount }}</td>
+                  <td class="text-right font-semibold text-slate-900 dark:text-white">{{ format.kip(report.summary.totalSummerFees) }}</td>
+                  <td class="text-right text-slate-500 dark:text-slate-400">
+                    {{ report.summary.totalIncome > 0 ? ((report.summary.totalSummerFees / report.summary.totalIncome) * 100).toFixed(1) + '%' : '0%' }}
+                  </td>
+                </tr>
+                <EmptyRow v-if="!report.breakdown.feesByType.length && !showSummer" :colspan="4" />
               </tbody>
             </table>
           </div>
@@ -289,7 +302,8 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
+import { ref, computed, onMounted } from 'vue';
+import { useModulesStore } from '../../../application/stores/modules';
 import { useI18n } from 'vue-i18n';
 import { financeRepository, type CashflowReport } from '../../../infrastructure/api/FinanceRepository';
 import { academicsRepository } from '../../../infrastructure/api/AcademicsRepository';
@@ -306,6 +320,9 @@ const pick = (lo?: string | null, en?: string | null) => (locale.value === 'lo' 
 
 const loading = ref(true);
 const report = ref<CashflowReport | null>(null);
+// Summer fees: shown while the module is on, and whenever some were received (money in is income either way).
+const modulesStore = useModulesStore();
+const showSummer = computed(() => modulesStore.isOn('summer') || (report.value?.summary.totalSummerFees ?? 0) > 0);
 
 const filterYear = ref('');
 // Academic years from the terms set up in Settings, newest first (was a hard-coded list).

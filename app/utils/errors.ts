@@ -40,6 +40,8 @@ export function getScanErrorMessage(err: unknown, t: (key: string, params?: Reco
   }
   const e = err as { status?: unknown; statusCode?: unknown; response?: { status?: unknown } } | null;
   const status = Number(e?.status ?? e?.statusCode ?? e?.response?.status);
+  // Bus scans: the card belongs to a student the school has not put on any route.
+  if (status === 422 && getErrorMessage(err) === 'Student is not registered for the school bus') return t('driver_console.not_bus_student');
   if (status === 404) return t('attendance_simulator.card_not_found');
   if (status === 409) return t('attendance_simulator.card_inactive');
   return getErrorMessage(err, fallback);

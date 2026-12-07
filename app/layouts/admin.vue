@@ -20,13 +20,7 @@
     >
       <!-- Logo -->
       <div class="h-16 flex items-center gap-3 px-4 shrink-0 border-b border-slate-200 dark:border-slate-800">
-        <AppLogo size="sm" class="bg-white dark:bg-slate-900 p-0.5 border border-teal-500/20 shadow-sm" />
-        <transition name="fade-slide">
-          <div v-if="sidebarOpen" class="overflow-hidden">
-            <p class="text-slate-800 dark:text-white font-bold text-sm leading-tight">EduSmart</p>
-            <p class="text-teal-400/70 text-[10px] font-medium tracking-widest uppercase">Admin Portal</p>
-          </div>
-        </transition>
+        <SidebarBrand :expanded="sidebarOpen" portal="admin" />
       </div>
 
       <!-- Nav -->
@@ -101,7 +95,7 @@ v-if="sidebarOpen && isActive(item.to)"
           <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
           </svg>
-          <span v-if="sidebarOpen">Logout</span>
+          <span v-if="sidebarOpen">{{ $t('nav.logout') }}</span>
         </button>
       </div>
     </aside>
@@ -110,14 +104,15 @@ v-if="sidebarOpen && isActive(item.to)"
     <div :class="['flex flex-col flex-1 min-w-0 min-h-screen transition-all duration-300 print:!ml-0', sidebarOpen ? 'lg:ml-64' : 'lg:ml-[68px]']">
       <!-- Topbar -->
       <header
-class="print:hidden h-16 flex items-center gap-3 sm:gap-4 px-3 sm:px-4 md:px-6 sticky top-0 z-40 shrink-0 bg-white/90 dark:bg-[#080e1a]/85 border-b border-slate-200 dark:border-slate-800 backdrop-blur-md">
+class="print:hidden h-16 flex items-center gap-2 sm:gap-4 px-3 sm:px-4 md:px-6 sticky top-0 z-40 shrink-0 bg-white/90 dark:bg-[#080e1a]/85 border-b border-slate-200 dark:border-slate-800 backdrop-blur-md">
         <!-- Toggle -->
         <button class="w-8 h-8 flex items-center justify-center rounded-lg text-slate-500 hover:text-white hover:bg-slate-800 transition-all shrink-0" @click="sidebarOpen = !sidebarOpen">
           <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
           </svg>
         </button>
-        <h1 class="text-slate-800 dark:text-white font-semibold text-lg">{{ currentPageTitle }}</h1>
+        <!-- Phone: up to two smaller lines; wider screens: one line, cut with an ellipsis (full text on hover) -->
+        <h1 class="min-w-0 line-clamp-2 text-sm leading-tight sm:line-clamp-none sm:truncate sm:text-lg sm:leading-normal text-slate-800 dark:text-white font-semibold" :title="currentPageTitle">{{ currentPageTitle }}</h1>
 
         <!-- Spacer -->
         <div class="flex-1"/>
@@ -134,7 +129,7 @@ class="print:hidden h-16 flex items-center gap-3 sm:gap-4 px-3 sm:px-4 md:px-6 s
         <!-- Profile Button -->
         <div class="relative">
           <button
-            class="flex items-center gap-2.5 pl-2 pr-3 py-1.5 rounded-xl hover:bg-slate-800/80 transition-all group"
+            class="flex items-center gap-2.5 p-1 sm:pl-2 sm:pr-3 sm:py-1.5 rounded-xl hover:bg-slate-800/80 transition-all group"
             style="border: 1px solid rgba(148,163,184,0.08);"
             @click="profileOpen = !profileOpen"
           >
@@ -149,7 +144,7 @@ class="w-8 h-8 rounded-lg flex items-center justify-center text-teal-300 font-bo
             </div>
             <svg
 xmlns="http://www.w3.org/2000/svg"
-              :class="['h-4 w-4 text-slate-500 transition-transform', profileOpen ? 'rotate-180' : '']"
+              :class="['hidden sm:block h-4 w-4 text-slate-500 transition-transform', profileOpen ? 'rotate-180' : '']"
               fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
             </svg>
@@ -190,6 +185,7 @@ v-if="profileOpen"
 </template>
 
 <script setup lang="ts">
+import SidebarBrand from '../components/layout/SidebarBrand.vue';
 import { ref, computed, reactive, onMounted, onBeforeUnmount, type Component } from 'vue';
 import IconAttendance from '../components/IconAttendance.vue';
 import IconClasses from '../components/IconClasses.vue';
@@ -216,6 +212,7 @@ import ThemeSwitch from '../components/ThemeSwitch.vue';
 import NotificationBell from '../components/NotificationBell.vue';
 import ChangePasswordModal from '../components/ChangePasswordModal.vue';
 import { ADMIN_NAV, hasPermission } from '../components/layout/adminNav';
+import { useModulesStore } from '../application/stores/modules';
 
 interface NavSubItem {
   to: string;
@@ -232,6 +229,7 @@ interface NavItem {
 const route = useRoute();
 const router = useRouter();
 const authStore = useAuthStore();
+const modulesStore = useModulesStore();
 const { t } = useI18n();
 
 const isMobile = ref(false);
@@ -267,6 +265,9 @@ const SECTION_GROUP: Record<string, { key: string; icon: string }> = {
   finance: { key: 'nav.finance', icon: 'IconWallet' },
   shops: { key: 'nav.shopsGroup', icon: 'IconShop' },
   fees: { key: 'nav.fees', icon: 'IconReports' },
+  behavior: { key: 'nav.behavior', icon: 'IconBehavior' },
+  transport: { key: 'nav.transport', icon: 'IconBus' },
+  library: { key: 'nav.library', icon: 'IconBook' },
   communication: { key: 'nav.communication', icon: 'IconNotifications' },
   reports: { key: 'nav.reports', icon: 'IconReports' },
   system: { key: 'nav.settings', icon: 'IconSettings' },
@@ -282,7 +283,8 @@ const ICONS: Record<string, Component> = {
 
 const navItems = computed<NavItem[]>(() =>
   ADMIN_NAV.flatMap((section): NavItem[] => {
-    const items = section.items.filter((i) => hasPermission(authStore.permissions, i.permission));
+    // Pages of a module the school turned off are left out, even for Admin.
+    const items = section.items.filter((i) => modulesStore.pageEnabled(i.to) && hasPermission(authStore.permissions, i.permission));
     const group = SECTION_GROUP[section.key];
     if (!items.length) return [];
     if (!group || items.length === 1) {

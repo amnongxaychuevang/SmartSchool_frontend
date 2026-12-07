@@ -59,7 +59,7 @@
           class="p-3 bg-amber-500/10 border-b border-amber-500/20 text-xs flex items-center justify-between gap-2 text-amber-700 dark:text-amber-300"
         >
           <div class="flex items-center gap-2">
-            <span>🔔</span>
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.4-1.4A2 2 0 0118 14.2V11a6 6 0 00-4-5.7V5a2 2 0 10-4 0v.3A6 6 0 006 11v3.2c0 .5-.2 1-.6 1.4L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" /></svg>
             <span class="text-[11px] leading-tight">{{ $t('notifications.enable_push_prompt') }}</span>
           </div>
           <button
@@ -89,7 +89,7 @@
               class="w-8 h-8 rounded-xl flex items-center justify-center text-sm shrink-0"
               :class="getIconStyle(item)"
             >
-              {{ getIconEmoji(item) }}
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" :d="getIconPath(item)" /></svg>
             </div>
 
             <!-- Content -->
@@ -163,15 +163,26 @@ const pick = (lo?: string | null, en?: string | null) => {
   return en || lo || '';
 };
 
-function getIconEmoji(item: NotificationItem): string {
+// Outline icon paths (same style as the rest of the app), by notification topic.
+const NOTIF_ICONS = {
+  leave: 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z',
+  bus: 'M8 7h8m-8 4h8m-9 6h.01M17 17h.01M6 21v-2m12 2v-2M5 3h14a1 1 0 011 1v13a2 2 0 01-2 2H6a2 2 0 01-2-2V4a1 1 0 011-1z',
+  homework: 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4',
+  chat: 'M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.4-4 8-9 8a9.9 9.9 0 01-4.3-.9L3 20l1.4-3.7A7.5 7.5 0 013 12c0-4.4 4-8 9-8s9 3.6 9 8z',
+  wallet: 'M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z',
+  attendance: 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z',
+  general: 'M11 5.9v12.2a1.8 1.8 0 01-3.4.7L5.2 14H4a2 2 0 01-2-2v-1a2 2 0 012-2h1.2l2.4-4.8A1.8 1.8 0 0111 5.9zM15 9a3 3 0 010 6m3-9a7 7 0 010 12',
+};
+
+function getIconPath(item: NotificationItem): string {
   const text = (item.titleEn + ' ' + item.titleLo + ' ' + item.type + ' ' + (item.link || '')).toLowerCase();
-  if (text.includes('leave') || text.includes('ລາພັກ')) return '🏖️';
-  if (text.includes('bus') || text.includes('transport') || text.includes('ລົດ')) return '🚌';
-  if (text.includes('homework') || text.includes('assignment') || text.includes('ວຽກບ້ານ')) return '📝';
-  if (text.includes('chat') || text.includes('ສົນທະນາ') || text.includes('message')) return '💬';
-  if (text.includes('wallet') || text.includes('fee') || text.includes('ເງິນ')) return '💳';
-  if (text.includes('check_in') || text.includes('attendance') || text.includes('ເຊັກຊື່')) return '✅';
-  return '📢';
+  if (text.includes('leave') || text.includes('ລາພັກ')) return NOTIF_ICONS.leave;
+  if (text.includes('bus') || text.includes('transport') || text.includes('ລົດ')) return NOTIF_ICONS.bus;
+  if (text.includes('homework') || text.includes('assignment') || text.includes('ວຽກບ້ານ')) return NOTIF_ICONS.homework;
+  if (text.includes('chat') || text.includes('ສົນທະນາ') || text.includes('message')) return NOTIF_ICONS.chat;
+  if (text.includes('wallet') || text.includes('fee') || text.includes('ເງິນ')) return NOTIF_ICONS.wallet;
+  if (text.includes('check_in') || text.includes('attendance') || text.includes('ເຊັກຊື່')) return NOTIF_ICONS.attendance;
+  return NOTIF_ICONS.general;
 }
 
 function getIconStyle(item: NotificationItem): string {

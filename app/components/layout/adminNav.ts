@@ -72,13 +72,22 @@ export const ADMIN_NAV: AdminNavSection[] = [
     { to: '/admin/notifications', key: 'nav.notifications', icon: 'IconNotifications', permission: 'notifications.manage' },
   ] },
   { key: 'behavior', items: [
-    { to: '/admin/behavior', key: 'nav.behavior', icon: 'IconBehavior', permission: 'behavior.view' },
+    { to: '/admin/behavior', key: 'nav.behaviorRecords', icon: 'IconBehavior', permission: 'behavior.view' },
+    { to: '/admin/behavior/scores', key: 'nav.behaviorScores', icon: 'IconBehavior', permission: 'behavior.view' },
+    { to: '/admin/behavior/categories', key: 'nav.behaviorCategories', icon: 'IconBehavior', permission: 'behavior.view' },
   ] },
   { key: 'transport', items: [
-    { to: '/admin/transport', key: 'nav.transport', icon: 'IconBus', permission: 'transport.view' },
+    { to: '/admin/transport', key: 'nav.transportLive', icon: 'IconBus', permission: 'transport.view' },
+    { to: '/admin/transport/map', key: 'nav.transportMap', icon: 'IconBus', permission: 'transport.view' },
+    { to: '/admin/transport/vehicles', key: 'nav.transportVehicles', icon: 'IconBus', permission: 'transport.view' },
+    { to: '/admin/transport/students', key: 'nav.transportStudents', icon: 'IconBus', permission: 'transport.view' },
+    { to: '/admin/transport/logs', key: 'nav.transportLogs', icon: 'IconBus', permission: 'transport.view' },
   ] },
   { key: 'library', items: [
-    { to: '/admin/library', key: 'nav.library', icon: 'IconBook', permission: 'library.view' },
+    { to: '/admin/library', key: 'nav.libraryDesk', icon: 'IconBook', permission: 'library.view' },
+    { to: '/admin/library/books', key: 'nav.libraryBooks', icon: 'IconBook', permission: 'library.view' },
+    { to: '/admin/library/loans', key: 'nav.libraryLoans', icon: 'IconBook', permission: 'library.view' },
+    { to: '/admin/library/categories', key: 'nav.libraryCategories', icon: 'IconBook', permission: 'library.view' },
   ] },
   { key: 'analytics', items: [
     { to: '/admin/analytics/at-risk', key: 'nav.atRisk', icon: 'IconStudents', permission: 'analytics.at_risk_view' },
@@ -123,7 +132,10 @@ export function permissionForPath(path: string): AdminPermission | AdminPermissi
   return match?.permission ?? null;
 }
 
-/** Where to send someone who opened a page they cannot use: their first allowed page. */
-export function firstAllowedAdminPath(granted: readonly string[]): string | null {
-  return ADMIN_NAV.flatMap((s) => s.items).find((i) => hasPermission(granted, i.permission))?.to ?? null;
+/**
+ * Where to send someone who opened a page they cannot use: their first allowed page.
+ * `pageOn` leaves out pages of modules the school turned off.
+ */
+export function firstAllowedAdminPath(granted: readonly string[], pageOn: (path: string) => boolean = () => true): string | null {
+  return ADMIN_NAV.flatMap((s) => s.items).find((i) => pageOn(i.to) && hasPermission(granted, i.permission))?.to ?? null;
 }

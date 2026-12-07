@@ -90,7 +90,7 @@ export interface AppNotification {
   notificationId: number;
   recipientUserId: number;
   studentId: number | null;
-  type: 'check_in' | 'check_out' | 'absence' | 'grade' | 'transaction' | 'general' | 'fee';
+  type: 'check_in' | 'check_out' | 'absence' | 'grade' | 'transaction' | 'general' | 'fee' | 'behavior' | 'transport' | 'library' | 'at_risk';
   channel: 'whatsapp' | 'app_push' | 'email';
   messageEn: string;
   messageLo: string;

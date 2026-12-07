@@ -99,10 +99,19 @@ export const useSettingsStore = defineStore("settings", {
     // Low wallet balance alert for parents who set no threshold themselves; null = off.
     lowBalanceDefault: null as number | null,
     feeReminders: null as FeeReminderSettings | null,
+    // The optional modules as saved (a missing key = on); useModulesStore holds what is in effect.
+    modules: {} as Record<string, boolean>,
     loaded: false,
   }),
 
   actions: {
+    /** Only the school's name and contacts: for pages open to teachers and parents too. */
+    async loadSchoolInfo() {
+      if (this.loaded) return;
+      const res = await settingsRepository.getSchoolInfo();
+      if (res.data?.schoolInfo) this.schoolInfo = { ...this.schoolInfo, ...res.data.schoolInfo };
+    },
+
     async loadSettings() {
       if (this.loaded) return;
       const res = await settingsRepository.getSettings();
@@ -117,6 +126,7 @@ export const useSettingsStore = defineStore("settings", {
       if (data.holidayReminder) this.holidayReminder = data.holidayReminder as HolidayReminderSettings;
       if (data.attendanceScan) this.attendanceScan = data.attendanceScan as AttendanceScanSettings;
       if (data.feeReminders) this.feeReminders = data.feeReminders as FeeReminderSettings;
+      this.modules = (data.modules as Record<string, boolean> | undefined) ?? {};
       this.lowBalanceDefault = (data.lowBalanceAlert as { defaultThreshold?: number | null } | undefined)?.defaultThreshold ?? null;
       this.loaded = true;
     },
@@ -134,6 +144,11 @@ export const useSettingsStore = defineStore("settings", {
     async saveFeeReminders(value: FeeReminderSettings) {
       await settingsRepository.updateSettings({ feeReminders: value });
       this.feeReminders = { ...value };
+    },
+
+    async saveModules(value: Record<string, boolean>) {
+      await settingsRepository.updateSettings({ modules: value });
+      this.modules = { ...value };
     },
 
     async saveLowBalanceDefault(defaultThreshold: number | null) {

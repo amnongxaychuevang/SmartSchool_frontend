@@ -71,6 +71,7 @@ const updateStatus = (leaveId: number, status: 'approved' | 'rejected') => {
     message: t(status === 'approved' ? 'leave_ui.confirm_approve' : 'leave_ui.confirm_reject'),
     confirmLabel: t(status === 'approved' ? 'teacherPortal.approve' : 'teacherPortal.reject'),
     tone: status === 'approved' ? 'primary' : 'danger',
+    successMessage: t(status === 'approved' ? 'toast.approved' : 'toast.rejected', { name: t('entity.leave_request') }),
     onConfirm: () => teacherStore.updateLeaveRequestStatus(leaveId, status),
   });
 };

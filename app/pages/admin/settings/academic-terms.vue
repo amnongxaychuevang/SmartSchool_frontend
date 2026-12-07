@@ -121,6 +121,7 @@ import LoadingSpinner from '../../../components/LoadingSpinner.vue';
 definePageMeta({ layout: 'admin' });
 
 const { t, locale } = useI18n();
+const toast = useToast();
 useHead({ title: () => t('page_titles.academic_terms') });
 
 const STATUSES = ['active', 'upcoming', 'completed'] as const;
@@ -170,6 +171,7 @@ const save = async () => {
   try {
     await academicsRepository.saveTerm(modal.termId, modal.form);
     modal.open = false;
+    toast.success(t(modal.termId ? 'toast.updated' : 'toast.created', { name: t('entity.term') }));
     await fetchTerms();
   } catch (err) {
     modal.error = errorMessage(err, 'Failed to save term');
@@ -192,6 +194,7 @@ const removeTerm = async () => {
   try {
     await academicsRepository.deleteTerm(del.term.termId);
     del.open = false;
+    toast.success(t('toast.deleted', { name: t('entity.term') }));
     await fetchTerms();
   } catch (err) {
     del.error = errorMessage(err, t('academic_terms_ui.err_in_use'));

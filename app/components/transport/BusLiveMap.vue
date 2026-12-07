@@ -40,19 +40,6 @@
           {{ $t('bus_map.recenter') }}
         </button>
 
-        <button
-          type="button"
-          class="text-xs px-3 py-1.5 rounded-lg inline-flex items-center gap-1.5 transition-all font-semibold"
-          :class="isSimulating ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40' : 'bg-teal-600 hover:bg-teal-500 text-white'"
-          @click="toggleSimulation"
-        >
-          <span v-if="isSimulating" class="w-2 h-2 rounded-full bg-rose-400 animate-ping" />
-          <svg v-else xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-          </svg>
-          {{ isSimulating ? $t('bus_map.stop_simulation') : $t('bus_map.start_simulation') }}
-        </button>
       </div>
     </div>
 
@@ -69,16 +56,12 @@
       <!-- Quick Legend Overlay -->
       <div class="absolute bottom-3 left-3 z-20 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md px-3 py-2 rounded-xl border border-slate-200/80 dark:border-slate-800 text-[11px] shadow-sm flex items-center gap-3">
         <div class="flex items-center gap-1.5 text-slate-700 dark:text-slate-300">
-          <span class="w-3 h-3 rounded-full bg-amber-500 flex items-center justify-center text-[8px] text-white font-bold">🚌</span>
+          <span class="w-3 h-3 rounded-full bg-amber-500 flex items-center justify-center text-[8px] text-white font-bold" />
           <span>{{ $t('bus_map.school_bus') }}</span>
         </div>
         <div class="flex items-center gap-1.5 text-slate-700 dark:text-slate-300">
-          <span class="w-2.5 h-2.5 rounded-full bg-teal-500" />
+          <span class="w-2.5 h-2.5 rounded-full bg-teal-700" />
           <span>{{ $t('bus_map.bus_stops') }}</span>
-        </div>
-        <div class="flex items-center gap-1.5 text-slate-700 dark:text-slate-300">
-          <span class="w-2.5 h-2.5 rounded-full bg-blue-600" />
-          <span>{{ $t('bus_map.school') }}</span>
         </div>
       </div>
     </div>
@@ -89,8 +72,10 @@
 import { ref, onMounted, onBeforeUnmount } from 'vue';
 import type { Socket } from 'socket.io-client';
 import { createApiSocket } from '../../infrastructure/websocket/socketClient';
-import LoadingSpinner from '../LoadingSpinner.vue';
-import { useApiClient } from '../../infrastructure/api/apiClient';
+import { escapeHtml } from '../../utils/escapeHtml';
+import { loadLeaflet, MAP_FALLBACK_CENTER, pinnedStops, stopIcon } from '../../utils/leaflet';
+
+const { t, locale } = useI18n();
 
 interface Props {
   routeId?: number;
@@ -102,243 +87,99 @@ const props = defineProps<Props>();
 const mapContainer = ref<HTMLElement | null>(null);
 const mapLoading = ref(true);
 const isLive = ref(true);
-const isSimulating = ref(false);
 
-const currentGps = ref<{
-  latitude: number;
-  longitude: number;
-  speed?: number;
-  heading?: number;
-} | null>(null);
+// The bus's last known position; null until the bus has reported one.
+const currentGps = ref<{ latitude: number; longitude: number; speed?: number; heading?: number } | null>(
+  props.vehicle?.currentLat != null && props.vehicle?.currentLng != null
+    ? { latitude: props.vehicle.currentLat, longitude: props.vehicle.currentLng, speed: props.vehicle.speed ?? 0, heading: props.vehicle.heading ?? 0 }
+    : null,
+);
 
+let L: any = null;
 let mapInstance: any = null;
 let busMarker: any = null;
-const stopMarkers: any[] = [];
 let socketInstance: Socket | null = null;
-let simInterval: ReturnType<typeof setTimeout> | null = null;
 
-// Default Vientiane, Laos Coordinates (centered around That Luang & school district)
-const DEFAULT_CENTER = { lat: 17.9757, lng: 102.6331 };
-
-// Sample route path through Vientiane
-const DEFAULT_ROUTE_PATH = [
-  { lat: 17.9650, lng: 102.6150, name: 'Sengdara / Dongpalan Stop' },
-  { lat: 17.9710, lng: 102.6220, name: 'Phonsinuan Station' },
-  { lat: 17.9760, lng: 102.6330, name: 'That Luang Square Stop' },
-  { lat: 17.9820, lng: 102.6410, name: 'Saphanthong Neua' },
-  { lat: 17.9880, lng: 102.6490, name: 'Smart International School' },
-];
-
-function loadLeaflet(): Promise<any> {
-  return new Promise((resolve) => {
-    if ((window as any).L) {
-      return resolve((window as any).L);
-    }
-
-    // Inject CSS
-    const link = document.createElement('link');
-    link.rel = 'stylesheet';
-    link.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
-    document.head.appendChild(link);
-
-    // Inject JS
-    const script = document.createElement('script');
-    script.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
-    script.onload = () => {
-      resolve((window as any).L);
-    };
-    document.head.appendChild(script);
+function busIcon() {
+  return L.divIcon({
+    className: 'bus-pulse-marker',
+    html: `<div style="width:36px;height:36px;border-radius:50%;background:#f59e0b;border:3px solid #fff;box-shadow:0 4px 12px rgba(245,158,11,.45);display:flex;align-items:center;justify-content:center;color:#fff;transform:rotate(${currentGps.value?.heading || 0}deg);transition:transform .3s ease">
+      <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7h8M5 3h14a1 1 0 011 1v13a2 2 0 01-2 2H6a2 2 0 01-2-2V4a1 1 0 011-1zM4 12h16M7.5 15.5h.01M16.5 15.5h.01M6 19v2M18 19v2"/></svg>
+    </div>`,
+    iconSize: [36, 36],
+    iconAnchor: [18, 18],
   });
 }
 
+const stopLabel = (s: any) => (locale.value === 'lo' ? s.nameLo || s.nameEn : s.nameEn || s.nameLo) || '';
+
 async function initMap() {
   try {
-    const L = await loadLeaflet();
+    L = await loadLeaflet();
     if (!mapContainer.value) return;
+    mapInstance = L.map(mapContainer.value, { zoomControl: true, attributionControl: false }).setView(MAP_FALLBACK_CENTER, 13);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(mapInstance);
 
-    const initialLat = props.vehicle?.currentLat || DEFAULT_CENTER.lat;
-    const initialLng = props.vehicle?.currentLng || DEFAULT_CENTER.lng;
+    // Only the stops pinned in the route form are drawn: no made-up places.
+    const pinned = pinnedStops(props.stops);
+    const path: [number, number][] = pinned.map(({ stop }) => [stop.lat as number, stop.lng as number]);
+    for (const { stop, order } of pinned) {
+      L.marker([stop.lat, stop.lng], { icon: stopIcon(L, order) })
+        .bindPopup(`<b>${order}. ${escapeHtml(stopLabel(stop))}</b>${stop.time ? `<br>${escapeHtml(stop.time)}` : ''}`)
+        .addTo(mapInstance);
+    }
+    if (path.length > 1) {
+      L.polyline(path, { color: '#0f766e', weight: 4, opacity: 0.7, dashArray: '8, 8' }).addTo(mapInstance);
+    }
 
-    currentGps.value = {
-      latitude: initialLat,
-      longitude: initialLng,
-      speed: props.vehicle?.speed || 0,
-      heading: props.vehicle?.heading || 0,
-    };
+    if (currentGps.value) placeBus(currentGps.value.latitude, currentGps.value.longitude);
 
-    mapInstance = L.map(mapContainer.value, {
-      zoomControl: true,
-      attributionControl: false,
-    }).setView([initialLat, initialLng], 14);
-
-    // High quality OpenStreetMap tiles
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19,
-    }).addTo(mapInstance);
-
-    // Custom Bus Icon
-    const busIcon = L.divIcon({
-      className: 'bus-pulse-marker',
-      html: `
-        <div style="
-          width: 36px;
-          height: 36px;
-          border-radius: 50%;
-          background: #f59e0b;
-          border: 3px solid #ffffff;
-          box-shadow: 0 4px 12px rgba(245, 158, 11, 0.45);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          font-size: 18px;
-          cursor: pointer;
-          transform: rotate(${currentGps.value?.heading || 0}deg);
-          transition: transform 0.3s ease;
-        ">
-          🚌
-        </div>
-      `,
-      iconSize: [36, 36],
-      iconAnchor: [18, 18],
-    });
-
-    busMarker = L.marker([initialLat, initialLng], { icon: busIcon }).addTo(mapInstance);
-    busMarker.bindPopup(`<b>${props.vehicle?.plateNumber || 'School Bus'}</b><br>${props.vehicle?.driverName || ''}`);
-
-    // Draw route & stops
-    renderRouteStops(L);
-
-    mapLoading.value = false;
+    const bounds = [...path, ...(currentGps.value ? [[currentGps.value.latitude, currentGps.value.longitude] as [number, number]] : [])];
+    if (bounds.length) mapInstance.fitBounds(L.latLngBounds(bounds).pad(0.2), { maxZoom: 16 });
   } catch (err) {
     console.error('Failed to init Leaflet map:', err);
+  } finally {
     mapLoading.value = false;
   }
 }
 
-function renderRouteStops(L: any) {
+function placeBus(lat: number, lng: number) {
   if (!mapInstance) return;
-
-  const stops = props.stops?.length
-    ? props.stops
-    : DEFAULT_ROUTE_PATH;
-
-  const pathCoords: [number, number][] = [];
-
-  // Stop Icon
-  const stopIcon = (isSchool: boolean) => L.divIcon({
-    className: 'stop-marker',
-    html: `
-      <div style="
-        width: 14px;
-        height: 14px;
-        border-radius: 50%;
-        background: ${isSchool ? '#2563eb' : '#0d9488'};
-        border: 2px solid #ffffff;
-        box-shadow: 0 2px 6px rgba(0,0,0,0.3);
-      "></div>
-    `,
-    iconSize: [14, 14],
-    iconAnchor: [7, 7],
-  });
-
-  stops.forEach((s: any, idx: number) => {
-    const lat = s.lat || s.latitude || (DEFAULT_ROUTE_PATH[idx] ? DEFAULT_ROUTE_PATH[idx]!.lat : DEFAULT_CENTER.lat);
-    const lng = s.lng || s.longitude || (DEFAULT_ROUTE_PATH[idx] ? DEFAULT_ROUTE_PATH[idx]!.lng : DEFAULT_CENTER.lng);
-    const isSchool = idx === stops.length - 1;
-
-    pathCoords.push([lat, lng]);
-
-    const marker = L.marker([lat, lng], { icon: stopIcon(isSchool) }).addTo(mapInstance);
-    marker.bindPopup(`<b>${isSchool ? '🏫 ' : '📍 '}${s.name || s.nameEn || s.nameLo || 'Stop ' + (idx + 1)}</b>`);
-    stopMarkers.push(marker);
-  });
-
-  // Polyline path
-  if (pathCoords.length > 1) {
-    L.polyline(pathCoords, {
-      color: '#0d9488',
-      weight: 4,
-      opacity: 0.7,
-      dashArray: '8, 8',
-    }).addTo(mapInstance);
+  if (!busMarker) {
+    busMarker = L.marker([lat, lng], { icon: busIcon() }).addTo(mapInstance);
+    busMarker.bindPopup(`<b>${escapeHtml(props.vehicle?.plateNumber || t('transport.map_school_bus'))}</b><br>${escapeHtml(props.vehicle?.driverName || '')}`);
+  } else {
+    busMarker.setLatLng([lat, lng]);
+    busMarker.setIcon(busIcon());
   }
 }
 
 function updateBusLocation(lat: number, lng: number, speed?: number, heading?: number) {
-  if (!busMarker) return;
-  const newLatLng = [lat, lng];
-  busMarker.setLatLng(newLatLng);
-
   currentGps.value = {
     latitude: lat,
     longitude: lng,
-    speed: speed != null ? speed : currentGps.value?.speed,
-    heading: heading != null ? heading : currentGps.value?.heading,
+    speed: speed ?? currentGps.value?.speed,
+    heading: heading ?? currentGps.value?.heading,
   };
+  placeBus(lat, lng);
 }
 
 function centerOnBus() {
   if (mapInstance && currentGps.value) {
-    mapInstance.setView([currentGps.value.latitude, currentGps.value.longitude], 15, {
-      animate: true,
-    });
+    mapInstance.setView([currentGps.value.latitude, currentGps.value.longitude], 15, { animate: true });
   }
 }
 
 function setupSocket() {
   socketInstance = createApiSocket();
-
   socketInstance.on('connect', () => {
-    if (props.routeId) {
-      socketInstance?.emit('join:bus', props.routeId);
-    }
+    if (props.routeId) socketInstance?.emit('join:bus', props.routeId);
   });
-
   socketInstance.on('bus:location-update', (loc: any) => {
     if (loc.vehicleId === props.vehicle?.vehicleId || loc.routeId === props.routeId) {
       updateBusLocation(loc.latitude, loc.longitude, loc.speed, loc.heading);
     }
   });
-}
-
-// Interactive Simulation for Testing/Demo
-let simStep = 0;
-function toggleSimulation() {
-  if (isSimulating.value) {
-    if (simInterval) clearInterval(simInterval);
-    isSimulating.value = false;
-    return;
-  }
-
-  isSimulating.value = true;
-  const points = DEFAULT_ROUTE_PATH;
-
-  simInterval = setInterval(async () => {
-    simStep = (simStep + 1) % points.length;
-    const pt = points[simStep]!;
-    // slight random offset along the road
-    const lat = pt.lat + (Math.random() - 0.5) * 0.001;
-    const lng = pt.lng + (Math.random() - 0.5) * 0.001;
-    const speed = Math.floor(25 + Math.random() * 20);
-    const heading = Math.floor(Math.random() * 360);
-
-    updateBusLocation(lat, lng, speed, heading);
-
-    // Also notify backend so other parents / listeners receive it!
-    if (props.vehicle?.vehicleId) {
-      useApiClient()('/bus/location', {
-        method: 'POST',
-        body: {
-          vehicleId: props.vehicle.vehicleId,
-          routeId: props.routeId,
-          latitude: lat,
-          longitude: lng,
-          speed,
-          heading,
-        },
-      }).catch(() => {});
-    }
-  }, 3500);
 }
 
 onMounted(async () => {
@@ -347,14 +188,11 @@ onMounted(async () => {
 });
 
 onBeforeUnmount(() => {
-  if (simInterval) clearInterval(simInterval);
   if (socketInstance) {
     if (props.routeId) socketInstance.emit('leave:bus', props.routeId);
     socketInstance.disconnect();
   }
-  if (mapInstance) {
-    mapInstance.remove();
-  }
+  if (mapInstance) mapInstance.remove();
 });
 </script>
 

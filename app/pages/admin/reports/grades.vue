@@ -23,7 +23,7 @@
 
     <!-- Search + Filters -->
     <div class="flex flex-col sm:flex-row sm:items-center gap-4">
-      <SearchInput v-model="searchInput" class="flex-1 max-w-md" :placeholder="t('grades_report.search_placeholder')" @input="handleSearch" @clear="clearSearch" />
+      <SearchInput v-model="searchInput" class="w-full sm:w-80" :placeholder="t('grades_report.search_placeholder')" @input="handleSearch" @clear="clearSearch" />
       <div class="flex items-center gap-3">
         <AppSelect v-model="filterStatus" class="input-field w-auto" @change="applyFilters">
           <option value="all">{{ t('grades_report.all_status') }}</option>

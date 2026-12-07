@@ -247,15 +247,21 @@ export const financeRepository = {
 
   // ── Shop takings & payouts ──
   /** Today's sales at the shop (the POS history; a seller gets their own shop). */
-  async getPosTodaySales(shopId?: number) {
-    const res = await useApiClient()<ApiResponse<{ shopId: number; sales: PosSale[]; totals: { saleCount: number; netAmount: number } }>>(`/pos/sales/today${shopId ? `?shopId=${shopId}` : ''}`);
+  /** Today's sales a page at a time (pass the last page's nextCursor as `before`); totals cover the whole day. */
+  async getPosTodaySales(params: { shopId?: number; before?: number | null; limit?: number } = {}) {
+    const q = new URLSearchParams();
+    if (params.shopId) q.set('shopId', String(params.shopId));
+    if (params.before) q.set('before', String(params.before));
+    if (params.limit) q.set('limit', String(params.limit));
+    const res = await useApiClient()<ApiResponse<{ shopId: number; sales: PosSale[]; nextCursor: number | null; totals: { saleCount: number; netAmount: number } }>>(`/pos/sales/today${q.size ? `?${q}` : ''}`);
     return res.data;
   },
 
-  /** A shop's days between two dates: sales and the school's payouts. */
-  async getShopStatement(params: { from: string; to: string; shopId?: number }) {
-    const q = new URLSearchParams({ from: params.from, to: params.to });
+  /** A shop's days between two dates: sales and the school's payouts, searched and paged. */
+  async getShopStatement(params: { from: string; to: string; shopId?: number; search?: string; page: number; limit: number }) {
+    const q = new URLSearchParams({ from: params.from, to: params.to, page: String(params.page), limit: String(params.limit) });
     if (params.shopId) q.set('shopId', String(params.shopId));
+    if (params.search) q.set('search', params.search);
     const res = await useApiClient()<ApiResponse<ShopStatement>>(`/pos/sales/statement?${q}`);
     return res.data;
   },
@@ -630,8 +636,8 @@ export interface ShopPayoutOutstanding {
   owed: number;
   shops: { shopId: number; shopNameLo: string; shopNameEn: string; owed: number; days: { date: string; owed: number }[] }[];
 }
-export interface ShopStatementDay { date: string; saleCount: number; refundedCount: number; netAmount: number; payout: ShopPayout | null; owed: number }
-export interface ShopStatement { shopId: number; from: string; to: string; days: ShopStatementDay[]; totals: { netAmount: number; paid: number; owed: number } }
+export interface ShopStatementDay { date: string; shopId: number; shopNameLo: string; shopNameEn: string; saleCount: number; refundedCount: number; netAmount: number; payout: ShopPayout | null; owed: number }
+export interface ShopStatement { shopId: number | null; from: string; to: string; days: ShopStatementDay[]; total: number; page: number; limit: number; totals: { netAmount: number; paid: number; owed: number } }
 
 /** A shop's own product group (e.g. Noodles, Drinks). */
 export interface ShopCategory {
@@ -697,6 +703,8 @@ export interface CashflowReport {
     netCashflow: number;
     totalStudentFees: number;
     totalShopRentals: number;
+    totalSummerFees: number;
+    summerPaymentsCount: number;
     totalPayrollExpense: number;
     totalGeneralExpense?: number;
   };

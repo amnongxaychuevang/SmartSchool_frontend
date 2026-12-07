@@ -328,6 +328,7 @@ const emit = defineEmits<{
 const { t } = useI18n();
 const format = useFormat();
 const dialog = useDialog();
+const toast = useToast();
 
 const isOpen = computed({
   get: () => props.open,
@@ -433,7 +434,7 @@ async function handleAddPeriod() {
       amount: newPeriod.amount,
       notes: newPeriod.notes,
     });
-    dialog.success(t('common.saved_successfully'));
+    toast.success(t('toast.created', { name: t('entity.rental_period') }));
     showAddPeriod.value = false;
     await loadRentals();
     emit('updated');
@@ -464,7 +465,7 @@ async function submitRecordPayment() {
       paidAt: payForm.paidAt,
       notes: payForm.notes,
     });
-    dialog.success(t('common.saved_successfully'));
+    toast.success(t('toast.saved', { name: t('entity.rental_payment') }));
     selectedRental.value = null;
     await loadRentals();
     emit('updated');
@@ -481,7 +482,7 @@ async function handleUploadSlip(item: ShopRentalPayment, event: Event) {
   const file = input.files[0];
   try {
     await financeRepository.uploadShopRentalSlip(item.rentalPaymentId, file);
-    dialog.success(t('common.saved_successfully'));
+    toast.success(t('toast.uploaded', { name: t('entity.transfer_slip') }));
     await loadRentals();
   } catch (err) {
     dialog.error(getErrorMessage(err, t('common.error')));
@@ -493,7 +494,7 @@ async function handleUploadSlip(item: ShopRentalPayment, event: Event) {
 async function handleDeleteSlip(item: ShopRentalPayment) {
   try {
     await financeRepository.deleteShopRentalSlip(item.rentalPaymentId);
-    dialog.success(t('common.saved_successfully'));
+    toast.success(t('toast.deleted', { name: t('entity.transfer_slip') }));
     await loadRentals();
   } catch (err) {
     dialog.error(getErrorMessage(err, t('common.error')));
@@ -503,7 +504,7 @@ async function handleDeleteSlip(item: ShopRentalPayment) {
 async function handleDeleteRental(item: ShopRentalPayment) {
   try {
     await financeRepository.deleteShopRental(item.rentalPaymentId);
-    dialog.success(t('common.saved_successfully'));
+    toast.success(t('toast.deleted', { name: t('entity.rental_period') }));
     await loadRentals();
     emit('updated');
   } catch (err) {

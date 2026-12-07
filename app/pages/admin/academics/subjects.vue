@@ -1,7 +1,7 @@
 <template>
   <div class="flex flex-col gap-6">
     <div class="flex flex-col sm:flex-row sm:items-start gap-4">
-      <SearchInput v-model="searchInput" class="flex-1 max-w-md" :placeholder="$t('subjects_admin.search')" @input="handleSearch" @clear="handleSearch()" />
+      <SearchInput v-model="searchInput" class="w-full sm:w-80" :placeholder="$t('subjects_admin.search')" @input="handleSearch" @clear="handleSearch()" />
       <div class="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 flex-1">
         <button class="sm:ml-auto w-full sm:w-auto justify-center h-9 px-3.5 bg-teal-500 hover:bg-teal-600 dark:hover:bg-teal-400 !text-white text-sm font-semibold rounded-lg flex items-center gap-2 transition-colors shadow-[0_4px_14px_rgba(20,184,166,0.25)] hover:shadow-[0_6px_20px_rgba(20,184,166,0.4)] disabled:opacity-50 disabled:shadow-none" @click="openCreate">
           <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg>
@@ -100,6 +100,7 @@ import LoadingSpinner from '../../../components/LoadingSpinner.vue';
 definePageMeta({ layout: 'admin' });
 
 const { t, locale } = useI18n();
+const toast = useToast();
 useHead({ title: () => t('subjects_admin.title') });
 
 const academicsStore = useAcademicsStore();
@@ -129,6 +130,7 @@ async function handleSubmit() {
     if (modal.subjectId) await academicsStore.updateSubject(modal.subjectId, modal.form);
     else await academicsStore.createSubject(modal.form);
     modal.open = false;
+    toast.success(t(modal.subjectId ? 'toast.updated' : 'toast.created', { name: t('entity.subject') }));
   } catch (err) {
     modal.error = getErrorMessage(err, t('common.error'));
   } finally {
@@ -145,6 +147,7 @@ async function handleDelete() {
   try {
     await academicsStore.deleteSubject(del.subject.subjectId);
     del.open = false;
+    toast.success(t('toast.deleted', { name: t('entity.subject') }));
   } catch (err) {
     del.error = getErrorMessage(err, t('common.error'));
   } finally {

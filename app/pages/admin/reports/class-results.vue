@@ -4,7 +4,8 @@
       <h2 class="text-xl font-bold">{{ $t('report_results.title') }}</h2>
       <p v-if="data" class="text-sm">{{ pick(data.class.classNameLo, data.class.classNameEn) }} · {{ pick(data.term.termNameLo, data.term.termNameEn) }} · {{ data.term.academicYear }}</p>
     </div>
-    <div class="flex flex-wrap items-center justify-end gap-2 print:hidden">
+    <!-- Filters on the left, export and print on the right -->
+    <div class="flex flex-wrap items-center gap-2 print:hidden">
       <AppSelect v-model="termId" class="input-field w-auto print:hidden" :aria-label="$t('report_results.term')" @change="onTermChange">
         <option v-for="term in terms" :key="term.termId" :value="term.termId">{{ pick(term.termNameLo, term.termNameEn) }} · {{ term.academicYear }}</option>
       </AppSelect>
@@ -12,8 +13,10 @@
         <option :value="null" disabled>{{ $t('assignments.select_class') }}</option>
         <option v-for="c in termClasses" :key="c.classId" :value="c.classId">{{ pick(c.classNameLo, c.classNameEn) }}</option>
       </AppSelect>
-      <ExportButton path="/reports/class-results/export" permission="reports.export" :filters="{ classId: classId, termId: termId }" file-base="class-results" class="print:hidden" :disabled="!data?.students.length" />
-      <button type="button" class="btn-primary print:hidden" :disabled="!data" @click="print">{{ $t('report_cash.print') }}</button>
+      <div class="flex items-center gap-2 ml-auto">
+        <ExportButton path="/reports/class-results/export" permission="reports.export" :filters="{ classId: classId, termId: termId }" file-base="class-results" class="print:hidden" :disabled="!data?.students.length" />
+        <button type="button" class="btn-primary print:hidden" :disabled="!data" @click="print">{{ $t('report_cash.print') }}</button>
+      </div>
     </div>
 
     <p v-if="error" role="alert" class="panel border-danger-line bg-danger-soft text-danger px-4 py-3 text-sm">{{ error }}</p>

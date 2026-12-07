@@ -2,7 +2,7 @@
   <div class="flex flex-col gap-6">
     <div class="flex flex-col sm:flex-row sm:items-start gap-4 justify-between">
       <div class="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 flex-1">
-        <SearchInput v-model="searchInput" class="flex-1 sm:max-w-xs min-w-[200px]" :placeholder="$t('common.search')" @input="handleSearch" @clear="handleSearch()" />
+        <SearchInput v-model="searchInput" class="w-full sm:w-80" :placeholder="$t('common.search')" @input="handleSearch" @clear="handleSearch()" />
         <!-- Month Filter -->
         <div class="relative z-50">
           <input
@@ -13,79 +13,15 @@
           >
         </div>
 
-        <!-- Class Filter -->
-        <div class="relative z-50">
-          <button
-            :class="[
-              'relative h-9 px-3 border rounded-lg text-sm focus:outline-none flex items-center justify-between min-w-[140px] transition-colors',
-              classFilter === '' 
-                ? 'bg-transparent border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-600'
-                : 'bg-teal-50 dark:bg-teal-500/20 border-teal-500/50 text-teal-700 dark:text-teal-400'
-            ]" 
-            @click="classDropdownOpen = !classDropdownOpen; subjectDropdownOpen = false">
-            <span class="flex items-center gap-2 truncate">
-              {{ classFilter === '' ? $t('grades_admin.all_classes') : className(classes.find(c => c.classId === classFilter) || { classNameEn: $t('common.unknown'), classNameLo: $t('common.unknown') }) }}
-            </span>
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 transition-transform ml-2 shrink-0" :class="[classDropdownOpen ? 'rotate-180' : '', classFilter === '' ? 'text-slate-400' : 'text-teal-500 dark:text-teal-400']" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
-          </button>
-          
-          <Transition enter-active-class="transition duration-100 ease-out" enter-from-class="transform scale-95 opacity-0" enter-to-class="transform scale-100 opacity-100" leave-active-class="transition duration-75 ease-out" leave-from-class="transform scale-100 opacity-100" leave-to-class="transform scale-95 opacity-0">
-            <div v-if="classDropdownOpen" class="absolute left-0 top-full mt-2 w-full min-w-[160px] glass-panel !p-1 border border-slate-200 dark:border-slate-700 rounded-xl shadow-[0_8px_30px_rgb(0,0,0,0.1)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.5)] overflow-hidden z-50">
-              <button
-                class="w-full text-left px-4 py-2.5 text-sm transition-colors flex items-center gap-3 rounded-lg"
-                :class="classFilter === '' ? 'bg-teal-50 dark:bg-teal-500/10 text-teal-700 dark:text-teal-400 font-medium' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/50 hover:text-slate-900 dark:hover:text-white'"
-                @click="classFilter = ''; handleFilter(); classDropdownOpen = false">
-                <div class="w-1.5 h-1.5 rounded-full shrink-0" :class="classFilter === '' ? 'bg-teal-500' : 'bg-transparent'"/>
-                <span class="truncate">{{ $t('grades_admin.all_classes') }}</span>
-              </button>
-              <button
-                v-for="c in classes" :key="c.classId"
-                class="w-full text-left px-4 py-2.5 text-sm transition-colors flex items-center gap-3 rounded-lg"
-                :class="classFilter === c.classId ? 'bg-teal-50 dark:bg-teal-500/10 text-teal-700 dark:text-teal-400 font-medium' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/50 hover:text-slate-900 dark:hover:text-white'"
-                @click="classFilter = c.classId; handleFilter(); classDropdownOpen = false">
-                <div class="w-1.5 h-1.5 rounded-full shrink-0" :class="classFilter === c.classId ? 'bg-teal-500' : 'bg-transparent'"/>
-                <span class="truncate">{{ className(c) }}</span>
-              </button>
-            </div>
-          </Transition>
-        </div>
+        <AppSelect v-model="classFilter" class="input-field w-full sm:w-52" :aria-label="$t('grades_admin.all_classes')" @change="handleFilter">
+          <option value="">{{ $t('grades_admin.all_classes') }}</option>
+          <option v-for="c in classes" :key="c.classId" :value="c.classId">{{ className(c) }}</option>
+        </AppSelect>
 
-        <!-- Subject Filter -->
-        <div class="relative z-50">
-          <button
-            :class="[
-              'relative h-9 px-3 border rounded-lg text-sm focus:outline-none flex items-center justify-between min-w-[140px] transition-colors',
-              subjectFilter === '' 
-                ? 'bg-transparent border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-600'
-                : 'bg-teal-50 dark:bg-teal-500/20 border-teal-500/50 text-teal-700 dark:text-teal-400'
-            ]" 
-            @click="subjectDropdownOpen = !subjectDropdownOpen; classDropdownOpen = false">
-            <span class="flex items-center gap-2 truncate">
-              {{ subjectFilter === '' ? $t('grades_admin.all_subjects') : subjectName(academicsStore.subjects.find(s => s.subjectId === subjectFilter) || { subjectNameEn: $t('common.unknown'), subjectNameLo: $t('common.unknown') }) }}
-            </span>
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 transition-transform ml-2 shrink-0" :class="[subjectDropdownOpen ? 'rotate-180' : '', subjectFilter === '' ? 'text-slate-400' : 'text-teal-500 dark:text-teal-400']" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
-          </button>
-          
-          <Transition enter-active-class="transition duration-100 ease-out" enter-from-class="transform scale-95 opacity-0" enter-to-class="transform scale-100 opacity-100" leave-active-class="transition duration-75 ease-out" leave-from-class="transform scale-100 opacity-100" leave-to-class="transform scale-95 opacity-0">
-            <div v-if="subjectDropdownOpen" class="absolute left-0 top-full mt-2 w-full min-w-[160px] glass-panel !p-1 border border-slate-200 dark:border-slate-700 rounded-xl shadow-[0_8px_30px_rgb(0,0,0,0.1)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.5)] overflow-hidden z-50">
-              <button
-                class="w-full text-left px-4 py-2.5 text-sm transition-colors flex items-center gap-3 rounded-lg"
-                :class="subjectFilter === '' ? 'bg-teal-50 dark:bg-teal-500/10 text-teal-700 dark:text-teal-400 font-medium' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/50 hover:text-slate-900 dark:hover:text-white'"
-                @click="subjectFilter = ''; handleFilter(); subjectDropdownOpen = false">
-                <div class="w-1.5 h-1.5 rounded-full shrink-0" :class="subjectFilter === '' ? 'bg-teal-500' : 'bg-transparent'"/>
-                <span class="truncate">{{ $t('grades_admin.all_subjects') }}</span>
-              </button>
-              <button
-                v-for="s in academicsStore.subjects" :key="s.subjectId"
-                class="w-full text-left px-4 py-2.5 text-sm transition-colors flex items-center gap-3 rounded-lg"
-                :class="subjectFilter === s.subjectId ? 'bg-teal-50 dark:bg-teal-500/10 text-teal-700 dark:text-teal-400 font-medium' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/50 hover:text-slate-900 dark:hover:text-white'"
-                @click="subjectFilter = s.subjectId; handleFilter(); subjectDropdownOpen = false">
-                <div class="w-1.5 h-1.5 rounded-full shrink-0" :class="subjectFilter === s.subjectId ? 'bg-teal-500' : 'bg-transparent'"/>
-                <span class="truncate">{{ subjectName(s) }}</span>
-              </button>
-            </div>
-          </Transition>
-        </div>
+        <AppSelect v-model="subjectFilter" class="input-field w-full sm:w-52" :aria-label="$t('grades_admin.all_subjects')" @change="handleFilter">
+          <option value="">{{ $t('grades_admin.all_subjects') }}</option>
+          <option v-for="s in academicsStore.subjects" :key="s.subjectId" :value="s.subjectId">{{ subjectName(s) }}</option>
+        </AppSelect>
 
       </div>
       <div class="flex items-center gap-3 w-full sm:w-auto">
@@ -204,6 +140,7 @@ import { useFormat } from '../../../composables/useFormat';
 definePageMeta({ layout: 'admin' });
 
 const { t, locale } = useI18n();
+const toast = useToast();
 const f = useFormat();
 useHead({ title: () => t('grades_admin.title') });
 
@@ -212,9 +149,7 @@ const classes = ref<SchoolClass[]>([]);
 const searchInput = ref('');
 let searchTimeout: ReturnType<typeof setTimeout>;
 const classFilter = ref<number | ''>('');
-const classDropdownOpen = ref(false);
 const subjectFilter = ref<number | ''>('');
-const subjectDropdownOpen = ref(false);
 
 const getDefaultMonth = () => {
   const d = new Date();
@@ -270,6 +205,7 @@ async function handleDelete() {
   try {
     await academicsStore.deleteGrade(del.grade.gradeId);
     del.open = false;
+    toast.success(t('toast.deleted', { name: t('entity.grade') }));
   } catch (err) {
     del.error = getErrorMessage(err, t('common.error'));
   } finally {

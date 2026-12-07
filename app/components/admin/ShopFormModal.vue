@@ -108,6 +108,7 @@ const emit = defineEmits<{
 }>();
 
 const { t, locale } = useI18n();
+const toast = useToast();
 const financeStore = useFinanceStore();
 const pick = (lo?: string | null, en?: string | null) => (locale.value === 'lo' ? lo || en : en || lo) ?? '';
 
@@ -226,6 +227,7 @@ async function handleSubmit() {
     }
     isOpen.value = false;
     // The list shows the seller's name and phone, refreshed from the server.
+    toast.success(t(shopId.value ? 'toast.updated' : 'toast.created', { name: t('entity.shop') }));
     financeStore.fetchShops();
   } catch (err) {
     error.value = getErrorMessage(err, t('common.error'));

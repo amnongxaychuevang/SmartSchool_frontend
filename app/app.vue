@@ -4,5 +4,6 @@
       <NuxtPage />
     </NuxtLayout>
     <AppDialog />
+    <AppToast />
   </div>
 </template>

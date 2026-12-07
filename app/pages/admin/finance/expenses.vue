@@ -44,7 +44,7 @@
       <!-- Filters Group -->
       <div class="flex flex-wrap items-center gap-3">
         <!-- Search Bar -->
-        <SearchInput v-model="searchInput" class="w-full sm:w-64" :placeholder="$t('expenses.search_placeholder')" @input="handleSearch" @clear="clearSearch" />
+        <SearchInput v-model="searchInput" class="w-full sm:w-80" :placeholder="$t('expenses.search_placeholder')" @input="handleSearch" @clear="clearSearch" />
 
         <!-- Category Filter -->
         <AppSelect
@@ -467,6 +467,7 @@ definePageMeta({
 
 const { t, locale } = useI18n();
 const dialog = useDialog();
+const toast = useToast();
 const f = useFormat();
 const mediaUrl = useMediaUrl();
 
@@ -724,6 +725,7 @@ const saveExpense = async () => {
 
     showFormModal.value = false;
     await loadExpenses();
+    toast.success(t(editingExpenseId.value ? 'toast.updated' : 'toast.created', { name: t('entity.expense') }));
   } catch (err) {
     formError.value = getErrorMessage(err, t('common.error'));
   } finally {
@@ -735,6 +737,7 @@ const confirmDeleteExpense = async (expense: Expense) => {
   const ok = await dialog.confirm({
     message: t('expenses.delete_confirm'),
     tone: 'danger',
+    successMessage: t('toast.deleted', { name: t('entity.expense') }),
     onConfirm: () => financeRepository.deleteExpense(expense.expenseId),
   });
   if (ok) await loadExpenses();
@@ -752,6 +755,7 @@ const handleRowReceiptUpload = async (expense: Expense, evt: Event) => {
   try {
     const updated = await financeRepository.uploadExpenseReceipt(expense.expenseId, file);
     expense.receiptUrl = updated.receiptUrl;
+    toast.success(t('toast.uploaded', { name: t('entity.receipt') }));
   } catch (error) {
     console.error('Failed to upload receipt:', error);
   } finally {
@@ -763,6 +767,7 @@ const confirmRemoveReceipt = async (expense: Expense) => {
   const ok = await dialog.confirm({
     message: t('expenses.delete_receipt_confirm'),
     tone: 'danger',
+    successMessage: t('toast.deleted', { name: t('entity.receipt') }),
     onConfirm: () => financeRepository.deleteExpenseReceipt(expense.expenseId),
   });
   if (!ok) return;
@@ -791,6 +796,7 @@ const addCategory = async () => {
     newCategory.value = { nameLo: '', nameEn: '' };
     showCategoryModal.value = false;
     await loadCategories();
+    toast.success(t('toast.created', { name: t('entity.expense_category') }));
     if (created?.categoryId) {
       form.value.categoryId = created.categoryId;
     }
@@ -806,6 +812,7 @@ const deleteCategory = async (cat: ExpenseCategory) => {
   const ok = await dialog.confirm({
     message: t('expenses.delete_category_confirm'),
     tone: 'danger',
+    successMessage: t('toast.deleted', { name: t('entity.expense_category') }),
     onConfirm: () => financeRepository.deleteExpenseCategory(cat.categoryId),
   });
   if (ok) await loadCategories();

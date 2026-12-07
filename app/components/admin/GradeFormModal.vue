@@ -73,6 +73,7 @@ const emit = defineEmits<{
 }>();
 
 const { t, locale } = useI18n();
+const toast = useToast();
 const academicsStore = useAcademicsStore();
 
 const isOpen = computed({
@@ -137,6 +138,7 @@ async function handleSubmit() {
     }
     emit('saved');
     isOpen.value = false;
+    toast.success(t(gradeId.value ? 'toast.updated' : 'toast.created', { name: t('entity.grade') }));
   } catch (err) {
     error.value = getErrorMessage(err, t('common.error'));
   } finally {

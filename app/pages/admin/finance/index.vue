@@ -2,7 +2,7 @@
   <div class="flex flex-col gap-6">
     <!-- Header + Search -->
     <div class="flex flex-col sm:flex-row sm:items-center gap-4">
-      <SearchInput v-model="searchInput" class="flex-1 max-w-md" :placeholder="$t('wallets_admin.search')" @input="handleSearch" @clear="clearSearch" />
+      <SearchInput v-model="searchInput" class="w-full sm:w-80" :placeholder="$t('wallets_admin.search')" @input="handleSearch" @clear="clearSearch" />
       <div class="flex flex-1 flex-wrap items-center gap-3">
         <AppSelect v-model="statusFilter" class="input-field w-auto sm:w-44" :aria-label="$t('common.status')" @change="load(1)">
           <option value="">{{ $t('wallets_admin.all_status') }}</option>
@@ -248,6 +248,7 @@ import { useFormat } from '../../../composables/useFormat';
 definePageMeta({ layout: 'admin' });
 
 const { t, locale } = useI18n();
+const toast = useToast();
 const f = useFormat();
 useHead({ title: () => t('wallets_admin.title') });
 
@@ -325,6 +326,7 @@ async function handleRefund() {
   try {
     await financeRepository.refundTransaction(refund.tx.transactionId, refund.reason);
     refund.open = false;
+    toast.success(t('toast.refunded', { name: t('entity.transaction') }));
     // The balance changed: refresh the list behind the modal and the history itself.
     await Promise.all([loadHistory(history.page), load(financeStore.walletsPage)]);
     const updated = financeStore.wallets.find((w) => w.walletId === history.wallet?.walletId);
@@ -343,8 +345,10 @@ async function handleStatus() {
   status.busy = true;
   status.error = '';
   try {
-    await financeStore.updateWalletStatus(status.wallet.walletId, status.wallet.status === 'active' ? 'frozen' : 'active');
+    const next = status.wallet.status === 'active' ? 'frozen' : 'active';
+    await financeStore.updateWalletStatus(status.wallet.walletId, next);
     status.open = false;
+    toast.success(t(next === 'frozen' ? 'toast.frozen' : 'toast.activated', { name: t('entity.wallet') }));
   } catch (err) {
     status.error = getErrorMessage(err, t('common.error'));
   } finally {

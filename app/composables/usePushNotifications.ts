@@ -126,7 +126,7 @@ export const usePushNotifications = () => {
       socketInstance.on('chat:notification', (data: any) => {
         const sender = data.senderName || 'New Message';
         const body = data.message?.content || 'Sent you a message';
-        showNotification(`💬 ${sender}`, { body });
+        showNotification(sender, { body });
       });
     }
 

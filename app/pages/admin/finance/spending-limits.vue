@@ -2,7 +2,7 @@
   <div class="flex flex-col gap-6">
     <!-- Header + Search -->
     <div class="flex flex-col sm:flex-row sm:items-center gap-4">
-      <SearchInput v-model="searchInput" class="flex-1 max-w-md" :placeholder="$t('limits_admin.search')" @input="handleSearch" @clear="clearSearch" />
+      <SearchInput v-model="searchInput" class="w-full sm:w-80" :placeholder="$t('limits_admin.search')" @input="handleSearch" @clear="clearSearch" />
       <div class="flex flex-1 flex-wrap items-center gap-3" />
     </div>
 
@@ -108,6 +108,7 @@ import LoadingSpinner from '../../../components/LoadingSpinner.vue';
 definePageMeta({ layout: 'admin' });
 
 const { t, locale } = useI18n();
+const toast = useToast();
 useHead({ title: () => t('limits_admin.title') });
 
 const adminStore = useAdminStore();
@@ -178,6 +179,7 @@ async function handleSubmit() {
       blockedShops: f.blockedShops, notes: f.notes,
     });
     modal.open = false;
+    toast.success(t('toast.updated', { name: t('entity.spending_limit') }));
   } catch (err) {
     modal.error = getErrorMessage(err, t('common.error'));
   } finally {

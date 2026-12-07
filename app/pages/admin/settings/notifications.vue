@@ -1,9 +1,7 @@
 <template>
   <div class="flex flex-col gap-6 page-enter">
-    <PageHeader
-      :title="$t('notification_settings.title')"
-      :subtitle="$t('notification_settings.subtitle')"
-    />
+    <!-- The topbar already carries the page title -->
+    <p class="text-sm text-ink-muted">{{ $t('notification_settings.subtitle') }}</p>
 
     <p v-if="pageError" role="alert" class="panel border-danger-line bg-danger-soft text-danger px-4 py-3 text-sm">
       {{ pageError }}
@@ -102,7 +100,6 @@
       </section>
 
       <div class="flex items-center justify-end gap-3">
-        <span v-if="success" class="text-xs text-success">{{ $t("notification_settings.saved") }}</span>
         <button type="submit" :disabled="saving" class="btn-primary">
           <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
           {{ saving ? $t("common.saving") : $t("common.save") }}
@@ -125,6 +122,7 @@ const EYE_OFF_ICON =
 
 definePageMeta({ layout: "admin" });
 const { t } = useI18n();
+const toast = useToast();
 useHead({ title: () => t("page_titles.notifications") });
 
 const settingsStore = useSettingsStore();
@@ -138,7 +136,6 @@ const waForm = reactive({ phoneNumberId: "", accessToken: "" });
 const emailForm = reactive({ host: "", port: 587, secure: false, user: "", pass: "", from: "" });
 const showSecret = ref(false);
 const saving = ref(false);
-const success = ref(false);
 const pageError = ref("");
 
 // Status comes from what is saved, not from unsaved edits in the form.
@@ -173,7 +170,6 @@ onMounted(async () => {
 
 const handleSave = async () => {
   saving.value = true;
-  success.value = false;
   pageError.value = "";
   try {
     await settingsStore.saveNotificationSetup(
@@ -181,10 +177,7 @@ const handleSave = async () => {
         ? { channel: "whatsapp", config: { ...waForm } }
         : { channel: "email", config: { ...emailForm } },
     );
-    success.value = true;
-    setTimeout(() => {
-      success.value = false;
-    }, 3000);
+    toast.success(t("notification_settings.saved"));
   } catch (err) {
     pageError.value = getErrorMessage(err, t("settings_ui.save_error"));
   } finally {

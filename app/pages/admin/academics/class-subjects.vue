@@ -1,7 +1,7 @@
 <template>
   <div class="flex flex-col gap-6">
     <div class="flex flex-col sm:flex-row sm:items-start gap-4">
-      <SearchInput v-model="searchQuery" class="flex-1 max-w-md" :placeholder="$t('classes.search_subjects')" />
+      <SearchInput v-model="searchQuery" class="w-full sm:w-80" :placeholder="$t('classes.search_subjects')" />
       <div
         class="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 flex-1"
       >
@@ -194,6 +194,7 @@ definePageMeta({ layout: "admin" });
 const { locale, t } = useI18n();
 useHead({ title: () => t('nav.classSubjects') });
 const dialog = useDialog();
+const toast = useToast();
 
 type Named = { fullNameEn: string; fullNameLo: string };
 type ClassOption = {
@@ -316,6 +317,7 @@ const changeTeacher = async (row: ClassSubject, teacherId: number) => {
       teacherId || null,
     );
     Object.assign(row, updated);
+    toast.success(t('toast.updated', { name: t('entity.subject_teacher') }));
   } catch (err) {
     dialog.error(errorMessage(err, "Failed to change teacher"));
     await fetchRows();

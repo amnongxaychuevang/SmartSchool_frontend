@@ -31,6 +31,7 @@ export const useAdminStore = defineStore('admin', {
     studentsSearch: '',
     studentsStatus: '',
     studentsGender: '',
+    studentsClassId: 0,
     studentsLoading: false,
     studentStatuses: [] as { code: string; labelKey: string }[],
 
@@ -125,15 +126,16 @@ export const useAdminStore = defineStore('admin', {
       }
     },
 
-    async fetchStudents(params?: { search?: string; page?: number; status?: string; gender?: string; limit?: number }) {
+    async fetchStudents(params?: { search?: string; page?: number; status?: string; gender?: string; classId?: number; limit?: number }) {
       this.studentsLoading = true;
       if (params?.search !== undefined) this.studentsSearch = params.search;
       if (params?.page !== undefined) this.studentsPage = params.page;
       if (params?.status !== undefined) this.studentsStatus = params.status;
       if (params?.gender !== undefined) this.studentsGender = params.gender;
+      if (params?.classId !== undefined) this.studentsClassId = params.classId;
       if (params?.limit !== undefined) this.studentsLimit = params.limit;
       try {
-        const res = await adminRepository.getStudents({ search: this.studentsSearch, page: this.studentsPage, limit: this.studentsLimit, status: this.studentsStatus, gender: this.studentsGender });
+        const res = await adminRepository.getStudents({ search: this.studentsSearch, page: this.studentsPage, limit: this.studentsLimit, status: this.studentsStatus, gender: this.studentsGender, classId: this.studentsClassId || undefined });
         this.students = res.students;
         this.studentsTotal = res.total;
       } catch (err) {

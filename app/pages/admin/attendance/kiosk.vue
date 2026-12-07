@@ -50,12 +50,19 @@
 
       <!-- Center: Clock -->
       <div class="text-center shrink-0">
-        <div class="text-3xl lg:text-4xl font-black tnum tracking-tight text-primary">
-          {{ currentTimeStr }}
-        </div>
-        <div class="text-xs text-ink-muted mt-0.5 font-medium">
-          {{ f.dateLong(now) }}
-        </div>
+        <!-- The clock is the browser's: rendering it on the server too would never match. -->
+        <ClientOnly>
+          <div class="text-3xl lg:text-4xl font-black tnum tracking-tight text-primary">
+            {{ currentTimeStr }}
+          </div>
+          <div class="text-xs text-ink-muted mt-0.5 font-medium">
+            {{ f.dateLong(now) }}
+          </div>
+          <template #fallback>
+            <div class="text-3xl lg:text-4xl font-black tnum tracking-tight text-primary">--:--:--</div>
+            <div class="text-xs mt-0.5">&nbsp;</div>
+          </template>
+        </ClientOnly>
       </div>
 
       <!-- Controls -->
@@ -148,7 +155,7 @@
             <div class="p-6 flex flex-col items-center text-center gap-4">
               <img
                 v-if="lastScan.student?.photoUrl"
-                :src="lastScan.student.photoUrl"
+                :src="mediaUrl(lastScan.student.photoUrl) || undefined"
                 :alt="studentDisplayName(lastScan.student)"
                 class="w-36 h-36 object-cover rounded-full ring-4 ring-surface shadow-float"
               >
@@ -338,6 +345,7 @@ import { useApiClient } from '../../../infrastructure/api/apiClient';
 import { API_ENDPOINTS } from '../../../infrastructure/api/endpoints';
 import { useSettingsStore } from '../../../application/stores/settings';
 import LangSwitch from '../../../components/LangSwitch.vue';
+const mediaUrl = useMediaUrl();
 
 definePageMeta({ layout: 'default' });
 
@@ -413,6 +421,7 @@ const currentTimeStr = computed(() =>
     minute: '2-digit',
     second: '2-digit',
     hour12: false,
+    timeZone: 'Asia/Vientiane',
   })
 );
 

@@ -8,7 +8,7 @@ import { getErrorMessage } from '../../utils/errors';
 // Concrete HTTP implementation of the auth repository contract.
 // This is the ONLY file that knows about HTTP / $fetch / apiClient.
 export class AuthRepository implements IAuthRepository {
-  async login(phoneOrEmail: string, password: string): Promise<{ token: string; refreshToken: string; user: User }> {
+  async login(phoneOrEmail: string, password: string, rememberMe = false): Promise<{ token: string; refreshToken: string; user: User }> {
     const apiClient = useApiClient();
     let res: ApiResponse<{ token: string; refreshToken: string; user: User }>;
     try {
@@ -16,7 +16,7 @@ export class AuthRepository implements IAuthRepository {
         API_ENDPOINTS.auth.login,
         {
           method: 'POST',
-          body: { phoneOrEmail, password },
+          body: { phoneOrEmail, password, rememberMe },
         }
       );
     } catch (error) {

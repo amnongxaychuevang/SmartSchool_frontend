@@ -33,7 +33,7 @@ const props = defineProps<{ open: boolean }>();
 const emit = defineEmits<{ (e: 'update:open', value: boolean): void }>();
 
 const { t } = useI18n();
-const dialog = useDialog();
+const toast = useToast();
 const form = reactive({ current: '', next: '', confirm: '' });
 const saving = ref(false);
 const error = ref('');
@@ -51,7 +51,7 @@ const submit = async () => {
   try {
     await authRepository.changePassword(form.current, form.next);
     emit('update:open', false);
-    dialog.success(t('password.changed'));
+    toast.success(t('password.changed'));
   } catch (err) {
     error.value = passwordErrorMessage(err, t);
   } finally {

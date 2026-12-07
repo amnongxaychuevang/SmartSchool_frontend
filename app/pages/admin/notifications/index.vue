@@ -3,7 +3,7 @@
     <!-- Search & Filter Row with Action Button on the Right -->
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
       <div class="flex flex-col sm:flex-row sm:items-center gap-4 flex-1">
-        <SearchInput v-model="searchQuery" class="flex-1 max-w-md" :placeholder="$t('notifications_admin.search_placeholder')" @input="onSearchInput" @clear="clearSearch" />
+        <SearchInput v-model="searchQuery" class="w-full sm:w-80" :placeholder="$t('notifications_admin.search_placeholder')" @input="onSearchInput" @clear="clearSearch" />
 
         <AppSelect
           v-model="statusFilter"
@@ -125,6 +125,7 @@ import { useFormat } from '../../../composables/useFormat';
 definePageMeta({ layout: 'admin' });
 
 const { t, locale } = useI18n();
+const toast = useToast();
 const f = useFormat();
 useHead({ title: () => t('notifications_admin.title') });
 
@@ -182,6 +183,7 @@ async function handleSubmit() {
   try {
     await academicsStore.createNotification(modal.form);
     modal.open = false;
+    toast.success(t('toast.sent', { name: t('entity.notification') }));
   } catch (err) {
     modal.error = getErrorMessage(err, t('common.error'));
   } finally {

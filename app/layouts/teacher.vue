@@ -19,13 +19,7 @@
     >
       <!-- Logo -->
       <div class="h-16 flex items-center gap-3 px-4 shrink-0 border-b border-slate-200 dark:border-slate-800">
-        <AppLogo size="sm" class="bg-white dark:bg-slate-900 p-0.5 border border-amber-500/20 shadow-sm" />
-        <transition name="fade-slide">
-          <div v-if="sidebarOpen" class="overflow-hidden">
-            <p class="text-slate-800 dark:text-white font-bold text-sm leading-tight">EduSmart</p>
-            <p class="text-amber-400/70 text-[10px] font-medium tracking-widest uppercase">Teacher Portal</p>
-          </div>
-        </transition>
+        <SidebarBrand :expanded="sidebarOpen" portal="teacher" />
       </div>
 
       <!-- Nav -->
@@ -64,7 +58,7 @@
           <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
           </svg>
-          <span v-if="sidebarOpen">Logout</span>
+          <span v-if="sidebarOpen">{{ $t('nav.logout') }}</span>
         </button>
       </div>
     </aside>
@@ -73,14 +67,15 @@
     <div :class="['flex flex-col flex-1 min-w-0 min-h-screen transition-all duration-300', sidebarOpen ? 'lg:ml-64' : 'lg:ml-[68px]']">
       <!-- Topbar -->
       <header
-        class="h-16 flex items-center gap-4 px-4 sm:px-6 sticky top-0 z-40 shrink-0 bg-white/90 dark:bg-[#080e1a]/85 border-b border-slate-200 dark:border-slate-800 backdrop-blur-md">
+        class="h-16 flex items-center gap-2 sm:gap-4 px-3 sm:px-6 sticky top-0 z-40 shrink-0 bg-white/90 dark:bg-[#080e1a]/85 border-b border-slate-200 dark:border-slate-800 backdrop-blur-md">
         <!-- Toggle -->
         <button class="w-8 h-8 flex items-center justify-center rounded-lg text-slate-500 hover:text-white hover:bg-slate-800 transition-all shrink-0" @click="sidebarOpen = !sidebarOpen">
           <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
           </svg>
         </button>
-        <h1 class="text-slate-800 dark:text-white font-semibold text-lg">{{ currentPageTitle }}</h1>
+        <!-- Phone: up to two smaller lines; wider screens: one line, cut with an ellipsis (full text on hover) -->
+        <h1 class="min-w-0 line-clamp-2 text-sm leading-tight sm:line-clamp-none sm:truncate sm:text-lg sm:leading-normal text-slate-800 dark:text-white font-semibold" :title="currentPageTitle">{{ currentPageTitle }}</h1>
 
         <!-- Spacer -->
         <div class="flex-1"/>
@@ -97,7 +92,7 @@
         <!-- Profile Button -->
         <div class="relative">
           <button
-            class="flex items-center gap-2.5 pl-2 pr-3 py-1.5 rounded-xl hover:bg-slate-800/80 transition-all group"
+            class="flex items-center gap-2.5 p-1 sm:pl-2 sm:pr-3 sm:py-1.5 rounded-xl hover:bg-slate-800/80 transition-all group"
             style="border: 1px solid rgba(148,163,184,0.08);"
             @click="profileOpen = !profileOpen"
           >
@@ -112,7 +107,7 @@ class="w-8 h-8 rounded-lg flex items-center justify-center text-amber-300 font-b
             </div>
             <svg
 xmlns="http://www.w3.org/2000/svg"
-              :class="['h-4 w-4 text-slate-500 transition-transform', profileOpen ? 'rotate-180' : '']"
+              :class="['hidden sm:block h-4 w-4 text-slate-500 transition-transform', profileOpen ? 'rotate-180' : '']"
               fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
             </svg>
@@ -146,6 +141,8 @@ v-if="profileOpen"
 </template>
 
 <script setup lang="ts">
+import SidebarBrand from '../components/layout/SidebarBrand.vue';
+import { useModulesStore } from '../application/stores/modules';
 import { ref, computed, resolveComponent } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
@@ -188,6 +185,8 @@ onBeforeUnmount(() => {
 
 const userInitial = computed(() => authStore.user?.fullNameEn?.[0]?.toUpperCase() ?? 'T');
 
+// Pages of a module the school turned off are left out.
+const modulesStore = useModulesStore();
 const navItems = computed(() => [
   { to: '/teacher',               label: t('nav.dashboard'),      icon: resolveComponent('IconDashboard') },
   { to: '/teacher/chat',          label: t('chat.title'),          icon: resolveComponent('IconChat'), badge: chatStore.totalUnreadCount },
@@ -203,7 +202,7 @@ const navItems = computed(() => [
   { to: '/teacher/payslips',      label: t('payroll.my_payslips'), icon: resolveComponent('IconWallet') },
   { to: '/teacher/students',      label: t('nav.students'),       icon: resolveComponent('IconStudents') },
   { to: '/teacher/announcements', label: t('nav.announcements'),  icon: resolveComponent('IconReports') },
-]);
+].filter((item) => modulesStore.pageEnabled(item.to)));
 
 const isActive = (to: string) => {
   if (to === '/teacher') return route.path === '/teacher';

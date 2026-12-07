@@ -127,6 +127,7 @@ const { t, locale } = useI18n();
 const f = useFormat();
 const api = useApiClient();
 const dialog = useDialog();
+const toast = useToast();
 useHead({ title: () => t('nav.classDismissals') });
 
 const pick = (lo?: string | null, en?: string | null) => (locale.value === 'lo' ? lo || en : en || lo) ?? '';
@@ -184,6 +185,7 @@ async function save() {
     });
     modal.open = false;
     await load();
+    toast.success(t('toast.created', { name: t('entity.dismissal') }));
   } catch (err) {
     modal.error = getErrorMessage(err);
   } finally {
@@ -197,6 +199,7 @@ function askDelete(d: Dismissal) {
     message: t('dismissals.delete_message', { cls: pick(d.class.classNameLo, d.class.classNameEn), date: f.date(d.date) }),
     confirmLabel: t('common.delete'),
     tone: 'danger',
+    successMessage: t('toast.deleted', { name: t('entity.dismissal') }),
     onConfirm: async () => {
       await api(`/attendance/dismissals/${d.id}`, { method: 'DELETE' });
       await load();

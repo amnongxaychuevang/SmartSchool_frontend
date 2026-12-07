@@ -4,11 +4,26 @@ import { LoginUseCase } from '../use-cases/auth/LoginUseCase';
 import { FetchMeUseCase } from '../use-cases/auth/FetchMeUseCase';
 import { authRepository } from '../../infrastructure/api/AuthRepository';
 import { getErrorMessage, isNetworkError } from '../../utils/errors';
+import { useModulesStore } from './modules';
 
 // Wire use cases with the concrete repository implementation.
 // In tests, you can swap authRepository with a mock.
 const loginUseCase = new LoginUseCase(authRepository);
 const fetchMeUseCase = new FetchMeUseCase(authRepository);
+
+// "Remember me" on: the cookies outlive the browser (30 days, as the server's
+// refresh token does). Off: session cookies, gone when the browser closes; the
+// server also caps that session at 12 hours. The `auth_persist` marker records
+// the choice so a refresh re-sets the cookies the same way.
+const PERSIST_MAX_AGE = 60 * 60 * 24 * 30;
+const ACCESS_MAX_AGE = 60 * 30;
+function authCookies(persistent: boolean) {
+  return {
+    auth: useCookie<string | null>('auth_token', persistent ? { maxAge: ACCESS_MAX_AGE } : {}),
+    refresh: useCookie<string | null>('refresh_token', persistent ? { maxAge: PERSIST_MAX_AGE } : {}),
+    persist: useCookie<string | null>('auth_persist', { maxAge: PERSIST_MAX_AGE }),
+  };
+}
 
 export const useAuthStore = defineStore('auth', {
   state: () => ({
@@ -55,11 +70,13 @@ export const useAuthStore = defineStore('auth', {
         this.logout();
       }
     },
-    async login(phoneOrEmail: string, password: string) {
+    async login(phoneOrEmail: string, password: string, rememberMe = false) {
       this.loading = true;
       this.error = null;
+      // Cookie refs before the await (see refreshAccessToken).
+      const cookies = authCookies(rememberMe);
       try {
-        const { token, refreshToken, user } = await loginUseCase.execute(phoneOrEmail, password);
+        const { token, refreshToken, user } = await loginUseCase.execute(phoneOrEmail, password, rememberMe);
 
         this.token = token;
         this.user = user;
@@ -67,8 +84,9 @@ export const useAuthStore = defineStore('auth', {
         // Cookie lifetime intentionally outlives the JWT's own 15-min expiry —
         // the server is still the source of truth on validity; an expired JWT
         // sitting in the cookie just means the next request triggers a refresh.
-        useCookie('auth_token', { maxAge: 60 * 30 }).value = token;
-        useCookie('refresh_token', { maxAge: 60 * 60 * 24 * 30 }).value = refreshToken;
+        cookies.auth.value = token;
+        cookies.refresh.value = refreshToken;
+        cookies.persist.value = rememberMe ? '1' : null;
 
         return user;
       } catch (err) {
@@ -87,8 +105,8 @@ export const useAuthStore = defineStore('auth', {
     async refreshAccessToken(): Promise<boolean> {
       // Take the cookie refs before awaiting: during SSR the Nuxt context is
       // gone after an `await`, and useCookie() would throw there.
-      const authCookie = useCookie<string | null>('auth_token', { maxAge: 60 * 30 });
-      const refreshCookie = useCookie<string | null>('refresh_token', { maxAge: 60 * 60 * 24 * 30 });
+      const persistent = useCookie<string | null>('auth_persist').value === '1';
+      const { auth: authCookie, refresh: refreshCookie, persist: persistCookie } = authCookies(persistent);
       if (!refreshCookie.value) return false;
 
       try {
@@ -106,6 +124,7 @@ export const useAuthStore = defineStore('auth', {
         this.token = null;
         authCookie.value = null;
         refreshCookie.value = null;
+        persistCookie.value = null;
         return false;
       }
     },
@@ -136,11 +155,13 @@ export const useAuthStore = defineStore('auth', {
       const refreshCookie = useCookie<string>('refresh_token');
       void authRepository.logout(refreshCookie.value);
 
-      // Clear client‑side auth state
+      // Clear client‑side auth state (and the school's modules, loaded again at the next sign-in)
+      useModulesStore().reset()
       this.user = null
       this.token = null
       useCookie('auth_token').value = null
       useCookie('refresh_token').value = null
+      useCookie('auth_persist').value = null
 
       // Remove any leftover token copies from storage (client side only)
       if (import.meta.client) {

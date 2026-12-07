@@ -2,7 +2,7 @@
   <div class="flex flex-col gap-6">
     <!-- Header + Search -->
     <div class="flex flex-col sm:flex-row sm:items-center gap-4">
-      <SearchInput v-model="searchInput" class="flex-1 max-w-md" :placeholder="$t('common.search')" @input="handleSearch" @clear="handleSearch()" />
+      <SearchInput v-model="searchInput" class="w-full sm:w-80" :placeholder="$t('common.search')" @input="handleSearch" @clear="handleSearch()" />
       
       <div class="flex flex-1 flex-wrap items-center gap-3">
         <button class="ml-auto h-9 px-3.5 btn-primary flex items-center gap-2 shadow-[0_4px_15px_rgba(45,212,191,0.25)] hover:shadow-[0_6px_20px_rgba(45,212,191,0.4)]" @click="openCreateModal">
@@ -75,6 +75,7 @@
       :total="totalItems"
       :page-size="limit"
       @update:page="handlePageChange"
+      @update:page-size="handlePageSizeChange"
     />
 
     <!-- Create Modal -->
@@ -115,6 +116,7 @@ definePageMeta({
 });
 
 const { locale, t } = useI18n();
+const toast = useToast();
 useHead({ title: () => t('nav.announcements') });
 const apiClient = useApiClient();
 interface Announcement {
@@ -134,7 +136,7 @@ const announcements = ref<Announcement[]>([]);
 
 const searchInput = ref('');
 const currentPage = ref(1);
-const limit = ref(10);
+const limit = ref(15);
 const totalItems = ref(0);
 const totalPages = ref(1);
 
@@ -155,6 +157,12 @@ const handlePageChange = (page: number) => {
     currentPage.value = page;
     fetchAnnouncements();
   }
+};
+
+const handlePageSizeChange = (size: number) => {
+  limit.value = size;
+  currentPage.value = 1;
+  fetchAnnouncements();
 };
 
 // Every active class (not the paginated/filtered list of the Classes page).
@@ -287,6 +295,7 @@ const handleDelete = async () => {
     await apiClient(`${API_ENDPOINTS.announcements.base}/${del.item.announcementId}`, { method: 'DELETE' });
     del.open = false;
     await fetchAnnouncements();
+    toast.success(t('toast.deleted', { name: t('entity.announcement') }));
   } catch (error) {
     console.error('Failed to delete announcement:', error);
     del.error = getErrorMessage(error, t('common.error'));

@@ -26,7 +26,7 @@ describe('LoginUseCase (frontend)', () => {
 
     const result = await useCase.execute('admin@school.test', 'password');
 
-    expect(repo.login).toHaveBeenCalledWith('admin@school.test', 'password');
+    expect(repo.login).toHaveBeenCalledWith('admin@school.test', 'password', false);
     expect(result.user.userId).toBe(1);
     expect(result.refreshToken).toBe('r');
   });

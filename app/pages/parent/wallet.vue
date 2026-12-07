@@ -232,6 +232,7 @@ const { t, locale } = useI18n();
 const fmt = useFormat();
 const mediaUrl = useMediaUrl();
 const dialog = useDialog();
+const toast = useToast();
 useHead({ title: () => `${t('parentPortal.childs_wallet')} — ${t('parentPortal.title')}` });
 
 const STATUS_BADGE: Record<TopUpRequest['status'], string> = {
@@ -343,7 +344,7 @@ const submitTopUp = async () => {
     await parentStore.requestTopUp({ studentId: selectedChildId.value, amount: topUp.amount, method: topUp.method, slipUrl });
     topUp.open = false;
     requests.value = await parentRepository.getTopUpRequests(selectedChildId.value);
-    dialog.success(t('parent_wallet.request_sent'));
+    toast.success(t('parent_wallet.request_sent'));
   } catch (err) {
     topUp.error = getErrorMessage(err);
   } finally {
@@ -370,7 +371,7 @@ const reportLost = async (card: StudentCard) => {
       cards.value = cards.value.map((c) => (c.cardId === updated.cardId ? updated : c));
     },
   });
-  if (ok) dialog.success(t('parent_cards.reported'));
+  if (ok) toast.success(t('parent_cards.reported'));
 };
 
 // ── Spending limits ──
@@ -400,7 +401,7 @@ const saveLimits = async () => {
     });
     await parentStore.fetchSpendingLimits(selectedChildId.value);
     limits.open = false;
-    dialog.success(t('parent_wallet.limits_saved'));
+    toast.success(t('parent_wallet.limits_saved'));
   } catch (err) {
     limits.error = getErrorMessage(err);
   } finally {

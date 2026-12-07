@@ -255,6 +255,7 @@ definePageMeta({ layout: 'admin' });
 const route = useRoute();
 const adminStore = useAdminStore();
 const dialog = useDialog();
+const toast = useToast();
 const { locale, t } = useI18n();
 const L = (en: string, lo: string) => (locale.value === 'lo' ? lo : en);
 
@@ -405,6 +406,7 @@ const handleSubmit = async () => {
     } catch (err) {
       await dialog.warning(L('The parent was saved, but the photo could not be saved: ', 'ບັນທຶກຜູ້ປົກຄອງແລ້ວ ແຕ່ບັນທຶກຮູບບໍ່ສຳເລັດ: ') + errorMessage(err, ''));
     }
+    toast.success(t('toast.updated', { name: t('entity.parent') }));
 
     if (route.query.edit === 'true') {
       await navigateTo('/admin/parents');

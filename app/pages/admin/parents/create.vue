@@ -185,6 +185,7 @@ const route = useRoute();
 const router = useRouter();
 const adminStore = useAdminStore();
 const dialog = useDialog();
+const toast = useToast();
 const { locale, t } = useI18n();
 const L = (en: string, lo: string) => (locale.value === 'lo' ? lo : en);
 
@@ -297,6 +298,7 @@ const handleSubmit = async () => {
     } catch (err) {
       await dialog.warning(L('The parent was saved, but the photo could not be saved: ', 'ບັນທຶກຜູ້ປົກຄອງແລ້ວ ແຕ່ບັນທຶກຮູບບໍ່ສຳເລັດ: ') + errorMessage(err, ''));
     }
+    toast.success(t(editId.value ? 'toast.updated' : 'toast.created', { name: t('entity.parent') }));
     router.push('/admin/parents');
   } catch (err) {
     errorMsg.value = errorMessage(err, L('Failed to save the parent. Please try again.', 'ບັນທຶກບໍ່ສຳເລັດ. ກະລຸນາລອງໃໝ່.'));

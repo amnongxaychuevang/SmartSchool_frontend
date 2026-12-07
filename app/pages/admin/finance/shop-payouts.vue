@@ -42,7 +42,13 @@
               <th>{{ $t('shop_payouts.phone') }}</th>
               <th class="text-right">{{ $t('shop_payouts.sales') }}</th>
               <th class="text-right">{{ $t('shop_payouts.net') }}</th>
-              <th>{{ $t('shop_payouts.status') }}</th>
+              <th>{{ $t('shop_payouts.payout_status') }}</th>
+              <th class="text-right">{{ $t('shop_payouts.day_paid') }}</th>
+              <th class="text-right">{{ $t('shop_payouts.day_owed') }}</th>
+              <th>{{ $t('shop_payouts.method') }}</th>
+              <th>{{ $t('shop_payouts.reference') }}</th>
+              <th>{{ $t('shop_payouts.paid_at') }}</th>
+              <th>{{ $t('shop_payouts.paid_by') }}</th>
               <th class="text-right">{{ $t('common.actions') }}</th>
             </tr>
           </thead>
@@ -58,19 +64,22 @@
                 <span v-if="r.refundedCount" class="block text-[11px] text-ink-subtle">{{ $t('shop_payouts.refunded', { count: r.refundedCount }) }}</span>
               </td>
               <td class="text-right tnum text-sm font-bold">{{ f.kip(r.netAmount) }}</td>
-              <td class="text-sm">
-                <template v-if="r.payout">
-                  <span class="badge-success !text-[11px]">{{ $t('shop_payouts.paid') }} {{ f.kip(r.payout.amount) }}</span>
-                  <p class="text-[11px] text-ink-muted mt-0.5">
-                    {{ $t(`shop_payouts.method_${r.payout.method}`) }}<template v-if="r.payout.referenceNo"> · {{ r.payout.referenceNo }}</template>
-                    · {{ f.dateTime(r.payout.paidAt) }}<template v-if="r.payout.payer"> · {{ pick(r.payout.payer.fullNameLo, r.payout.payer.fullNameEn) }}</template>
-                  </p>
-                  <p v-if="r.owed !== 0" class="text-[11px] font-semibold" :class="r.owed > 0 ? 'text-warning' : 'text-danger'">
-                    {{ r.owed > 0 ? $t('shop_payouts.still_owed', { amount: f.kip(r.owed) }) : $t('shop_payouts.overpaid', { amount: f.kip(-r.owed) }) }}
-                  </p>
-                </template>
+              <td class="text-sm whitespace-nowrap">
+                <span v-if="r.payout" class="badge-success !text-[11px]">{{ $t('shop_payouts.paid') }}</span>
                 <span v-else class="badge-warning !text-[11px]">{{ $t('shop_payouts.waiting') }}</span>
               </td>
+              <td class="text-right tnum text-sm whitespace-nowrap" :class="r.payout ? 'text-success font-semibold' : 'text-ink-subtle'">
+                {{ r.payout ? f.kip(r.payout.amount) : '—' }}
+              </td>
+              <td class="text-right tnum text-sm whitespace-nowrap font-semibold">
+                <span v-if="r.owed > 0" class="text-warning">{{ f.kip(r.owed) }}</span>
+                <span v-else-if="r.owed < 0" class="text-danger" :title="$t('shop_payouts.overpaid', { amount: f.kip(-r.owed) })">{{ $t('shop_payouts.over', { amount: f.kip(-r.owed) }) }}</span>
+                <span v-else class="text-ink-subtle font-normal">—</span>
+              </td>
+              <td class="text-sm whitespace-nowrap">{{ r.payout ? $t(`shop_payouts.method_${r.payout.method}`) : '—' }}</td>
+              <td class="text-sm tnum text-ink-muted whitespace-nowrap">{{ (r.payout && r.payout.referenceNo) || '—' }}</td>
+              <td class="text-sm tnum text-ink-muted whitespace-nowrap">{{ r.payout ? f.dateTime(r.payout.paidAt) : '—' }}</td>
+              <td class="text-sm whitespace-nowrap">{{ r.payout && r.payout.payer ? pick(r.payout.payer.fullNameLo, r.payout.payer.fullNameEn) : '—' }}</td>
               <td class="text-right whitespace-nowrap">
                 <div class="flex items-center justify-end gap-1">
                   <IconButton v-if="r.payout?.slipUrl" icon="slip" :label="$t('shop_payouts.slip')" @click="openSlip(r.payout.slipUrl)" />
@@ -180,6 +189,7 @@ definePageMeta({ layout: 'admin' });
 const { t, locale } = useI18n();
 const f = useFormat();
 const dialog = useDialog();
+const toast = useToast();
 const mediaUrl = useMediaUrl();
 useHead({ title: () => t('shop_payouts.title') });
 
@@ -267,6 +277,7 @@ async function savePay() {
     });
     if (slipFile.value) await financeRepository.uploadShopPayoutSlip(payout.payoutId, slipFile.value);
     pay.open = false;
+    toast.success(t('toast.saved', { name: t('entity.shop_payout') }));
     await load();
   } catch (err) {
     pay.error = getErrorMessage(err);
@@ -282,6 +293,7 @@ function askUndo(r: ShopPayoutLedgerRow) {
     message: t('shop_payouts.undo_confirm', { shop: pick(r.shopNameLo, r.shopNameEn), amount: f.kip(r.payout.amount) }),
     confirmLabel: t('shop_payouts.undo'),
     tone: 'danger',
+    successMessage: t('toast.cancelled', { name: t('entity.shop_payout') }),
     onConfirm: async () => {
       await financeRepository.deleteShopPayout(payoutId);
       await load();

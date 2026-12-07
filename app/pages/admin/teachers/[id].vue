@@ -364,6 +364,7 @@ definePageMeta({ layout: 'admin' });
 const route = useRoute();
 const adminStore = useAdminStore();
 const dialog = useDialog();
+const toast = useToast();
 const { locale, t } = useI18n();
 const L = (en: string, lo: string) => (locale.value === 'lo' ? lo : en);
 
@@ -490,6 +491,7 @@ const deleteDocument = (d: TeacherDocument) => {
     message: L(`Delete "${d.title}"? This cannot be undone.`, `ລຶບ "${d.title}"? ການລຶບນີ້ບໍ່ສາມາດກູ້ຄືນໄດ້.`),
     confirmLabel: t('common.delete'),
     tone: 'danger',
+    successMessage: t('toast.deleted', { name: t('entity.document') }),
     onConfirm: async () => {
       await adminRepository.deleteTeacherDocument(d.teacherId, d.documentId);
       documents.value = documents.value.filter((x) => x.documentId !== d.documentId);
@@ -610,6 +612,7 @@ const handleSubmit = async () => {
       await dialog.warning(L('The teacher was saved, but these documents could not be uploaded: ', 'ບັນທຶກຄູສອນແລ້ວ ແຕ່ອັບໂຫລດເອກະສານເຫຼົ່ານີ້ບໍ່ສຳເລັດ: ') + failedDocs.join(', '));
     }
 
+    toast.success(t('toast.updated', { name: t('entity.teacher') }));
     if (route.query.edit === 'true') {
       await navigateTo('/admin/teachers');
       return;

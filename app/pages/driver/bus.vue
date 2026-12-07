@@ -166,10 +166,6 @@
               <span class="w-2 h-2 rounded-full" :class="isBroadcasting ? 'bg-success animate-pulse' : 'bg-ink-subtle'" />
               <span>{{ $t('driver_console.gps_telemetry') }}</span>
             </h3>
-            <label class="flex items-center gap-2 text-xs text-ink-muted cursor-pointer">
-              <input v-model="simulateGps" type="checkbox" class="rounded border-line text-primary focus:ring-0">
-              <span>{{ $t('driver_console.simulate_gps') }}</span>
-            </label>
           </div>
 
           <div class="grid grid-cols-3 gap-3 text-center">
@@ -186,7 +182,8 @@
               <p class="text-xs font-bold text-ink tnum truncate mt-1.5">{{ currentLng.toFixed(5) }}</p>
             </div>
           </div>
-          <p class="text-[11px] text-ink-muted mt-2.5 text-center">
+          <p v-if="gpsError" role="alert" class="text-xs text-danger mt-2.5 text-center">{{ gpsError }}</p>
+          <p v-else class="text-[11px] text-ink-muted mt-2.5 text-center">
             {{ isRunActive ? $t('driver_console.broadcasting_hint') : $t('driver_console.start_to_broadcast') }}
           </p>
         </section>
@@ -212,6 +209,7 @@
               autocomplete="off"
               :placeholder="$t('driver_console.scan_placeholder')"
               class="input-field flex-1"
+              @keydown="onCardKey"
               @blur="refocusInput"
             >
             <button
@@ -227,20 +225,23 @@
           <transition name="pop">
             <div
               v-if="lastScan"
+              :key="lastScan.key"
+              :role="lastScan.success ? 'status' : 'alert'"
               class="mt-3 p-3 rounded-lg border flex items-center gap-3"
-              :class="lastScan.success ? 'bg-success/10 border-success/30 text-success' : 'bg-danger/10 border-danger/30 text-danger'"
+              :class="!lastScan.success ? 'bg-danger-soft border-danger-line text-danger' : lastScan.offRoute ? 'bg-warning-soft border-warning-line text-warning' : 'bg-success-soft border-success-line text-success'"
             >
-              <svg v-if="lastScan.success" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-              </svg>
+              <!-- The student's photo, so the driver can check it is the right child -->
+              <PersonAvatar v-if="lastScan.success" :name="lastScan.name" :photo-url="lastScan.photoUrl" size="lg" />
               <svg v-else xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86l-7.5 13A1 1 0 003.65 18.5h16.7a1 1 0 00.86-1.5l-7.5-13a1 1 0 00-1.72 0z" />
               </svg>
               <div class="min-w-0 flex-1">
-                <p class="text-xs font-bold leading-tight">{{ lastScan.name }}</p>
-                <p class="text-[11px] opacity-80 truncate">{{ lastScan.message }}</p>
+                <p class="text-base font-bold leading-tight text-ink">{{ lastScan.name }}</p>
+                <p v-if="lastScan.code" class="text-xs text-ink-muted font-mono tnum">{{ lastScan.code }}</p>
+                <p class="text-sm font-semibold mt-0.5">{{ lastScan.message }}</p>
+                <p v-if="lastScan.offRoute" class="text-xs font-semibold mt-0.5">{{ $t('driver_console.off_route_warning') }}</p>
               </div>
-              <span class="text-[11px] tnum shrink-0">{{ lastScan.time }}</span>
+              <span class="text-xs tnum shrink-0">{{ lastScan.time }}</span>
             </div>
           </transition>
         </section>
@@ -255,16 +256,16 @@
             <span class="text-2xl font-bold text-ink tnum mt-1">{{ students.length }}</span>
           </div>
           <div class="panel p-4 flex flex-col justify-between">
-            <span class="text-xs font-semibold text-emerald-600 dark:text-emerald-400">{{ $t('driver_console.on_board') }}</span>
-            <span class="text-2xl font-bold text-emerald-600 dark:text-emerald-400 tnum mt-1">{{ onBoardCount }}</span>
+            <span class="text-xs font-semibold text-success">{{ $t('driver_console.on_board') }}</span>
+            <span class="text-2xl font-bold text-success tnum mt-1">{{ onBoardCount }}</span>
           </div>
           <div class="panel p-4 flex flex-col justify-between">
             <span class="text-xs font-semibold text-primary">{{ $t('driver_console.alighted') }}</span>
             <span class="text-2xl font-bold text-primary tnum mt-1">{{ alightedCount }}</span>
           </div>
           <div class="panel p-4 flex flex-col justify-between">
-            <span class="text-xs font-semibold text-amber-600 dark:text-amber-400">{{ $t('driver_console.pending') }}</span>
-            <span class="text-2xl font-bold text-amber-600 dark:text-amber-400 tnum mt-1">{{ pendingCount }}</span>
+            <span class="text-xs font-semibold text-warning">{{ $t('driver_console.pending') }}</span>
+            <span class="text-2xl font-bold text-warning tnum mt-1">{{ pendingCount }}</span>
           </div>
         </div>
 
@@ -299,7 +300,10 @@
                 <PersonAvatar :name="pick(s.fullNameLo, s.fullNameEn)" :photo-url="s.photoUrl" size="md" />
 
                 <div class="min-w-0">
-                  <p class="text-sm font-bold text-ink truncate">{{ pick(s.fullNameLo, s.fullNameEn) }}</p>
+                  <p class="text-sm font-bold text-ink truncate">
+                    {{ pick(s.fullNameLo, s.fullNameEn) }}
+                    <span v-if="s.offRoute" class="badge-warning ml-1 align-middle">{{ $t('driver_console.off_route') }}</span>
+                  </p>
                   <p class="text-xs text-ink-muted truncate">
                     <span class="tnum font-medium">{{ s.studentCode }}</span>
                     <span v-if="s.className"> · {{ s.className }}</span>
@@ -348,6 +352,7 @@ import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useApiClient } from '../../infrastructure/api/apiClient';
 import { API_ENDPOINTS as endpoints } from '../../infrastructure/api/endpoints';
+import { applyScannerKey } from '../../utils/scannerKeys';
 
 definePageMeta({ layout: 'default' });
 
@@ -379,6 +384,8 @@ interface StudentItem {
   stop?: string;
   cardUid?: string;
   status: 'waiting' | 'boarded' | 'alighted';
+  /** Rides another bus but was scanned on this one today. */
+  offRoute?: boolean;
 }
 
 const vehicles = ref<Vehicle[]>([]);
@@ -401,16 +408,27 @@ const searchQuery = ref('');
 const currentLat = ref(17.9757); // Vientiane center default
 const currentLng = ref(102.6331);
 const currentSpeed = ref(0);
-const simulateGps = ref(false);
+/** Why the phone's position cannot be read (shown to the driver; nothing is sent meanwhile). */
+const gpsError = ref('');
 let gpsWatchId: number | null = null;
-let simulationTimer: ReturnType<typeof setTimeout> | null = null;
 
 // Clock
 const currentTime = ref('');
 const currentDate = ref('');
 let clockTimer: ReturnType<typeof setTimeout> | null = null;
 
-const lastScan = ref<{ success: boolean; name: string; message: string; logType?: string; time: string } | null>(null);
+const lastScan = ref<{
+  key: number;
+  success: boolean;
+  name: string;
+  code?: string;
+  photoUrl?: string | null;
+  message: string;
+  logType?: string;
+  offRoute?: boolean;
+  time: string;
+} | null>(null);
+const nowTime = () => new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
 const pick = (lo?: string | null, en?: string | null) => {
   if (locale.value === 'lo') return lo || en || '';
@@ -530,11 +548,12 @@ async function loadStudents() {
       fullNameEn: item.student?.fullNameEn ?? item.fullNameEn ?? '',
       fullNameLo: item.student?.fullNameLo ?? item.fullNameLo ?? '',
       photoUrl: item.student?.photoUrl ?? item.photoUrl,
-      className: item.student?.classStudents?.[0]?.class?.classNameEn,
+      className: pick(item.student?.classStudents?.[0]?.class?.classNameLo, item.student?.classStudents?.[0]?.class?.classNameEn),
       stop: direction.value === 'to_school' ? item.pickupStop : item.dropoffStop,
       cardUid: item.student?.cards?.[0]?.cardUid,
       status: 'waiting',
     }));
+    await applyTodayStatus();
   } catch (err) {
     console.error('Failed to load students for route:', err);
   } finally {
@@ -542,22 +561,23 @@ async function loadStudents() {
   }
 }
 
+// Today's scans already made, so a reopened console shows who is on the bus.
+async function applyTodayStatus() {
+  try {
+    const res = await api<any>(endpoints.bus.manifest);
+    const byStudent = new Map<number, string>((res.data?.manifest || []).map((m: any) => [m.student?.studentId, m.status]));
+    for (const s of students.value) {
+      const st = byStudent.get(s.studentId);
+      s.status = st === 'onboard' ? 'boarded' : st === 'alighted' ? 'alighted' : 'waiting';
+    }
+  } catch (err) {
+    console.error('Failed to load today\'s bus status:', err);
+  }
+}
+
 // ── GPS Broadcasting ──────────────────────────────────────
 function startGpsBroadcasting() {
   isBroadcasting.value = true;
-
-  if (simulateGps.value) {
-    // Simulate gentle movement across Vientiane
-    let step = 0;
-    simulationTimer = setInterval(() => {
-      step += 0.0003;
-      currentLat.value = 17.9757 + Math.sin(step) * 0.008;
-      currentLng.value = 102.6331 + Math.cos(step) * 0.008;
-      currentSpeed.value = 35 + Math.floor(Math.sin(step * 3) * 10);
-      postLocation();
-    }, 4000);
-    return;
-  }
 
   if (typeof navigator !== 'undefined' && 'geolocation' in navigator) {
     gpsWatchId = navigator.geolocation.watchPosition(
@@ -565,18 +585,17 @@ function startGpsBroadcasting() {
         currentLat.value = pos.coords.latitude;
         currentLng.value = pos.coords.longitude;
         currentSpeed.value = (pos.coords.speed || 0) * 3.6; // convert m/s to km/h
+        gpsError.value = '';
         postLocation();
       },
       (err) => {
-        console.warn('Geolocation warning, switching to fallback simulation:', err.message);
-        simulateGps.value = true;
-        startGpsBroadcasting();
+        // Keep watching: the error is often temporary (no signal yet). Show it until a fix arrives.
+        gpsError.value = err.code === err.PERMISSION_DENIED ? t('driver_console.gps_denied') : t('driver_console.gps_unavailable');
       },
       { enableHighAccuracy: true, maximumAge: 2000, timeout: 10000 }
     );
   } else {
-    simulateGps.value = true;
-    startGpsBroadcasting();
+    gpsError.value = t('driver_console.gps_unavailable');
   }
 }
 
@@ -585,10 +604,6 @@ function stopGpsBroadcasting() {
   if (gpsWatchId != null) {
     navigator.geolocation.clearWatch(gpsWatchId);
     gpsWatchId = null;
-  }
-  if (simulationTimer) {
-    clearInterval(simulationTimer);
-    simulationTimer = null;
   }
 }
 
@@ -623,6 +638,12 @@ function endTrip() {
 }
 
 // ── Smart Card Scan ──────────────────────────────────────
+
+// USB card readers type through the Windows layout; read the physical keys so a Lao layout still works.
+function onCardKey(event: KeyboardEvent) {
+  const next = applyScannerKey(event, cardInput.value);
+  if (next !== null) cardInput.value = next;
+}
 async function handleCardSubmit() {
   const uid = cardInput.value.trim();
   if (!uid) return;
@@ -632,30 +653,18 @@ async function handleCardSubmit() {
   refocusInput();
 }
 
+// The driver ticks a child by hand (card forgotten or none): recorded on the server
+// like a tap, so the log and the parents' alert are the same.
 async function manualScan(student: StudentItem, logType: 'board' | 'alight') {
-  if (!student.cardUid) {
-    // If no card registered, pass mock card UID or notify
-    student.status = logType === 'board' ? 'boarded' : 'alighted';
-    playChime(true);
-    lastScan.value = {
-      success: true,
-      name: pick(student.fullNameLo, student.fullNameEn),
-      message: `Manual check: ${logType === 'board' ? 'Boarded bus' : 'Alighted at stop'}`,
-      logType,
-      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-    };
-    return;
-  }
-
-  await performScan({ cardUid: student.cardUid, logType, studentName: pick(student.fullNameLo, student.fullNameEn) });
+  await performScan({ studentId: student.studentId, logType, studentName: pick(student.fullNameLo, student.fullNameEn) });
 }
 
-async function performScan(opts: { cardUid: string; logType?: 'board' | 'alight'; studentName?: string }) {
+async function performScan(opts: { cardUid?: string; studentId?: number; logType?: 'board' | 'alight'; studentName?: string }) {
   try {
     const res = await api<any>(endpoints.bus.scan, {
       method: 'POST',
       body: {
-        cardUid: opts.cardUid,
+        ...(opts.cardUid ? { cardUid: opts.cardUid } : { studentId: opts.studentId }),
         vehicleId: selectedVehicleId.value || undefined,
         direction: direction.value,
         logType: opts.logType || undefined,
@@ -666,27 +675,46 @@ async function performScan(opts: { cardUid: string; logType?: 'board' | 'alight'
     const logType = res.data?.log?.logType || opts.logType || 'board';
     const name = student ? pick(student.fullNameLo, student.fullNameEn) : (opts.studentName || 'Student');
 
-    // Update student in local manifest
-    const target = students.value.find((s) => s.studentId === student?.studentId || s.cardUid === opts.cardUid);
+    const offRoute = !!res.data?.log?.offRoute;
+    const status = logType === 'board' ? 'boarded' : 'alighted';
+
+    // Update the student in the list; a rider from another bus is added and tagged.
+    const target = students.value.find((s) => s.studentId === student?.studentId);
     if (target) {
-      target.status = logType === 'board' ? 'boarded' : 'alighted';
+      target.status = status;
+    } else if (student) {
+      students.value.unshift({
+        studentId: student.studentId,
+        studentCode: student.studentCode ?? '',
+        fullNameEn: student.fullNameEn ?? '',
+        fullNameLo: student.fullNameLo ?? '',
+        photoUrl: student.photoUrl,
+        cardUid: opts.cardUid,
+        status,
+        offRoute: true,
+      });
     }
 
     playChime(true);
     lastScan.value = {
+      key: Date.now(),
       success: true,
       name,
+      code: student?.studentCode,
+      photoUrl: student?.photoUrl,
       message: logType === 'board' ? t('driver_console.boarded_success') : t('driver_console.alighted_success'),
       logType,
-      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      offRoute,
+      time: nowTime(),
     };
   } catch (err) {
     playChime(false);
     lastScan.value = {
+      key: Date.now(),
       success: false,
-      name: opts.cardUid,
+      name: opts.studentName || opts.cardUid || '',
       message: getScanErrorMessage(err, t, t('common.error')),
-      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      time: nowTime(),
     };
   }
 }

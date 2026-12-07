@@ -2,7 +2,7 @@
   <div class="flex flex-col gap-6">
     <!-- Header + Search -->
     <div class="flex flex-col sm:flex-row sm:items-center gap-4">
-      <SearchInput v-model="searchInput" class="flex-1 max-w-md" :placeholder="$t('topups.search')" @input="handleSearch" @clear="clearSearch" />
+      <SearchInput v-model="searchInput" class="w-full sm:w-80" :placeholder="$t('topups.search')" @input="handleSearch" @clear="clearSearch" />
       <div class="flex flex-1 flex-wrap items-center gap-3">
         <AppSelect v-model="statusFilter" class="input-field w-auto sm:w-44" :aria-label="$t('common.status')" @change="handleFilter">
           <option value="">{{ $t('topups.all_status') }}</option>

@@ -54,7 +54,6 @@
           <p v-if="saveError" role="alert" class="text-sm text-danger">{{ saveError }}</p>
 
           <div class="flex items-center justify-end gap-3">
-            <span v-if="successSchool" class="text-xs text-success">{{ $t('settings_ui.school_saved') }}</span>
             <button type="submit" :disabled="savingSchool" class="btn-primary">
               <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
               {{ savingSchool ? $t('common.saving') : $t('settings.save') }}
@@ -123,7 +122,6 @@
           <p v-if="lowBalanceError" role="alert" class="text-sm text-danger">{{ lowBalanceError }}</p>
 
           <div class="flex items-center justify-end gap-3 pt-1">
-            <span v-if="paymentSaved || lowBalanceSaved" class="text-xs text-success">{{ $t('payment_info.saved') }}</span>
             <button type="submit" :disabled="savingPayment || savingLowBalance" class="btn-primary">
               <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
               {{ (savingPayment || savingLowBalance) ? $t('common.saving') : $t('settings.save') }}
@@ -132,148 +130,150 @@
         </form>
       </section>
 
-      <!-- Day-off reminder to everyone -->
-      <section v-show="activeTab === 'attendance'" class="panel p-6 max-w-3xl flex flex-col gap-5" aria-labelledby="holiday-reminder-title">
-        <div>
-          <h2 id="holiday-reminder-title" class="text-base font-bold text-ink">{{ $t('holiday_reminder.title') }}</h2>
-          <p class="text-sm text-ink-muted mt-1">{{ $t('holiday_reminder.subtitle') }}</p>
-        </div>
-        <form class="flex flex-wrap items-end gap-5" @submit.prevent="handleHolidayReminderSave">
-          <label class="flex items-center gap-3 cursor-pointer">
-            <input v-model="holidayForm.enabled" type="checkbox" class="h-4 w-4 accent-primary">
-            <span class="text-sm font-semibold">{{ $t('holiday_reminder.enabled') }}</span>
-          </label>
-          <div class="flex flex-col gap-1.5">
-            <label for="holiday-time" class="text-xs font-semibold text-ink-muted uppercase tracking-wider">{{ $t('holiday_reminder.send_time') }}</label>
-            <input id="holiday-time" v-model="holidayForm.sendTime" type="time" required class="input-field tnum w-40" :disabled="!holidayForm.enabled">
-          </div>
-          <div class="flex items-center gap-3 ml-auto">
-            <span v-if="holidaySaved" class="text-xs text-success">{{ $t('holiday_reminder.saved') }}</span>
-            <button type="submit" :disabled="savingHoliday" class="btn-primary">{{ savingHoliday ? $t('common.saving') : $t('settings.save') }}</button>
-          </div>
-          <p v-if="holidayError" role="alert" class="w-full text-sm text-danger">{{ holidayError }}</p>
-        </form>
-      </section>
-
-      <!-- Automatic absence at the daily cut-off -->
-      <section v-show="activeTab === 'attendance'" id="panel-attendance" role="tabpanel" aria-labelledby="tab-attendance" class="panel p-6 max-w-3xl flex flex-col gap-5">
-        <p class="text-sm text-ink-muted">{{ $t('auto_absence.subtitle') }}</p>
-
-        <form class="flex flex-col gap-5" @submit.prevent="handleAutoAbsenceSave">
-          <label class="flex items-center gap-3 cursor-pointer self-start">
-            <input v-model="autoAbsenceForm.enabled" type="checkbox" class="h-4 w-4 accent-primary">
-            <span class="text-sm font-semibold">{{ $t('auto_absence.enabled') }}</span>
-          </label>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div class="flex flex-col gap-1.5">
-              <label for="aa-cutoff" class="text-xs font-semibold text-ink-muted uppercase tracking-wider">{{ $t('auto_absence.cutoff') }}</label>
-              <input id="aa-cutoff" v-model="autoAbsenceForm.cutoffTime" type="time" required class="input-field tnum w-40" :disabled="!autoAbsenceForm.enabled">
-              <p class="text-xs text-ink-subtle">{{ $t('auto_absence.cutoff_hint') }}</p>
+      <!-- Attendance: auto absence on the left; gate scans and the day-off reminder on the right.
+           One form, one Save: it stores all three settings. -->
+      <form v-show="activeTab === 'attendance'" id="panel-attendance" role="tabpanel" aria-labelledby="tab-attendance" class="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start" @submit.prevent="handleAttendanceSave">
+        <div class="flex flex-col gap-4 min-w-0">
+          <!-- Automatic absence at the daily cut-off -->
+          <section class="panel p-5 flex flex-col gap-4" aria-labelledby="auto-absence-title">
+            <div>
+              <h2 id="auto-absence-title" class="text-base font-bold text-ink">{{ $t('auto_absence.title') }}</h2>
+              <p class="text-sm text-ink-muted mt-1">{{ $t('auto_absence.subtitle') }}</p>
             </div>
-            <label class="flex items-start gap-3 cursor-pointer sm:pt-6">
-              <input v-model="autoAbsenceForm.notifyParents" type="checkbox" class="mt-0.5 h-4 w-4 accent-primary" :disabled="!autoAbsenceForm.enabled">
-              <span class="text-sm">{{ $t('auto_absence.notify_parents') }}</span>
-            </label>
-          </div>
 
-          <fieldset class="flex flex-col gap-2" :disabled="!autoAbsenceForm.enabled">
-            <legend class="text-xs font-semibold text-ink-muted uppercase tracking-wider mb-1.5">{{ $t('auto_absence.school_days') }}</legend>
-            <div class="flex flex-wrap gap-2">
-              <label
-                v-for="d in WEEKDAYS"
-                :key="d"
-                :class="[
-                  'h-9 px-3 inline-flex items-center gap-2 rounded-lg border text-sm cursor-pointer select-none',
-                  autoAbsenceForm.schoolDays.includes(d) ? 'border-primary bg-primary-soft text-primary-ink font-semibold' : 'border-line text-ink-muted',
-                ]"
-              >
-                <input v-model="autoAbsenceForm.schoolDays" type="checkbox" :value="d" class="sr-only">
-                {{ $t(`auto_absence.day_${d}`) }}
+            <div class="flex flex-col gap-4">
+              <label class="flex items-center gap-3 cursor-pointer self-start">
+                <input v-model="autoAbsenceForm.enabled" type="checkbox" class="h-4 w-4 accent-primary">
+                <span class="text-sm font-semibold">{{ $t('auto_absence.enabled') }}</span>
               </label>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="flex flex-col gap-1.5">
+                  <label for="aa-cutoff" class="text-xs font-semibold text-ink-muted uppercase tracking-wider">{{ $t('auto_absence.cutoff') }}</label>
+                  <input id="aa-cutoff" v-model="autoAbsenceForm.cutoffTime" type="time" required class="input-field tnum w-full" :disabled="!autoAbsenceForm.enabled">
+                  <p class="text-xs text-ink-subtle">{{ $t('auto_absence.cutoff_hint') }}</p>
+                </div>
+                <label class="flex items-start gap-3 cursor-pointer sm:pt-7">
+                  <input v-model="autoAbsenceForm.notifyParents" type="checkbox" class="mt-0.5 h-4 w-4 accent-primary" :disabled="!autoAbsenceForm.enabled">
+                  <span class="text-sm">{{ $t('auto_absence.notify_parents') }}</span>
+                </label>
+              </div>
+
+              <fieldset class="flex flex-col gap-2" :disabled="!autoAbsenceForm.enabled">
+                <legend class="text-xs font-semibold text-ink-muted uppercase tracking-wider mb-1.5">{{ $t('auto_absence.school_days') }}</legend>
+                <div class="flex flex-wrap gap-2">
+                  <label
+                    v-for="d in WEEKDAYS"
+                    :key="d"
+                    :class="[
+                      'h-9 px-3 inline-flex items-center gap-2 rounded-lg border text-sm cursor-pointer select-none',
+                      autoAbsenceForm.schoolDays.includes(d) ? 'border-primary bg-primary-soft text-primary-ink font-semibold' : 'border-line text-ink-muted',
+                    ]"
+                  >
+                    <input v-model="autoAbsenceForm.schoolDays" type="checkbox" :value="d" class="sr-only">
+                    {{ $t(`auto_absence.day_${d}`) }}
+                  </label>
+                </div>
+              </fieldset>
+
+              <p class="rounded-lg border border-line bg-surface-2 px-4 py-3 text-xs text-ink-muted">{{ $t('auto_absence.rules') }}</p>
+
+              <p v-if="autoAbsenceError" role="alert" class="text-sm text-danger">{{ autoAbsenceError }}</p>
+
+              <!-- Run now acts on today; it is not a save, so it stays here -->
+              <div v-if="canRunAutoAbsence" class="flex flex-wrap items-center justify-end gap-3">
+                <button type="button" class="btn-secondary" :disabled="runningAutoAbsence" @click="handleRunAutoAbsence">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                  {{ runningAutoAbsence ? $t('common.saving') : $t('auto_absence.run_now') }}
+                </button>
+              </div>
             </div>
-          </fieldset>
-
-          <p class="rounded-lg border border-line bg-surface-2 px-4 py-3 text-xs text-ink-muted">{{ $t('auto_absence.rules') }}</p>
-
-          <p v-if="autoAbsenceError" role="alert" class="text-sm text-danger">{{ autoAbsenceError }}</p>
-
-          <div class="flex flex-wrap items-center justify-end gap-3">
-            <span v-if="autoAbsenceSaved" class="text-xs text-success">{{ $t('auto_absence.saved') }}</span>
-            <span v-if="runResult" class="text-xs text-ink-muted">{{ runResult }}</span>
-            <button v-if="canRunAutoAbsence" type="button" class="btn-secondary" :disabled="runningAutoAbsence" @click="handleRunAutoAbsence">
-              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
-              {{ runningAutoAbsence ? $t('common.saving') : $t('auto_absence.run_now') }}
-            </button>
-            <button type="submit" :disabled="savingAutoAbsence" class="btn-primary">
-              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
-              {{ savingAutoAbsence ? $t('common.saving') : $t('settings.save') }}
-            </button>
-          </div>
-        </form>
-      </section>
-
-      <!-- Gate scans: repeat-scan guard -->
-      <section v-show="activeTab === 'attendance'" class="panel p-6 max-w-3xl flex flex-col gap-5" aria-labelledby="scan-settings-title">
-        <div>
-          <h2 id="scan-settings-title" class="text-base font-bold text-ink">{{ $t('scan_settings.title') }}</h2>
-          <p class="text-sm text-ink-muted mt-1">{{ $t('scan_settings.subtitle') }}</p>
+          </section>
         </div>
 
-        <form class="flex flex-col gap-5" @submit.prevent="handleScanSettingsSave">
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div class="flex flex-col gap-1.5">
-              <label for="scan-start" class="text-xs font-semibold text-ink-muted uppercase tracking-wider">{{ $t('scan_settings.school_start') }}</label>
-              <input id="scan-start" v-model="scanForm.schoolStart" type="time" required class="input-field tnum w-40">
-              <p class="text-xs text-ink-subtle">{{ $t('scan_settings.school_start_hint') }}</p>
+        <div class="flex flex-col gap-4 min-w-0">
+          <!-- Gate scans: repeat-scan guard -->
+          <section class="panel p-5 flex flex-col gap-4 min-w-0" aria-labelledby="scan-settings-title">
+            <div>
+              <h2 id="scan-settings-title" class="text-base font-bold text-ink">{{ $t('scan_settings.title') }}</h2>
+              <p class="text-sm text-ink-muted mt-1">{{ $t('scan_settings.subtitle') }}</p>
             </div>
-            <div class="flex flex-col gap-1.5">
-              <label for="scan-end" class="text-xs font-semibold text-ink-muted uppercase tracking-wider">{{ $t('scan_settings.school_end') }}</label>
-              <input id="scan-end" v-model="scanForm.schoolEnd" type="time" required class="input-field tnum w-40">
-              <p class="text-xs text-ink-subtle">{{ $t('scan_settings.school_end_hint') }}</p>
-            </div>
-          </div>
-          <div class="flex flex-col gap-3 rounded-md border border-line bg-surface-2 p-4">
-            <label class="flex items-center gap-3 cursor-pointer self-start">
-              <input v-model="scanForm.lunchBreak" type="checkbox" class="h-4 w-4 accent-primary">
-              <span class="text-sm font-semibold">{{ $t('scan_settings.lunch_break') }}</span>
-            </label>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div class="flex flex-col gap-1.5">
-                <label for="scan-lunch-start" class="text-xs font-semibold text-ink-muted uppercase tracking-wider">{{ $t('scan_settings.lunch_start') }}</label>
-                <input id="scan-lunch-start" v-model="scanForm.lunchStart" type="time" required class="input-field tnum w-40" :disabled="!scanForm.lunchBreak">
-              </div>
-              <div class="flex flex-col gap-1.5">
-                <label for="scan-lunch-end" class="text-xs font-semibold text-ink-muted uppercase tracking-wider">{{ $t('scan_settings.lunch_end') }}</label>
-                <input id="scan-lunch-end" v-model="scanForm.lunchEnd" type="time" required class="input-field tnum w-40" :disabled="!scanForm.lunchBreak">
-              </div>
-            </div>
-            <p class="text-xs text-ink-subtle">{{ $t('scan_settings.lunch_hint') }}</p>
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div class="flex flex-col gap-1.5">
-              <label for="scan-duplicate" class="text-xs font-semibold text-ink-muted uppercase tracking-wider">{{ $t('scan_settings.duplicate_seconds') }}</label>
-              <input id="scan-duplicate" v-model.number="scanForm.duplicateSeconds" type="number" min="5" max="3600" step="1" required class="input-field tnum w-40">
-              <p class="text-xs text-ink-subtle">{{ $t('scan_settings.duplicate_hint') }}</p>
-            </div>
-            <div class="flex flex-col gap-1.5">
-              <label for="scan-min-stay" class="text-xs font-semibold text-ink-muted uppercase tracking-wider">{{ $t('scan_settings.min_stay_minutes') }}</label>
-              <input id="scan-min-stay" v-model.number="scanForm.minStayMinutes" type="number" min="0" max="600" step="1" required class="input-field tnum w-40">
-              <p class="text-xs text-ink-subtle">{{ $t('scan_settings.min_stay_hint') }}</p>
-            </div>
-          </div>
 
-          <p v-if="scanError" role="alert" class="text-sm text-danger">{{ scanError }}</p>
+            <div class="flex flex-col gap-4">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="flex flex-col gap-1.5">
+                  <label for="scan-start" class="text-xs font-semibold text-ink-muted uppercase tracking-wider">{{ $t('scan_settings.school_start') }}</label>
+                  <input id="scan-start" v-model="scanForm.schoolStart" type="time" required class="input-field tnum w-full">
+                  <p class="text-xs text-ink-subtle">{{ $t('scan_settings.school_start_hint') }}</p>
+                </div>
+                <div class="flex flex-col gap-1.5">
+                  <label for="scan-end" class="text-xs font-semibold text-ink-muted uppercase tracking-wider">{{ $t('scan_settings.school_end') }}</label>
+                  <input id="scan-end" v-model="scanForm.schoolEnd" type="time" required class="input-field tnum w-full">
+                  <p class="text-xs text-ink-subtle">{{ $t('scan_settings.school_end_hint') }}</p>
+                </div>
+              </div>
+              <div class="flex flex-col gap-3 rounded-md border border-line bg-surface-2 p-4">
+                <label class="flex items-center gap-3 cursor-pointer self-start">
+                  <input v-model="scanForm.lunchBreak" type="checkbox" class="h-4 w-4 accent-primary">
+                  <span class="text-sm font-semibold">{{ $t('scan_settings.lunch_break') }}</span>
+                </label>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div class="flex flex-col gap-1.5">
+                    <label for="scan-lunch-start" class="text-xs font-semibold text-ink-muted uppercase tracking-wider">{{ $t('scan_settings.lunch_start') }}</label>
+                    <input id="scan-lunch-start" v-model="scanForm.lunchStart" type="time" required class="input-field tnum w-full" :disabled="!scanForm.lunchBreak">
+                  </div>
+                  <div class="flex flex-col gap-1.5">
+                    <label for="scan-lunch-end" class="text-xs font-semibold text-ink-muted uppercase tracking-wider">{{ $t('scan_settings.lunch_end') }}</label>
+                    <input id="scan-lunch-end" v-model="scanForm.lunchEnd" type="time" required class="input-field tnum w-full" :disabled="!scanForm.lunchBreak">
+                  </div>
+                </div>
+                <p class="text-xs text-ink-subtle">{{ $t('scan_settings.lunch_hint') }}</p>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="flex flex-col gap-1.5">
+                  <label for="scan-duplicate" class="text-xs font-semibold text-ink-muted uppercase tracking-wider">{{ $t('scan_settings.duplicate_seconds') }}</label>
+                  <input id="scan-duplicate" v-model.number="scanForm.duplicateSeconds" type="number" min="5" max="3600" step="1" required class="input-field tnum w-full">
+                  <p class="text-xs text-ink-subtle">{{ $t('scan_settings.duplicate_hint') }}</p>
+                </div>
+                <div class="flex flex-col gap-1.5">
+                  <label for="scan-min-stay" class="text-xs font-semibold text-ink-muted uppercase tracking-wider">{{ $t('scan_settings.min_stay_minutes') }}</label>
+                  <input id="scan-min-stay" v-model.number="scanForm.minStayMinutes" type="number" min="0" max="600" step="1" required class="input-field tnum w-full">
+                  <p class="text-xs text-ink-subtle">{{ $t('scan_settings.min_stay_hint') }}</p>
+                </div>
+              </div>
 
-          <div class="flex flex-wrap items-center justify-end gap-3">
-            <span v-if="scanSaved" class="text-xs text-success">{{ $t('scan_settings.saved') }}</span>
-            <button type="submit" :disabled="savingScan" class="btn-primary">
-              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
-              {{ savingScan ? $t('common.saving') : $t('settings.save') }}
-            </button>
-          </div>
-        </form>
-      </section>
+              <p v-if="scanError" role="alert" class="text-sm text-danger">{{ scanError }}</p>
+            </div>
+          </section>
+
+          <!-- Day-off reminder to everyone: title, then the switch and time on one row -->
+          <section class="panel p-5 flex flex-col gap-4" aria-labelledby="holiday-reminder-title">
+            <div>
+              <h2 id="holiday-reminder-title" class="text-base font-bold text-ink">{{ $t('holiday_reminder.title') }}</h2>
+              <p class="text-sm text-ink-muted mt-1">{{ $t('holiday_reminder.subtitle') }}</p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
+              <label class="flex items-center gap-3 cursor-pointer h-10">
+                <input v-model="holidayForm.enabled" type="checkbox" class="h-4 w-4 accent-primary">
+                <span class="text-sm font-semibold">{{ $t('holiday_reminder.enabled') }}</span>
+              </label>
+              <div class="flex flex-col gap-1.5">
+                <label for="holiday-time" class="text-xs font-semibold text-ink-muted uppercase tracking-wider">{{ $t('holiday_reminder.send_time') }}</label>
+                <input id="holiday-time" v-model="holidayForm.sendTime" type="time" required class="input-field tnum w-full" :disabled="!holidayForm.enabled">
+              </div>
+            </div>
+            <p v-if="holidayError" role="alert" class="text-sm text-danger">{{ holidayError }}</p>
+
+            <!-- The tab's one Save (all three boxes) closes the last box -->
+            <div class="flex flex-wrap items-center justify-end gap-3">
+              <button type="submit" :disabled="savingAttendance" class="btn-primary">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                {{ savingAttendance ? $t('common.saving') : $t('settings.save') }}
+              </button>
+            </div>
+          </section>
+        </div>
+      </form>
 
       <!-- Automatic fee reminders -->
       <section v-show="activeTab === 'fees'" id="panel-fees" role="tabpanel" aria-labelledby="tab-fees" class="panel p-6 max-w-3xl flex flex-col gap-5">
@@ -311,8 +311,6 @@
           <p v-if="feeError" role="alert" class="text-sm text-danger">{{ feeError }}</p>
 
           <div class="flex flex-wrap items-center justify-end gap-3">
-            <span v-if="feeSaved" class="text-xs text-success">{{ $t('auto_absence.saved') }}</span>
-            <span v-if="feeRunResult" class="text-xs text-ink-muted">{{ feeRunResult }}</span>
             <button v-if="canRunFeeReminders" type="button" class="btn-secondary" :disabled="runningFeeReminders || !feeRemindersOn" :title="feeRemindersOn ? undefined : $t('fee_reminders.save_first')" @click="handleRunFeeReminders">
               <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
               {{ runningFeeReminders ? $t('common.saving') : $t('auto_absence.run_now') }}
@@ -324,6 +322,44 @@
           </div>
         </form>
       </section>
+
+      <!-- Optional modules: one that is off leaves every portal's menus, pages and its API -->
+      <form v-show="activeTab === 'modules'" id="panel-modules" role="tabpanel" aria-labelledby="tab-modules" class="panel p-6 max-w-3xl flex flex-col gap-5" @submit.prevent="handleModulesSave">
+        <p class="text-sm text-ink-muted">{{ $t('modules_settings.subtitle') }}</p>
+
+        <ul class="flex flex-col divide-y divide-line rounded-lg border border-line">
+          <li v-for="key in MODULE_KEYS" :key="key" class="flex items-center justify-between gap-4 px-4 py-3">
+            <div class="min-w-0">
+              <p :id="`module-${key}`" class="text-sm font-semibold" :class="moduleLocked(key) ? 'text-ink-subtle' : 'text-ink'">{{ $t(`modules_settings.names.${key}`) }}</p>
+              <p class="text-xs text-ink-muted mt-0.5">{{ $t(`modules_settings.desc.${key}`) }}</p>
+              <p v-if="moduleLocked(key)" class="text-xs text-warning mt-0.5">{{ $t('modules_settings.needs', { name: $t(`modules_settings.names.${MODULES[key].requires}`) }) }}</p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              :aria-checked="moduleForm[key] && !moduleLocked(key)"
+              :aria-labelledby="`module-${key}`"
+              :disabled="moduleLocked(key)"
+              class="relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              :class="moduleForm[key] && !moduleLocked(key) ? 'bg-primary' : 'bg-line'"
+              @click="moduleForm[key] = !moduleForm[key]"
+            >
+              <span class="inline-block h-5 w-5 rounded-full bg-surface shadow transition-transform" :class="moduleForm[key] && !moduleLocked(key) ? 'translate-x-5' : 'translate-x-0.5'" />
+            </button>
+          </li>
+        </ul>
+
+        <p class="rounded-lg border border-line bg-surface-2 px-4 py-3 text-xs text-ink-muted">{{ $t('modules_settings.note') }}</p>
+
+        <p v-if="modulesError" role="alert" class="text-sm text-danger">{{ modulesError }}</p>
+
+        <div class="flex flex-wrap items-center justify-end gap-3">
+          <button type="submit" :disabled="savingModules || !modulesDirty" class="btn-primary">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+            {{ savingModules ? $t('common.saving') : $t('settings.save') }}
+          </button>
+        </div>
+      </form>
 
       <!-- Active term (read from the academic terms, managed on their own page) -->
       <section v-show="activeTab === 'term'" id="panel-term" role="tabpanel" aria-labelledby="tab-term" class="panel p-6 max-w-3xl flex flex-col gap-5">
@@ -450,9 +486,12 @@ import { hasPermission } from '../../../components/layout/adminNav';
 import { settingsRepository } from '../../../infrastructure/api/SettingsRepository';
 import { academicsRepository, type AcademicTerm } from '../../../infrastructure/api/AcademicsRepository';
 import { useApiClient } from '../../../infrastructure/api/apiClient';
+import { useModulesStore } from '../../../application/stores/modules';
+import { useToast } from '../../../composables/useToast';
+import { MODULE_KEYS, MODULES, effectiveModules, type ModuleKey, type ModuleSettings } from '../../../domain/modules';
 
-type TabId = 'school' | 'payment' | 'attendance' | 'fees' | 'term' | 'backup';
-const TAB_IDS: TabId[] = ['school', 'payment', 'attendance', 'fees', 'term', 'backup'];
+type TabId = 'school' | 'payment' | 'attendance' | 'fees' | 'term' | 'modules' | 'backup';
+const TAB_IDS: TabId[] = ['school', 'payment', 'attendance', 'fees', 'term', 'modules', 'backup'];
 
 definePageMeta({ layout: 'admin' });
 const { t, locale } = useI18n();
@@ -464,6 +503,7 @@ const settingsStore = useSettingsStore();
 const authStore = useAuthStore();
 const config = useRuntimeConfig();
 const f = useFormat();
+const toast = useToast();
 
 // The open tab lives in the URL (?tab=payment) so a refresh or a shared link keeps it.
 const activeTab = ref<TabId>(TAB_IDS.includes(route.query.tab as TabId) ? (route.query.tab as TabId) : 'school');
@@ -478,7 +518,6 @@ const terms = ref<AcademicTerm[]>([]);
 const loading = ref(true);
 const loadError = ref('');
 const savingSchool = ref(false);
-const successSchool = ref(false);
 const saveError = ref('');
 
 const activeTerm = computed(() => terms.value.find((term) => term.status === 'active') ?? null);
@@ -504,6 +543,10 @@ const tabs = computed(() => [
   {
     id: 'term' as const,
     label: t('settings.academic_settings'),
+  },
+  {
+    id: 'modules' as const,
+    label: t('modules_settings.title'),
   },
   {
     id: 'backup' as const,
@@ -541,6 +584,7 @@ const load = async () => {
     });
     Object.assign(scanForm, ATTENDANCE_SCAN_DEFAULTS, settingsStore.attendanceScan ?? {});
     Object.assign(holidayForm, HOLIDAY_REMINDER_DEFAULTS, settingsStore.holidayReminder ?? {});
+    Object.assign(moduleForm, effectiveModules(null), settingsStore.modules);
   } catch (err) {
     loadError.value = getErrorMessage(err);
   } finally {
@@ -552,12 +596,10 @@ onMounted(load);
 
 const handleSchoolSave = async () => {
   savingSchool.value = true;
-  successSchool.value = false;
   saveError.value = '';
   try {
     await settingsStore.saveSchoolInfo({ ...schoolForm });
-    successSchool.value = true;
-    setTimeout(() => { successSchool.value = false; }, 3000);
+    toast.success(t('settings_ui.school_saved'));
   } catch (err) {
     saveError.value = getErrorMessage(err, t('settings_ui.save_error'));
   } finally {
@@ -600,11 +642,39 @@ const handlePaymentSave = async () => {
       ...(qrUrl.value ? { qrUrl: qrUrl.value } : {}),
     });
     paymentSaved.value = true;
-    setTimeout(() => { paymentSaved.value = false; }, 3000);
   } catch (err) {
     paymentError.value = getErrorMessage(err, t('settings_ui.save_error'));
   } finally {
     savingPayment.value = false;
+  }
+};
+
+// ── Modules ──
+const modulesStore = useModulesStore();
+// The switches as saved: shops keeps its own setting while the wallet is off, and is back when the wallet is.
+const moduleForm = reactive<ModuleSettings>(effectiveModules(null));
+// A module that needs another (shops needs wallet) cannot be on while that one is off.
+const moduleLocked = (key: ModuleKey) => {
+  const req = MODULES[key].requires;
+  return Boolean(req && !moduleForm[req]);
+};
+const modulesDirty = computed(() => MODULE_KEYS.some((k) => moduleForm[k] !== (settingsStore.modules[k] !== false)));
+const savingModules = ref(false);
+const modulesError = ref('');
+
+const handleModulesSave = async () => {
+  savingModules.value = true;
+  modulesError.value = '';
+  try {
+    const modules = { ...moduleForm };
+    await settingsStore.saveModules(modules);
+    // Menus and pages follow at once, without signing in again.
+    modulesStore.set(modules);
+    toast.success(t('common.saved'));
+  } catch (err) {
+    modulesError.value = getErrorMessage(err, t('settings_ui.save_error'));
+  } finally {
+    savingModules.value = false;
   }
 };
 
@@ -614,19 +684,15 @@ const feeForm = reactive<FeeReminderSettings>({ ...FEE_DEFAULTS });
 const feeRemindersOn = computed(() => Boolean(settingsStore.feeReminders && settingsStore.feeReminders.enabled));
 const canRunFeeReminders = computed(() => hasPermission(authStore.permissions, 'fees.manage'));
 const savingFee = ref(false);
-const feeSaved = ref(false);
 const feeError = ref('');
 const runningFeeReminders = ref(false);
-const feeRunResult = ref('');
 
 const handleFeeRemindersSave = async () => {
   savingFee.value = true;
-  feeSaved.value = false;
   feeError.value = '';
   try {
     await settingsStore.saveFeeReminders({ ...feeForm });
-    feeSaved.value = true;
-    setTimeout(() => { feeSaved.value = false; }, 3000);
+    toast.success(t('auto_absence.saved'));
   } catch (err) {
     feeError.value = getErrorMessage(err, t('settings_ui.save_error'));
   } finally {
@@ -636,11 +702,10 @@ const handleFeeRemindersSave = async () => {
 
 const handleRunFeeReminders = async () => {
   runningFeeReminders.value = true;
-  feeRunResult.value = '';
   feeError.value = '';
   try {
     const result = await settingsRepository.runFeeReminders();
-    feeRunResult.value = t('fee_reminders.run_done', { before: result.before, overdue: result.overdue });
+    toast.success(t('fee_reminders.run_done', { before: result.before, overdue: result.overdue }));
   } catch (err) {
     feeError.value = getErrorMessage(err);
   } finally {
@@ -662,7 +727,6 @@ const handleLowBalanceSave = async () => {
     const value = typeof lowBalanceInput.value === 'number' && lowBalanceInput.value > 0 ? Math.round(lowBalanceInput.value) : null;
     await settingsStore.saveLowBalanceDefault(value);
     lowBalanceSaved.value = true;
-    setTimeout(() => { lowBalanceSaved.value = false; }, 3000);
   } catch (err) {
     lowBalanceError.value = getErrorMessage(err, t('settings_ui.save_error'));
   } finally {
@@ -672,48 +736,40 @@ const handleLowBalanceSave = async () => {
 
 const handlePaymentTabSave = async () => {
   await Promise.all([handlePaymentSave(), handleLowBalanceSave()]);
+  if (paymentSaved.value && lowBalanceSaved.value) toast.success(t('payment_info.saved'));
 };
 
 // ── Day-off reminder ──
 const holidayForm = reactive({ ...HOLIDAY_REMINDER_DEFAULTS });
-const savingHoliday = ref(false);
-const holidaySaved = ref(false);
 const holidayError = ref('');
 
-const handleHolidayReminderSave = async () => {
-  savingHoliday.value = true;
-  holidaySaved.value = false;
+// Each part saves on its own and reports its own error; true when it saved.
+const saveHolidayReminder = async () => {
   holidayError.value = '';
   try {
     await settingsStore.saveHolidayReminder({ enabled: holidayForm.enabled, sendTime: holidayForm.sendTime });
-    holidaySaved.value = true;
-    setTimeout(() => { holidaySaved.value = false; }, 3000);
+    return true;
   } catch (err) {
     holidayError.value = getErrorMessage(err, t('settings_ui.save_error'));
-  } finally {
-    savingHoliday.value = false;
+    return false;
   }
 };
 
 // ── Gate scans ──
 const scanForm = reactive<AttendanceScanSettings>({ ...ATTENDANCE_SCAN_DEFAULTS });
-const savingScan = ref(false);
-const scanSaved = ref(false);
 const scanError = ref('');
 
-const handleScanSettingsSave = async () => {
-  savingScan.value = true;
-  scanSaved.value = false;
+const saveScanSettings = async () => {
   scanError.value = '';
+  if (scanForm.schoolStart >= scanForm.schoolEnd) {
+    scanError.value = t('scan_settings.end_before_start');
+    return false;
+  }
+  if (scanForm.lunchBreak && !(scanForm.schoolStart < scanForm.lunchStart && scanForm.lunchStart < scanForm.lunchEnd && scanForm.lunchEnd < scanForm.schoolEnd)) {
+    scanError.value = t('scan_settings.lunch_outside');
+    return false;
+  }
   try {
-    if (scanForm.schoolStart >= scanForm.schoolEnd) {
-      scanError.value = t('scan_settings.end_before_start');
-      return;
-    }
-    if (scanForm.lunchBreak && !(scanForm.schoolStart < scanForm.lunchStart && scanForm.lunchStart < scanForm.lunchEnd && scanForm.lunchEnd < scanForm.schoolEnd)) {
-      scanError.value = t('scan_settings.lunch_outside');
-      return;
-    }
     await settingsStore.saveAttendanceScan({
       duplicateSeconds: Math.round(Number(scanForm.duplicateSeconds)),
       minStayMinutes: Math.round(Number(scanForm.minStayMinutes)),
@@ -723,12 +779,10 @@ const handleScanSettingsSave = async () => {
       lunchStart: scanForm.lunchStart,
       lunchEnd: scanForm.lunchEnd,
     });
-    scanSaved.value = true;
-    setTimeout(() => { scanSaved.value = false; }, 3000);
+    return true;
   } catch (err) {
     scanError.value = getErrorMessage(err, t('settings_ui.save_error'));
-  } finally {
-    savingScan.value = false;
+    return false;
   }
 };
 
@@ -737,36 +791,42 @@ const handleScanSettingsSave = async () => {
 const WEEKDAYS = [1, 2, 3, 4, 5, 6, 0];
 const canRunAutoAbsence = computed(() => hasPermission(authStore.permissions, 'attendance.manage'));
 const autoAbsenceForm = reactive<AutoAbsenceSettings>({ enabled: false, cutoffTime: '09:00', schoolDays: [1, 2, 3, 4, 5], notifyParents: true });
-const savingAutoAbsence = ref(false);
-const autoAbsenceSaved = ref(false);
 const autoAbsenceError = ref('');
 const runningAutoAbsence = ref(false);
-const runResult = ref('');
 
-const handleAutoAbsenceSave = async () => {
-  savingAutoAbsence.value = true;
-  autoAbsenceSaved.value = false;
+const saveAutoAbsence = async () => {
   autoAbsenceError.value = '';
   try {
     await settingsStore.saveAutoAbsence({ ...autoAbsenceForm, schoolDays: [...autoAbsenceForm.schoolDays].sort() });
-    autoAbsenceSaved.value = true;
-    setTimeout(() => { autoAbsenceSaved.value = false; }, 3000);
+    return true;
   } catch (err) {
     autoAbsenceError.value = getErrorMessage(err, t('settings_ui.save_error'));
+    return false;
+  }
+};
+
+// The attendance tab's one Save: all three parts, side by side. A part that fails
+// shows its error in its own box; the others are still saved.
+const savingAttendance = ref(false);
+const handleAttendanceSave = async () => {
+  savingAttendance.value = true;
+  try {
+    const results = await Promise.all([saveHolidayReminder(), saveAutoAbsence(), saveScanSettings()]);
+    if (results.every(Boolean)) {
+      toast.success(t('common.saved'));
+    }
   } finally {
-    savingAutoAbsence.value = false;
+    savingAttendance.value = false;
   }
 };
 
 const handleRunAutoAbsence = async () => {
   runningAutoAbsence.value = true;
-  runResult.value = '';
   autoAbsenceError.value = '';
   try {
     const result = await settingsRepository.runAutoAbsence();
-    runResult.value = result.ran
-      ? t('auto_absence.run_done', { marked: result.marked, notified: result.notified })
-      : t(`auto_absence.run_skipped_${result.reason}`);
+    if (result.ran) toast.success(t('auto_absence.run_done', { marked: result.marked, notified: result.notified }));
+    else toast.info(t(`auto_absence.run_skipped_${result.reason}`));
   } catch (err) {
     autoAbsenceError.value = getErrorMessage(err);
   } finally {

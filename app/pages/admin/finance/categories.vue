@@ -2,20 +2,30 @@
   <div class="flex flex-col gap-5">
     <!-- Shop (fixed for a seller) + add -->
     <div class="flex flex-wrap items-end gap-3">
+      <SearchInput v-model="search" class="w-full sm:w-80" :placeholder="$t('shop_products.search_category')" />
       <div v-if="lockedShopId" class="flex flex-col gap-1">
-        <span class="text-xs font-semibold text-ink-muted">{{ $t('pos.your_shop') }}</span>
         <p class="input-field flex items-center gap-2 font-semibold bg-surface-2 min-w-[14rem]">
           <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-ink-subtle shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
           {{ shopLabel(shops.find((s) => s.shopId === lockedShopId)) }}
         </p>
       </div>
-      <FormField v-else :label="$t('pos.select_shop')" for="pc-shop" class="min-w-[16rem]">
-        <AppSelect id="pc-shop" v-model.number="shopId" class="input-field" @change="load">
+      <div v-else class="relative min-w-[16rem]">
+        <AppSelect id="pc-shop" v-model.number="shopId" class="input-field" :class="{ 'pr-16': shopId }" :aria-label="$t('pos.select_shop')" @change="load">
           <option :value="0" disabled>{{ $t('pos.choose_shop') }}</option>
           <option v-for="s in shops" :key="s.shopId" :value="s.shopId">{{ shopLabel(s) }}</option>
         </AppSelect>
-      </FormField>
-      <p class="text-sm text-ink-muted flex-1 min-w-[14rem]">{{ $t('shop_products.categories_hint') }}</p>
+        <button
+          v-if="shopId"
+          type="button"
+          class="absolute right-8 top-1/2 -translate-y-1/2 w-6 h-6 flex items-center justify-center rounded text-ink-subtle hover:text-ink hover:bg-surface-2"
+          :aria-label="$t('common.clear')"
+          :title="$t('common.clear')"
+          @click="clearShop"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.25" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
+      <div class="flex-1" />
       <button v-if="canEdit" type="button" class="btn-primary" :disabled="!shopId" @click="openCreate">
         <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" /></svg>
         {{ $t('shop_products.add_category') }}
@@ -23,9 +33,15 @@
     </div>
 
     <section class="panel overflow-hidden">
-      <LoadingSpinner v-if="loading && !categories.length" />
-      <EmptyState v-else-if="!shopId" :title="$t('pos.choose_shop')" size="sm" />
+      <LoadingSpinner v-if="!shopsLoaded || (loading && !categories.length)" />
+      <EmptyState v-else-if="!shops.length" :title="$t('shop_products.no_shops')" :description="$t('shop_products.no_shops_desc')" icon="building" size="sm">
+        <template v-if="canManageShops" #action>
+          <NuxtLink to="/admin/finance/shops" class="btn-primary">{{ $t('shop_products.go_to_shops') }}</NuxtLink>
+        </template>
+      </EmptyState>
+      <EmptyState v-else-if="!shopId" :title="$t('shop_products.pick_shop_first')" size="sm" />
       <EmptyState v-else-if="!categories.length" :title="$t('shop_products.no_categories')" size="sm" />
+      <EmptyState v-else-if="!filtered.length" :title="$t('common.no_results')" size="sm" />
       <div v-else class="overflow-x-auto">
         <table class="data-table w-full min-w-max">
           <thead>
@@ -34,7 +50,7 @@
               <th>{{ $t('shop_products.name_lo') }}</th>
               <th>{{ $t('shop_products.name_en') }}</th>
               <th class="text-right">{{ $t('shop_products.products') }}</th>
-              <th v-if="canEdit" class="text-center">{{ $t('shop_products.order') }}</th>
+              <th v-if="canEdit && !searching" class="text-center">{{ $t('shop_products.order') }}</th>
               <th v-if="canEdit" class="text-right">{{ $t('common.actions') }}</th>
             </tr>
           </thead>
@@ -44,7 +60,7 @@
               <td class="text-sm font-semibold">{{ c.nameLo }}</td>
               <td class="text-sm text-ink-muted">{{ c.nameEn || '—' }}</td>
               <td class="text-right tnum text-sm">{{ c.productCount ?? 0 }}</td>
-              <td v-if="canEdit" class="text-center whitespace-nowrap">
+              <td v-if="canEdit && !searching" class="text-center whitespace-nowrap">
                 <div class="inline-flex gap-1">
                   <button type="button" class="w-7 h-7 rounded border border-line hover:bg-surface-2 disabled:opacity-30" :disabled="offset + i === 0 || moving" :aria-label="$t('shop_products.move_up')" :title="$t('shop_products.move_up')" @click="move(offset + i, -1)">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mx-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7" /></svg>
@@ -65,10 +81,10 @@
         </table>
       </div>
       <PaginationBar
-        v-if="categories.length"
+        v-if="filtered.length"
         :current-page="page"
         :total-pages="totalPages"
-        :total="categories.length"
+        :total="filtered.length"
         :page-size="pageSize"
         @update:page="(p) => (page = p)"
         @update:page-size="(size) => { pageSize = size; page = 1; }"
@@ -110,6 +126,7 @@ import { getErrorMessage } from '../../../utils/errors';
 definePageMeta({ layout: 'admin' });
 const { t, locale } = useI18n();
 const dialog = useDialog();
+const toast = useToast();
 useHead({ title: () => t('shop_products.categories_title') });
 
 const pick = (lo?: string | null, en?: string | null) => (locale.value === 'lo' ? lo || en : en || lo) || '';
@@ -121,6 +138,8 @@ const shops = ref<PosShop[]>([]);
 const shopId = ref(0);
 const lockedShopId = ref<number | null>(null);
 const canEdit = computed(() => !!lockedShopId.value || hasPermission(authStore.permissions, 'finance.shops_manage'));
+const canManageShops = computed(() => hasPermission(authStore.permissions, 'finance.view'));
+const shopsLoaded = ref(false);
 const staffShopId = computed(() => (lockedShopId.value ? undefined : shopId.value || undefined));
 
 // ── Categories, in the order the point of sale shows them ──
@@ -131,10 +150,26 @@ const moving = ref(false);
 const page = ref(1);
 const pageSize = ref(15);
 const offset = computed(() => (page.value - 1) * pageSize.value);
-const totalPages = computed(() => Math.max(1, Math.ceil(categories.value.length / pageSize.value)));
-const paged = computed(() => categories.value.slice(offset.value, offset.value + pageSize.value));
+// Search narrows the list here (a shop's categories all load at once). The order
+// buttons are hidden meanwhile: they move a category within the whole list.
+const search = ref('');
+const searching = computed(() => !!search.value.trim());
+const filtered = computed(() => {
+  const q = search.value.trim().toLowerCase();
+  if (!q) return categories.value;
+  return categories.value.filter((c) => c.nameLo.toLowerCase().includes(q) || (c.nameEn || '').toLowerCase().includes(q));
+});
+const totalPages = computed(() => Math.max(1, Math.ceil(filtered.value.length / pageSize.value)));
+const paged = computed(() => filtered.value.slice(offset.value, offset.value + pageSize.value));
 watch(shopId, () => { page.value = 1; });
+watch(search, () => { page.value = 1; });
 watch(totalPages, (n) => { if (page.value > n) page.value = n; });
+
+/** Back to no shop chosen. */
+function clearShop() {
+  shopId.value = 0;
+  categories.value = [];
+}
 
 async function load() {
   if (!shopId.value) return;
@@ -187,6 +222,7 @@ async function save() {
     if (modal.category) await financeRepository.updateShopCategory(modal.category.categoryId, payload);
     else await financeRepository.createShopCategory({ ...payload, sortOrder: categories.value.length + 1 });
     modal.open = false;
+    toast.success(t(modal.category ? 'toast.updated' : 'toast.created', { name: t('entity.shop_category') }));
     await load();
   } catch (err) {
     modal.error = getErrorMessage(err);
@@ -200,6 +236,7 @@ function askDelete(c: ShopCategory) {
     message: t('shop_products.delete_category_confirm', { name: c.nameLo, count: c.productCount ?? 0 }),
     confirmLabel: t('common.delete'),
     tone: 'danger',
+    successMessage: t('toast.deleted', { name: t('entity.shop_category') }),
     onConfirm: async () => {
       await financeRepository.deleteShopCategory(c.categoryId, staffShopId.value);
       await load();
@@ -214,9 +251,14 @@ onMounted(async () => {
     lockedShopId.value = ctx.lockedShopId;
   } catch {
     // Staff without the point-of-sale permission: every active shop.
-    const res = await financeRepository.getShops({ limit: 200 });
-    shops.value = (res.shops || []).filter((s) => s.isActive).map((s) => ({ shopId: s.shopId, shopNameEn: s.shopNameEn, shopNameLo: s.shopNameLo, locationEn: s.locationEn, locationLo: s.locationLo }));
+    try {
+      const res = await financeRepository.getShops({ limit: 200 });
+      shops.value = (res.shops || []).filter((s) => s.isActive).map((s) => ({ shopId: s.shopId, shopNameEn: s.shopNameEn, shopNameLo: s.shopNameLo, locationEn: s.locationEn, locationLo: s.locationLo }));
+    } catch (err) {
+      dialog.error(getErrorMessage(err));
+    }
   }
+  shopsLoaded.value = true;
   const first = shops.value[0];
   const fromLink = Number(useRoute().query.shopId);
   if (!lockedShopId.value && shops.value.some((s) => s.shopId === fromLink)) shopId.value = fromLink;

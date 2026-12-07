@@ -9,6 +9,8 @@ interface FinanceData {
 }
 
 interface TopPerformersData {
+  /** "YYYY-MM": the month ranked (last month). */
+  month?: string;
   classes: any[];
 }
 

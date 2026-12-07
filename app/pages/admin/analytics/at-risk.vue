@@ -1,24 +1,5 @@
 <template>
   <div class="flex flex-col gap-6">
-    <PageHeader
-      :title="$t('at_risk.title')"
-      :subtitle="$t('at_risk.subtitle')"
-    >
-      <div class="flex items-center gap-3">
-        <button
-          type="button"
-          class="btn-primary flex items-center gap-2"
-          :disabled="runningAssessment"
-          @click="runAssessment"
-        >
-          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-          </svg>
-          <span>{{ runningAssessment ? $t('at_risk.running') : $t('at_risk.run_assessment') }}</span>
-        </button>
-      </div>
-    </PageHeader>
-
     <!-- Top KPI Cards -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
       <div class="panel p-4 flex items-center gap-4 border-l-4 border-rose-500">
@@ -87,9 +68,22 @@
         </AppSelect>
       </div>
 
-      <p class="text-xs text-ink-muted">
-        {{ $t('at_risk.evaluation_footnote') }}
-      </p>
+      <div class="flex items-center gap-4 flex-wrap ml-auto">
+        <p class="text-xs text-ink-muted">
+          {{ $t('at_risk.evaluation_footnote') }}
+        </p>
+        <button
+          type="button"
+          class="btn-primary flex items-center gap-2"
+          :disabled="runningAssessment"
+          @click="runAssessment"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          <span>{{ runningAssessment ? $t('at_risk.running') : $t('at_risk.run_assessment') }}</span>
+        </button>
+      </div>
     </div>
 
     <!-- At-Risk Student Table -->
@@ -334,7 +328,6 @@
 
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue';
-import PageHeader from '../../../components/PageHeader.vue';
 import AppModal from '../../../components/AppModal.vue';
 import PaginationBar from '../../../components/PaginationBar.vue';
 import { useApiClient } from '../../../infrastructure/api/apiClient';
@@ -345,6 +338,7 @@ definePageMeta({ layout: 'admin' });
 const { locale, t } = useI18n();
 useHead({ title: () => t('nav.atRisk') });
 const dialog = useDialog();
+const toast = useToast();
 const apiClient = useApiClient();
 
 const overview = ref({
@@ -459,7 +453,7 @@ const runAssessment = async () => {
   try {
     const res = await apiClient<any>(API_ENDPOINTS.analytics.atRiskRun, { method: 'POST', body: {} });
     const count = res?.data?.count ?? res?.data?.totalAssessed ?? res?.count ?? res?.totalAssessed ?? 0;
-    dialog.success(t('at_risk.assessment_done', { count }));
+    toast.success(t('at_risk.assessment_done', { count }));
     await fetchOverview();
     await fetchAssessments();
   } catch (err) {

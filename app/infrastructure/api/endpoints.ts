@@ -106,6 +106,8 @@ export const API_ENDPOINTS = {
     list: '/settings',
     paymentQr: '/settings/payment-qr'
   },
+  // Which optional modules are on (any signed-in user).
+  modules: '/modules',
   roles: {
     list: '/roles',
     permissions: '/permissions'
@@ -149,6 +151,7 @@ export const API_ENDPOINTS = {
     students: '/bus/students',
     scan: '/bus/scan',
     logs: '/bus/logs',
+    trips: '/bus/trips',
     manifest: '/bus/manifest',
     location: '/bus/location',
     fleetLocations: '/bus/fleet-locations',

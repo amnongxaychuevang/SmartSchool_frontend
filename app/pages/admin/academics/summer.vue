@@ -786,6 +786,7 @@ definePageMeta({
 
 const { t, locale } = useI18n();
 const dialog = useDialog();
+const toast = useToast();
 const f = useFormat();
 const pick = (lo?: string | null, en?: string | null) => (locale.value === 'lo' ? lo || en : en || lo) ?? '—';
 
@@ -1039,6 +1040,7 @@ const submitCourse = async () => {
     }
     showCourseModal.value = false;
     await loadCourses();
+    toast.success(t(editingCourseId.value ? 'toast.updated' : 'toast.created', { name: t('entity.summer_course') }));
   } catch (e) {
     dialog.error(getErrorMessage(e, t('common.error')));
   } finally {

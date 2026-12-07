@@ -117,6 +117,7 @@ import { useI18n } from 'vue-i18n';
 
 const { t } = useI18n();
 const dialog = useDialog();
+const toast = useToast();
 const fmt = useFormat();
 
 definePageMeta({ layout: 'parent' });
@@ -165,6 +166,7 @@ const submitLeaveRequest = async () => {
     await parentStore.createLeaveRequest(selectedChildId.value as number, data);
     leaveModal.open = false;
     leaveModal.form = { startDate: '', endDate: '', reason: '', documentUrl: '' };
+    toast.success(t('toast.sent', { name: t('entity.leave_request') }));
     loadLeaves();
   } catch (err) {
     dialog.error(getErrorMessage(err, t('common.submit_failed')));

@@ -2,79 +2,24 @@
   <div class="flex flex-col gap-6">
     <!-- Header + Search -->
     <div class="flex flex-col sm:flex-row sm:items-center gap-4">
-      <SearchInput v-model="searchInput" class="flex-1 max-w-md" :placeholder="$t('students.search')" @input="handleSearch" @clear="handleSearch()" />
+      <SearchInput v-model="searchInput" class="w-full sm:w-80" :placeholder="$t('students.search')" @input="handleSearch" @clear="handleSearch()" />
       <div class="flex flex-1 flex-wrap items-center gap-3">
-        <!-- Status Dropdown Menu -->
-        <div class="relative z-50">
-          <button
-:class="[
-              'relative h-9 px-3 border rounded-lg text-sm focus:outline-none flex items-center justify-between min-w-[140px] transition-colors',
-              statusFilter === '' 
-                ? 'bg-transparent border-slate-700 text-slate-400 hover:border-slate-600'
-                : 'bg-teal-500/20 border-teal-500/50 text-teal-400'
-            ]" 
-            @click="statusDropdownOpen = !statusDropdownOpen">
-            <span class="flex items-center gap-2">
-              {{ statusFilter === '' ? $t('common.all') : statusLabel(statusFilter) }}
-            </span>
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 transition-transform" :class="[statusDropdownOpen ? 'rotate-180' : '', statusFilter === '' ? 'text-slate-400' : 'text-teal-400']" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
-          </button>
-          
-          <Transition enter-active-class="transition duration-100 ease-out" enter-from-class="transform scale-95 opacity-0" enter-to-class="transform scale-100 opacity-100" leave-active-class="transition duration-75 ease-out" leave-from-class="transform scale-100 opacity-100" leave-to-class="transform scale-95 opacity-0">
-            <div v-if="statusDropdownOpen" class="absolute left-0 top-full mt-2 w-full min-w-[160px] glass-panel !p-1 border border-slate-700 rounded-xl shadow-[0_8px_30px_rgb(0,0,0,0.5)] overflow-hidden z-50">
-              <button
-class="w-full text-left px-4 py-2.5 text-sm transition-colors flex items-center gap-3 rounded-lg"
-                :class="statusFilter === '' ? 'bg-teal-500/10 text-teal-400 font-medium' : 'text-slate-300 hover:bg-slate-700/50 hover:text-white'"
-                @click="statusFilter = ''; handleFilter(); statusDropdownOpen = false">
-                <div class="w-1.5 h-1.5 rounded-full" :class="statusFilter === '' ? 'bg-teal-500' : 'bg-transparent'"/>
-                {{ $t('common.all') }}
-              </button>
-              <button
-                v-for="status in adminStore.studentStatuses"
-                :key="status.code"
-                class="w-full text-left px-4 py-2.5 text-sm transition-colors flex items-center gap-3 rounded-lg"
-                :class="statusFilter === status.code ? 'bg-teal-500/10 text-teal-400 font-medium' : 'text-slate-300 hover:bg-slate-700/50 hover:text-white'"
-                @click="statusFilter = status.code; handleFilter(); statusDropdownOpen = false">
-                <div class="w-1.5 h-1.5 rounded-full" :class="statusFilter === status.code ? 'bg-teal-500' : 'bg-transparent'"/>
-                {{ $t(status.labelKey) }}
-              </button>
-            </div>
-          </Transition>
-        </div>
-        <!-- Backdrop -->
-        <div v-if="statusDropdownOpen" class="fixed inset-0 z-40" @click="statusDropdownOpen = false"/>
+        <AppSelect v-model="statusFilter" class="input-field w-full sm:w-44" :aria-label="$t('common.status')" @change="handleFilter">
+          <option value="">{{ $t('common.all') }}</option>
+          <option v-for="st in adminStore.studentStatuses" :key="st.code" :value="st.code">{{ $t(st.labelKey) }}</option>
+        </AppSelect>
 
-        <!-- Gender Dropdown Menu -->
-        <div class="relative z-50">
-          <button
-            :class="[
-              'relative h-9 px-3 border rounded-lg text-sm focus:outline-none flex items-center justify-between min-w-[120px] transition-colors',
-              genderFilter === ''
-                ? 'bg-transparent border-slate-700 text-slate-400 hover:border-slate-600'
-                : 'bg-teal-500/20 border-teal-500/50 text-teal-400'
-            ]"
-            @click="genderDropdownOpen = !genderDropdownOpen">
-            <span>{{ genderFilter === '' ? $t('gender.all') : $t(`gender.${genderFilter}`) }}</span>
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 transition-transform" :class="[genderDropdownOpen ? 'rotate-180' : '', genderFilter === '' ? 'text-slate-400' : 'text-teal-400']" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
-          </button>
+        <AppSelect v-model="genderFilter" class="input-field w-full sm:w-40" :aria-label="$t('gender.all')" @change="handleFilter">
+          <option value="">{{ $t('gender.all') }}</option>
+          <option v-for="g in genderOptions" :key="g" :value="g">{{ $t(`gender.${g}`) }}</option>
+        </AppSelect>
 
-          <Transition enter-active-class="transition duration-100 ease-out" enter-from-class="transform scale-95 opacity-0" enter-to-class="transform scale-100 opacity-100" leave-active-class="transition duration-75 ease-out" leave-from-class="transform scale-100 opacity-100" leave-to-class="transform scale-95 opacity-0">
-            <div v-if="genderDropdownOpen" class="absolute left-0 top-full mt-2 w-max min-w-full glass-panel !p-1 border border-slate-700 rounded-xl shadow-[0_8px_30px_rgb(0,0,0,0.5)] overflow-hidden z-50">
-              <button
-                v-for="g in genderOptions"
-                :key="g"
-                class="w-full text-left px-4 py-2.5 text-sm transition-colors flex items-center gap-3 rounded-lg"
-                :class="genderFilter === g ? 'bg-teal-500/10 text-teal-400 font-medium' : 'text-slate-300 hover:bg-slate-700/50 hover:text-white'"
-                @click="genderFilter = g; handleFilter(); genderDropdownOpen = false">
-                <div class="w-1.5 h-1.5 rounded-full" :class="genderFilter === g ? 'bg-teal-500' : 'bg-transparent'"/>
-                {{ g === '' ? $t('gender.all') : $t(`gender.${g}`) }}
-              </button>
-            </div>
-          </Transition>
-        </div>
-        <div v-if="genderDropdownOpen" class="fixed inset-0 z-40" @click="genderDropdownOpen = false"/>
+        <AppSelect v-model.number="classFilter" class="input-field w-full sm:w-52" :aria-label="$t('card_print.all_classes')" @change="handleFilter">
+          <option :value="0">{{ $t('card_print.all_classes') }}</option>
+          <option v-for="c in classes" :key="c.classId" :value="c.classId">{{ locale === 'lo' ? c.classNameLo : c.classNameEn }}</option>
+        </AppSelect>
 
-        <ExportButton path="/students/export" permission="students.export" :filters="{ search: searchInput, status: statusFilter, gender: genderFilter }" file-base="students" class="ml-auto" :disabled="!adminStore.studentsTotal" />
+        <ExportButton path="/students/export" permission="students.export" :filters="{ search: searchInput, status: statusFilter, gender: genderFilter, classId: classFilter || '' }" file-base="students" class="ml-auto" :disabled="!adminStore.studentsTotal" />
         <button v-if="canManage" type="button" class="btn-secondary flex items-center gap-1.5" @click="importModalOpen = true">
           <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
@@ -211,6 +156,8 @@ import { useAdminStore, STUDENTS_PER_PAGE } from '../../../application/stores/ad
 import { useDialog } from '../../../composables/useDialog';
 import { getErrorMessage } from '../../../utils/errors';
 import type { Student } from '../../../domain/models/Student';
+import type { SchoolClass } from '../../../domain/models/SchoolClass';
+import { adminRepository } from '../../../infrastructure/api/AdminRepository';
 import { useAuthStore } from '../../../application/stores/auth';
 import { hasPermission } from '../../../components/layout/adminNav';
 
@@ -221,10 +168,10 @@ const adminStore = useAdminStore();
 const { locale, t } = useI18n();
 const searchInput = ref('');
 const statusFilter = ref('');
-const statusDropdownOpen = ref(false);
 const genderFilter = ref(adminStore.studentsGender);
-const genderDropdownOpen = ref(false);
-const genderOptions = ['', 'male', 'female', 'other'];
+const genderOptions = ['male', 'female', 'other'];
+const classFilter = ref(0);
+const classes = ref<SchoolClass[]>([]);
 let searchTimeout: ReturnType<typeof setTimeout>;
 
 // Name in the current UI language, falling back to the other one if empty.
@@ -281,27 +228,30 @@ const totalPages = computed(() => Math.ceil(adminStore.studentsTotal / pageSize.
 
 onMounted(() => {
   adminStore.fetchStudentStatuses();
-  adminStore.fetchStudents({ limit: pageSize.value });
+  adminStore.fetchStudents({ limit: pageSize.value, classId: 0 });
+  adminRepository.getClasses({ limit: 100 })
+    .then((res) => { classes.value = res.classes || []; })
+    .catch(() => { /* The class filter is optional; the list works without it. */ });
 });
 
 const handleSearch = () => {
   clearTimeout(searchTimeout);
   searchTimeout = setTimeout(() => {
-    adminStore.fetchStudents({ search: searchInput.value, page: 1, status: statusFilter.value, gender: genderFilter.value, limit: pageSize.value });
+    adminStore.fetchStudents({ search: searchInput.value, page: 1, status: statusFilter.value, gender: genderFilter.value, classId: classFilter.value, limit: pageSize.value });
   }, 400);
 };
 
 const handleFilter = () => {
-  adminStore.fetchStudents({ search: searchInput.value, page: 1, status: statusFilter.value, gender: genderFilter.value, limit: pageSize.value });
+  adminStore.fetchStudents({ search: searchInput.value, page: 1, status: statusFilter.value, gender: genderFilter.value, classId: classFilter.value, limit: pageSize.value });
 };
 
 const changePage = (page: number) => {
-  adminStore.fetchStudents({ page, status: statusFilter.value, search: searchInput.value, gender: genderFilter.value, limit: pageSize.value });
+  adminStore.fetchStudents({ page, status: statusFilter.value, search: searchInput.value, gender: genderFilter.value, classId: classFilter.value, limit: pageSize.value });
 };
 
 const changePageSize = (size: number) => {
   pageSize.value = size;
-  adminStore.fetchStudents({ search: searchInput.value, page: 1, status: statusFilter.value, gender: genderFilter.value, limit: size });
+  adminStore.fetchStudents({ search: searchInput.value, page: 1, status: statusFilter.value, gender: genderFilter.value, classId: classFilter.value, limit: size });
 };
 
 // ── Deactivate / reactivate ──
@@ -309,6 +259,7 @@ const changePageSize = (size: number) => {
 // admins switch them to "inactive" instead.
 const togglingId = ref<number | null>(null);
 const dialog = useDialog();
+const toast = useToast();
 
 const setStatus = async (student: Student, status: 'active' | 'inactive') => {
   togglingId.value = student.studentId;
@@ -326,12 +277,14 @@ const toggleActive = async (student: Student) => {
       message: t('students.deactivate_confirm', { name: studentName(student) }),
       confirmLabel: t('common.deactivate'),
       tone: 'danger',
+      successMessage: t('toast.deactivated', { name: t('entity.student') }),
       onConfirm: () => setStatus(student, 'inactive'),
     });
     return;
   }
   try {
     await setStatus(student, 'active');
+    toast.success(t('toast.activated', { name: t('entity.student') }));
   } catch (err) {
     dialog.error(getErrorMessage(err, 'Failed to update student status'));
   }

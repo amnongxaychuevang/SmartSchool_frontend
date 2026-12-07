@@ -2,37 +2,11 @@
   <div class="flex flex-col gap-6">
     <!-- Header + Search -->
     <div class="flex flex-col sm:flex-row sm:items-center gap-4">
-      <SearchInput v-model="searchInput" class="flex-1 max-w-md" :placeholder="$t('parents.search')" @input="handleSearch" @clear="clearSearch" />
+      <SearchInput v-model="searchInput" class="w-full sm:w-80" :placeholder="$t('parents.search')" @input="handleSearch" @clear="clearSearch" />
       <div class="flex flex-1 flex-wrap items-center gap-3">
-        <!-- Status Dropdown Menu -->
-        <div class="relative z-50">
-          <button
-            :class="[
-              'relative h-9 px-3 border rounded-lg text-sm focus:outline-none flex items-center justify-between min-w-[140px] transition-colors',
-              statusFilter === ''
-                ? 'bg-transparent border-slate-700 text-slate-400 hover:border-slate-600'
-                : 'bg-teal-500/20 border-teal-500/50 text-teal-400'
-            ]"
-            @click="statusDropdownOpen = !statusDropdownOpen">
-            <span>{{ statusText(statusFilter) }}</span>
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 transition-transform" :class="[statusDropdownOpen ? 'rotate-180' : '', statusFilter === '' ? 'text-slate-400' : 'text-teal-400']" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
-          </button>
-
-          <Transition enter-active-class="transition duration-100 ease-out" enter-from-class="transform scale-95 opacity-0" enter-to-class="transform scale-100 opacity-100" leave-active-class="transition duration-75 ease-out" leave-from-class="transform scale-100 opacity-100" leave-to-class="transform scale-95 opacity-0">
-            <div v-if="statusDropdownOpen" class="absolute left-0 top-full mt-2 w-full min-w-[160px] glass-panel !p-1 border border-slate-700 rounded-xl shadow-[0_8px_30px_rgb(0,0,0,0.5)] overflow-hidden z-50">
-              <button
-                v-for="s in STATUS_OPTIONS"
-                :key="s"
-                class="w-full text-left px-4 py-2.5 text-sm transition-colors flex items-center gap-3 rounded-lg"
-                :class="statusFilter === s ? 'bg-teal-500/10 text-teal-400 font-medium' : 'text-slate-300 hover:bg-slate-700/50 hover:text-white'"
-                @click="statusFilter = s; handleFilter(); statusDropdownOpen = false">
-                <div class="w-1.5 h-1.5 rounded-full" :class="statusFilter === s ? 'bg-teal-500' : 'bg-transparent'"/>
-                {{ statusText(s) }}
-              </button>
-            </div>
-          </Transition>
-        </div>
-        <div v-if="statusDropdownOpen" class="fixed inset-0 z-40" @click="statusDropdownOpen = false"/>
+        <AppSelect v-model="statusFilter" class="input-field w-full sm:w-44" :aria-label="$t('common.status')" @change="handleFilter">
+          <option v-for="s in STATUS_OPTIONS" :key="s" :value="s">{{ statusText(s) }}</option>
+        </AppSelect>
 
         <ExportButton path="/parents/export" permission="parents.export" :filters="filters()" file-base="parents" class="ml-auto" :disabled="!adminStore.parentsTotal" />
         <button v-if="canManage" type="button" class="btn-secondary flex items-center gap-1.5" @click="importModalOpen = true">
@@ -166,7 +140,6 @@ useHead({ title: () => `${t('parents.page_title')} — EduSmart Admin` });
 
 const searchInput = ref(adminStore.parentsSearch);
 const statusFilter = ref(adminStore.parentsStatus);
-const statusDropdownOpen = ref(false);
 const STATUS_OPTIONS = ['', 'active', 'inactive'];
 let searchTimeout: ReturnType<typeof setTimeout>;
 
@@ -228,6 +201,7 @@ const changePageSize = (size: number) => {
 // Accounts are never deleted: their top-up, leave and audit history must stay.
 const togglingId = ref<number | null>(null);
 const dialog = useDialog();
+const toast = useToast();
 
 const setActive = async (parent: Parent, isActive: boolean) => {
   togglingId.value = parent.parentId;
@@ -245,12 +219,14 @@ const toggleActive = async (parent: Parent) => {
       message: t('common.deactivate_confirm', { name: parentName(parent) }),
       confirmLabel: t('common.deactivate'),
       tone: 'danger',
+      successMessage: t('toast.deactivated', { name: t('entity.parent') }),
       onConfirm: () => setActive(parent, false),
     });
     return;
   }
   try {
     await setActive(parent, true);
+    toast.success(t('toast.activated', { name: t('entity.parent') }));
   } catch (err) {
     dialog.error(getErrorMessage(err, 'Failed to update status'));
   }

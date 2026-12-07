@@ -63,7 +63,8 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits(['update:modelValue', 'saved']);
-const { locale } = useI18n();
+const { t, locale } = useI18n();
+const toast = useToast();
 
 const saving = ref(false);
 const error = ref('');
@@ -95,6 +96,7 @@ const create = async () => {
     });
     closeModal();
     emit('saved');
+    toast.success(t('toast.created', { name: t('entity.class_subject') }));
   } catch (err) {
     error.value = errorMessage(err, 'Failed to assign');
   } finally {

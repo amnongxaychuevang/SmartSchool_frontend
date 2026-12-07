@@ -46,7 +46,7 @@
 
     <!-- Filters (Under 4 cards) -->
     <div class="flex flex-col sm:flex-row sm:items-center gap-4">
-      <SearchInput v-model="searchInput" class="flex-1 max-w-md" :placeholder="$t('fees_admin.search')" @input="handleSearch" @clear="clearSearch" />
+      <SearchInput v-model="searchInput" class="w-full sm:w-80" :placeholder="$t('fees_admin.search')" @input="handleSearch" @clear="clearSearch" />
       <AppSelect
         v-model="statusFilter"
         class="input-field w-full sm:w-44"
@@ -81,6 +81,7 @@
             <tr>
               <th class="w-12 text-center whitespace-nowrap">#</th>
               <th class="whitespace-nowrap">{{ $t("fees_admin.col_invoice") }}</th>
+              <th class="w-10 whitespace-nowrap" />
               <th class="whitespace-nowrap">{{ $t("fees_admin.col_student") }}</th>
               <th class="whitespace-nowrap">{{ $t("fees_admin.col_class") }}</th>
               <th class="whitespace-nowrap">{{ $t("fees_admin.col_fee_type") }}</th>
@@ -100,7 +101,13 @@
               <td class="font-mono text-xs whitespace-nowrap">
                 {{ inv.invoiceNo }}
               </td>
-              <td class="font-semibold text-xs whitespace-nowrap">{{ studentName(inv) }}</td>
+              <td class="whitespace-nowrap">
+                <PersonAvatar :name="studentName(inv)" :photo-url="inv.student && inv.student.photoUrl" size="sm" />
+              </td>
+              <td class="whitespace-nowrap">
+                <p class="text-xs font-semibold leading-tight">{{ studentName(inv) }}</p>
+                <p v-if="inv.student && inv.student.studentCode" class="text-[10px] text-ink-muted font-mono tnum leading-tight mt-0.5">{{ inv.student.studentCode }}</p>
+              </td>
               <td class="text-ink-muted text-xs whitespace-nowrap">{{ className(inv) || "—" }}</td>
               <td class="text-ink-muted text-xs whitespace-nowrap">{{ feeTypeName(inv) }}</td>
               <td class="text-right font-semibold tnum text-xs whitespace-nowrap">

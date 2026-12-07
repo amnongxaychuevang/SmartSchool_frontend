@@ -662,6 +662,7 @@ const route = useRoute();
 const { t, locale } = useI18n();
 useHead({ title: () => t('nav.payroll') });
 const dialog = useDialog();
+const toast = useToast();
 const f = useFormat();
 const mediaUrl = useMediaUrl();
 
@@ -765,6 +766,7 @@ const updateStatus = async (status: PayrollStatus) => {
   try {
     const ok = await dialog.confirm({
       message: status === 'approved' ? t('payroll.approve_confirm') : t('payroll.paid_confirm'),
+      successMessage: t(status === 'approved' ? 'toast.approved' : 'toast.paid', { name: t('entity.payroll') }),
       onConfirm: () => payrollRepository.updatePeriodStatus(periodId.value, status),
     });
     if (ok) await loadPeriod();
@@ -798,6 +800,7 @@ const saveItem = async () => {
     if (res?.success) {
       editingItem.value = null;
       await loadPeriod();
+      toast.success(t('toast.updated', { name: t('entity.payroll_item') }));
     }
   } catch (error) {
     console.error('Failed to save payroll item:', error);
@@ -826,6 +829,7 @@ const handleFileUpload = async (event: Event, item: PayrollItem) => {
       item.paidAt = res.data.item.paidAt;
       item.paymentStatus = 'paid';
       await loadPeriod();
+      toast.success(t('toast.uploaded', { name: t('entity.transfer_slip') }));
     }
   } catch (error) {
     console.error('Failed to upload slip:', error);
@@ -838,6 +842,7 @@ const deleteItemSlip = async (item: PayrollItem) => {
   const ok = await dialog.confirm({
     message: t('payroll.delete_slip_confirm'),
     tone: 'danger',
+    successMessage: t('toast.deleted', { name: t('entity.transfer_slip') }),
     onConfirm: () => payrollRepository.deleteSlip(item.itemId),
   });
   if (!ok) return;

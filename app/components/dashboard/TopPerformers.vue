@@ -7,6 +7,7 @@
       <h3 class="text-sm font-bold text-white flex items-center gap-2">
         <span class="w-1.5 h-5 bg-amber-500 rounded-full" />
         {{ $t('admin.top_performers') }}
+        <span v-if="monthLabel" class="text-xs font-medium text-ink-muted tnum">· {{ $t('admin.top_performers_month', { m: monthLabel }) }}</span>
       </h3>
       <div class="flex items-center gap-1">
         <template v-if="canScroll">
@@ -41,7 +42,7 @@
     </div>
 
     <LoadingSpinner v-if="loading" size="sm" padding="py-8" />
-    <EmptyState v-else-if="classesData.length === 0" size="sm" />
+    <EmptyState v-else-if="classesData.length === 0" :title="$t('admin.top_performers_empty', { m: monthLabel })" size="sm" />
     <!--
       One card per class (its top 3), side by side. Auto-advances one card every
       few seconds; pauses while hovered/focused/touched, and never under reduced motion.
@@ -98,7 +99,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onBeforeUnmount, watch, nextTick } from 'vue';
+import { ref, computed, onMounted, onBeforeUnmount, watch, nextTick } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useSocket } from '../../composables/useSocket';
 import { adminRepository } from '../../infrastructure/api/AdminRepository';
@@ -107,6 +108,12 @@ const { locale } = useI18n();
 const { topPerformersData } = useSocket();
 const loading = ref(false);
 const classesData = ref<any[]>([]);
+// The ranked month, "YYYY-MM" from the server (last month); shown as MM/YYYY.
+const month = ref('');
+const monthLabel = computed(() => {
+  const [y, m] = month.value.split('-');
+  return y && m ? `${m}/${y}` : '';
+});
 
 const AUTO_MS = 3500;
 const track = ref<HTMLElement | null>(null);
@@ -172,6 +179,7 @@ async function fetchTopPerformers() {
   try {
     const data = await adminRepository.getTopPerformers();
     classesData.value = data.classes || [];
+    month.value = data.month || '';
   } catch (err) {
     console.error('Failed to fetch top performers:', err);
   } finally {
@@ -181,7 +189,8 @@ async function fetchTopPerformers() {
 
 watch(topPerformersData, (newData) => {
   if (newData) {
-    classesData.value = newData.classes;
+    classesData.value = newData.classes || [];
+    if (newData.month) month.value = newData.month;
   }
 });
 

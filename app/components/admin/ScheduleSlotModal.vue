@@ -60,6 +60,7 @@ const emit = defineEmits<{
 
 const { t, locale } = useI18n();
 const dialog = useDialog();
+const toast = useToast();
 
 const isOpen = computed({
   get: () => props.open,
@@ -119,6 +120,7 @@ const save = async () => {
     await academicsRepository.saveSchedule(scheduleId.value, { ...form, roomNumber: form.roomNumber || null });
     isOpen.value = false;
     emit('saved');
+    toast.success(t(scheduleId.value ? 'toast.updated' : 'toast.created', { name: t('entity.schedule') }));
   } catch (err) {
     error.value = errorMessage(err, 'Failed to save');
   } finally {
@@ -132,6 +134,7 @@ const remove = async () => {
     await academicsRepository.deleteSchedule(scheduleId.value);
     isOpen.value = false;
     emit('saved');
+    toast.success(t('toast.deleted', { name: t('entity.schedule') }));
   } catch (err) {
     error.value = errorMessage(err, 'Failed to delete');
   }

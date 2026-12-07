@@ -2,37 +2,11 @@
   <div class="flex flex-col gap-6">
     <!-- Header + Search -->
     <div class="flex flex-col sm:flex-row sm:items-center gap-4">
-      <SearchInput v-model="searchInput" class="flex-1 max-w-md" :placeholder="$t('classes.search_placeholder')" @input="handleSearch" @clear="clearSearch" />
+      <SearchInput v-model="searchInput" class="w-full sm:w-80" :placeholder="$t('classes.search_placeholder')" @input="handleSearch" @clear="clearSearch" />
       <div class="flex flex-1 flex-wrap items-center gap-3">
-        <!-- Academic year Dropdown Menu -->
-        <div class="relative z-50">
-          <button
-            :class="[
-              'relative h-9 px-3 border rounded-lg text-sm focus:outline-none flex items-center justify-between gap-2 min-w-[140px] transition-colors',
-              yearFilter === ''
-                ? 'bg-transparent border-slate-700 text-slate-400 hover:border-slate-600'
-                : 'bg-teal-500/20 border-teal-500/50 text-teal-400'
-            ]"
-            @click="yearDropdownOpen = !yearDropdownOpen">
-            <span class="tnum">{{ yearFilter || $t('classes.all_years') }}</span>
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 transition-transform" :class="[yearDropdownOpen ? 'rotate-180' : '', yearFilter === '' ? 'text-slate-400' : 'text-teal-400']" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
-          </button>
-
-          <Transition enter-active-class="transition duration-100 ease-out" enter-from-class="transform scale-95 opacity-0" enter-to-class="transform scale-100 opacity-100" leave-active-class="transition duration-75 ease-out" leave-from-class="transform scale-100 opacity-100" leave-to-class="transform scale-95 opacity-0">
-            <div v-if="yearDropdownOpen" class="absolute left-0 top-full mt-2 w-max min-w-full glass-panel !p-1 border border-slate-700 rounded-xl shadow-[0_8px_30px_rgb(0,0,0,0.5)] overflow-hidden z-50">
-              <button
-                v-for="y in ['', ...academicYears]"
-                :key="y"
-                class="w-full text-left px-4 py-2.5 text-sm transition-colors flex items-center gap-3 rounded-lg tnum"
-                :class="yearFilter === y ? 'bg-teal-500/10 text-teal-400 font-medium' : 'text-slate-300 hover:bg-slate-700/50 hover:text-white'"
-                @click="yearFilter = y; handleFilter(); yearDropdownOpen = false">
-                <div class="w-1.5 h-1.5 rounded-full" :class="yearFilter === y ? 'bg-teal-500' : 'bg-transparent'"/>
-                {{ y || $t('classes.all_years') }}
-              </button>
-            </div>
-          </Transition>
-        </div>
-        <div v-if="yearDropdownOpen" class="fixed inset-0 z-40" @click="yearDropdownOpen = false"/>
+        <AppSelect v-model="yearFilter" class="input-field w-full sm:w-44" :aria-label="$t('classes.all_years')" @change="handleFilter">
+          <option v-for="y in ['', ...academicYears]" :key="y" :value="y">{{ y || $t('classes.all_years') }}</option>
+        </AppSelect>
 
         <NuxtLink to="/admin/classes/create" class="ml-auto h-9 px-3.5 bg-teal-500 hover:bg-teal-400 !text-white text-sm font-semibold rounded-lg flex items-center gap-2 transition-colors shadow-[0_4px_14px_rgba(20,184,166,0.25)] hover:shadow-[0_6px_20px_rgba(20,184,166,0.4)]">
           <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -132,7 +106,6 @@ useHead({ title: () => `${t('classes.page_title')} — EduSmart Admin` });
 
 const searchInput = ref(adminStore.classesSearch);
 const yearFilter = ref(adminStore.classesYear);
-const yearDropdownOpen = ref(false);
 const academicYears = ref<string[]>([]);
 const pageSize = ref(CLASSES_PER_PAGE);
 let searchTimeout: ReturnType<typeof setTimeout>;
@@ -193,6 +166,7 @@ const confirmDelete = (cls: SchoolClass) => {
     message: t('classes.delete_confirm_msg', { name: className(cls) }),
     confirmLabel: t('common.delete'),
     tone: 'danger',
+    successMessage: t('toast.deleted', { name: t('entity.class') }),
     onConfirm: async () => {
       busyId.value = cls.classId;
       try {

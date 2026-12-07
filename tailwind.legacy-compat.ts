@@ -39,6 +39,8 @@ const onSolidColor = [
   '.bg-warning',
   '.bg-danger',
   '[class*="btn-"]',
+  // Opt-out for custom dark fills (e.g. the login brand panel's gradient)
+  '.on-solid',
 ].join(', ')
 
 export default plugin(({ addBase }) => {

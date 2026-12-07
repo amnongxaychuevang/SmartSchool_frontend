@@ -394,6 +394,7 @@ const route = useRoute();
 const router = useRouter();
 const adminStore = useAdminStore();
 const { locale, t } = useI18n();
+const toast = useToast();
 const L = (en: string, lo: string) => (locale.value === "lo" ? lo : en);
 
 const editId = computed(() => (route.query.id ? Number(route.query.id) : null));
@@ -522,6 +523,7 @@ const handleSubmit = async () => {
     };
     if (editId.value) await adminStore.updateClass(editId.value, payload);
     else await adminStore.createClass(payload);
+    toast.success(t(editId.value ? 'toast.updated' : 'toast.created', { name: t('entity.class') }));
     router.push("/admin/classes");
   } catch (err) {
     errorMsg.value = errorMessage(

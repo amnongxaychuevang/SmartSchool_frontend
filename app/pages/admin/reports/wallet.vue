@@ -23,7 +23,7 @@
 
     <!-- Search + Filters -->
     <div class="flex flex-col sm:flex-row sm:items-center gap-4">
-      <SearchInput v-model="searchQuery" class="flex-1 max-w-md" :placeholder="t('wallet_report.search_placeholder')" @input="handleSearch" @clear="clearSearch" />
+      <SearchInput v-model="searchQuery" class="w-full sm:w-80" :placeholder="t('wallet_report.search_placeholder')" @input="handleSearch" @clear="clearSearch" />
       <div class="flex items-center gap-3">
         <AppSelect v-model="filterStatus" class="input-field w-auto" @change="applyFilter">
           <option value="all">{{ t('wallet_report.all_status') }}</option>
@@ -32,9 +32,6 @@
         </AppSelect>
       </div>
       <div class="flex items-center gap-3 ml-auto">
-        <button class="btn-secondary" @click="refreshData">
-          {{ $t('common.refresh') }}
-        </button>
         <ExportButton path="/reports/wallet/export" permission="reports.export" :filters="{ search: searchQuery, status: filterStatus === 'all' ? '' : filterStatus }" file-base="wallets" />
       </div>
     </div>

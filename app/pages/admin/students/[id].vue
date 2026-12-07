@@ -572,6 +572,7 @@ const form = reactive({
 
 // ── Photo ──
 const dialog = useDialog();
+const toast = useToast();
 const {
   input: photoInput,
   existingUrl: existingPhotoUrl,
@@ -764,6 +765,7 @@ const handleSubmit = async () => {
       );
     }
 
+    toast.success(t('toast.updated', { name: t('entity.student') }));
     if (route.query.edit === 'true') {
       await navigateTo('/admin/students');
       return;

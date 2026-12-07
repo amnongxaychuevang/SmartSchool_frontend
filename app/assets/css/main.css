@@ -25,6 +25,7 @@
     --primary-hover: 30 64 175;   /* #1E40AF */
     --primary-soft: 239 244 255;  /* #EFF4FF */
     --primary-ink: 29 78 216;
+    --brand-gold: 251 191 36;     /* #FBBF24, the tassel of the EduSmart mark */
 
     --success: 6 95 70;           /* #065F46 */
     --success-soft: 236 253 245;
@@ -55,6 +56,7 @@
     --primary-hover: 29 78 216;   /* #1D4ED8 */
     --primary-soft: 23 37 84;     /* #172554 */
     --primary-ink: 147 197 253;   /* #93C5FD */
+    --brand-gold: 251 191 36;     /* #FBBF24 */
 
     --success: 110 231 183;
     --success-soft: 6 45 34;
@@ -235,7 +237,6 @@
 
   .search-bar {
     @apply input-field pl-9 pr-9;
-    border-radius: 0.5rem;
   }
 
   /* ── Stat card (KPI tile) ────────────────────────────── */

@@ -8,12 +8,13 @@ export class LoginUseCase {
 
   async execute(
     phoneOrEmail: string,
-    password: string
+    password: string,
+    rememberMe = false
   ): Promise<{ token: string; refreshToken: string; user: User }> {
     if (!phoneOrEmail || !password) {
       throw new Error('Phone/email and password are required');
     }
 
-    return this.authRepo.login(phoneOrEmail, password);
+    return this.authRepo.login(phoneOrEmail, password, rememberMe);
   }
 }

@@ -54,7 +54,7 @@
 
     <!-- Filters & Action Row -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-      <SearchInput v-model="searchInput" class="flex-1 max-w-md" :placeholder="$t('payroll.search_placeholder')" />
+      <SearchInput v-model="searchInput" class="w-full sm:w-80" :placeholder="$t('payroll.search_placeholder')" />
 
       <div class="flex items-center gap-3 shrink-0 sm:ml-auto">
         <button
@@ -229,6 +229,7 @@ definePageMeta({
 const { t, locale } = useI18n();
 useHead({ title: () => t('nav.payroll') });
 const dialog = useDialog();
+const toast = useToast();
 const router = useRouter();
 const f = useFormat();
 
@@ -326,6 +327,7 @@ const handleGenerate = async () => {
     if (res?.success) {
       showModal.value = false;
       await loadPeriods();
+      toast.success(t('toast.generated', { name: t('entity.payroll_period') }));
       // Redirect to the newly generated period detail
       router.push(`/admin/finance/payroll/${res.data.period.periodId}`);
     }
@@ -348,6 +350,7 @@ const confirmDelete = async (periodId: number) => {
   const ok = await dialog.confirm({
     message: t('payroll.delete_confirm'),
     tone: 'danger',
+    successMessage: t('toast.deleted', { name: t('entity.payroll_period') }),
     onConfirm: () => payrollRepository.deletePeriod(periodId),
   });
   if (ok) await loadPeriods();

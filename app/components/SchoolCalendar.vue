@@ -149,6 +149,7 @@ const props = withDefaults(defineProps<{ editable?: boolean }>(), { editable: fa
 
 const { t, locale } = useI18n();
 const dialog = useDialog();
+const toast = useToast();
 
 const activeTab = ref<'calendar' | 'agenda'>('calendar');
 const TYPES: SchoolEventType[] = ['holiday', 'exam', 'activity', 'meeting', 'other'];
@@ -260,6 +261,7 @@ async function save() {
       descriptionLo: form.descriptionLo || null, descriptionEn: form.descriptionEn || null,
     });
     form.open = false;
+    toast.success(t(form.eventId ? 'toast.updated' : 'toast.created', { name: t('entity.event') }));
     await load();
   } catch (err) {
     form.error = getErrorMessage(err, t('common.error'));
@@ -277,6 +279,7 @@ async function remove() {
     message: t('calendar.delete_msg', { title: form.titleLo || form.titleEn }),
     confirmLabel: t('common.delete'),
     tone: 'danger',
+    successMessage: t('toast.deleted', { name: t('entity.event') }),
     onConfirm: () => calendarRepository.remove(eventId),
   });
   if (ok) await load();

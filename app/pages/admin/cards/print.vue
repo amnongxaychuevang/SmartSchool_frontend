@@ -96,7 +96,7 @@
             <div class="photo-wrapper">
               <img
                 v-if="card.student?.photoUrl"
-                :src="card.student.photoUrl"
+                :src="mediaUrl(card.student.photoUrl) || undefined"
                 alt="Student Photo"
                 class="student-photo"
               >
@@ -204,6 +204,7 @@ import { useFormat } from '../../../composables/useFormat';
 import { generateBarcodeSvg, generateQrCodeSvg } from '../../../utils/barcode';
 import type { Card } from '../../../domain/models/Academics';
 import type { SchoolClass } from '../../../domain/models/SchoolClass';
+const mediaUrl = useMediaUrl();
 
 definePageMeta({ layout: 'admin' });
 

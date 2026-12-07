@@ -412,6 +412,7 @@ onMounted(async () => {
 
 // ── Photo (uploaded after the student is saved, since a new student has no id yet) ──
 const dialog = useDialog();
+const toast = useToast();
 const {
   input: photoInput,
   existingUrl: existingPhotoUrl,
@@ -558,6 +559,7 @@ const handleSubmit = async () => {
         L('The student was saved, but the photo could not be saved: ', 'ບັນທຶກນັກຮຽນແລ້ວ ແຕ່ບັນທຶກຮູບບໍ່ສຳເລັດ: ') + errorMessage(err, ''),
       );
     }
+    toast.success(t(editId.value ? 'toast.updated' : 'toast.created', { name: t('entity.student') }));
     router.push('/admin/students');
   } catch (err) {
     errorMsg.value = errorMessage(err, L('Failed to save student. Please try again.', 'ບັນທຶກບໍ່ສຳເລັດ. ກະລຸນາລອງໃໝ່.'));

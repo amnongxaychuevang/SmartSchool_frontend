@@ -6,7 +6,7 @@ import { getErrorMessage } from '../../utils/errors';
 export const GRADES_PER_PAGE = 20;
 export const NOTIFICATIONS_PER_PAGE = 15;
 export const SUBJECTS_PER_PAGE = 15;
-export const CARDS_PER_PAGE = 15;
+export const CARDS_PER_PAGE = 20;
 
 export const useAcademicsStore = defineStore('academics', {
   state: () => ({
@@ -28,6 +28,7 @@ export const useAcademicsStore = defineStore('academics', {
     cardsPage: 1,
     cardsSearch: '',
     cardsStatusFilter: '',
+    cardsClassId: 0,
     cardsLoading: false,
 
     notifications: [] as AppNotification[],
@@ -149,13 +150,14 @@ export const useAcademicsStore = defineStore('academics', {
     },
 
     // Cards
-    async fetchCards(params?: { search?: string; status?: string; page?: number }) {
+    async fetchCards(params?: { search?: string; status?: string; classId?: number; page?: number }) {
       this.cardsLoading = true;
       if (params?.search !== undefined) this.cardsSearch = params.search;
       if (params?.status !== undefined) this.cardsStatusFilter = params.status;
+      if (params?.classId !== undefined) this.cardsClassId = params.classId;
       if (params?.page !== undefined) this.cardsPage = params.page;
       try {
-        const res = await academicsRepository.getCards({ search: this.cardsSearch, status: this.cardsStatusFilter, page: this.cardsPage, limit: 15 });
+        const res = await academicsRepository.getCards({ search: this.cardsSearch, status: this.cardsStatusFilter, classId: this.cardsClassId || undefined, page: this.cardsPage, limit: CARDS_PER_PAGE });
         this.cards = res.cards;
         this.cardsTotal = res.total;
       } catch (err) {

@@ -2,20 +2,29 @@
   <div class="flex flex-col gap-5">
     <!-- Search, shop (fixed for a seller) + filters + add -->
     <div class="flex flex-wrap items-end gap-3">
-      <SearchInput v-model="search" class="w-full sm:w-64" :placeholder="$t('shop_products.search')" />
+      <SearchInput v-model="search" class="w-full sm:w-80" :placeholder="$t('shop_products.search')" />
       <div v-if="lockedShopId" class="flex flex-col gap-1">
-        <span class="text-xs font-semibold text-ink-muted">{{ $t('pos.your_shop') }}</span>
         <p class="input-field flex items-center gap-2 font-semibold bg-surface-2 min-w-[14rem]">
           <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-ink-subtle shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
           {{ shopLabel(lockedShop) }}
         </p>
       </div>
-      <FormField v-else :label="$t('pos.select_shop')" for="pp-shop" class="min-w-[16rem]">
-        <AppSelect id="pp-shop" v-model.number="shopId" class="input-field" @change="load">
+      <div v-else class="relative min-w-[16rem]">
+        <AppSelect id="pp-shop" v-model.number="shopId" class="input-field" :class="{ 'pr-16': shopId }" :aria-label="$t('pos.select_shop')" @change="load">
           <option :value="0" disabled>{{ $t('pos.choose_shop') }}</option>
           <option v-for="s in shops" :key="s.shopId" :value="s.shopId">{{ shopLabel(s) }}</option>
         </AppSelect>
-      </FormField>
+        <button
+          v-if="shopId"
+          type="button"
+          class="absolute right-8 top-1/2 -translate-y-1/2 w-6 h-6 flex items-center justify-center rounded text-ink-subtle hover:text-ink hover:bg-surface-2"
+          :aria-label="$t('common.clear')"
+          :title="$t('common.clear')"
+          @click="clearShop"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.25" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
 
       <AppSelect v-model="category" class="input-field w-full sm:w-52" :aria-label="$t('shop_products.category')">
         <option v-for="tab in categoryTabs" :key="tab.id" :value="tab.id">{{ tab.id === 'all' ? $t('shop_products.all_categories') : tab.label }}</option>
@@ -28,7 +37,7 @@
 
     <section class="panel overflow-hidden">
       <LoadingSpinner v-if="loading && !products.length" />
-      <EmptyState v-else-if="!shopId" :title="$t('pos.choose_shop')" size="sm" />
+      <EmptyState v-else-if="!shopId" :title="$t('shop_products.pick_shop_products')" size="sm" />
       <EmptyState v-else-if="!filtered.length" :title="products.length ? $t('common.empty') : $t('shop_products.empty')" size="sm" />
       <div v-else class="overflow-x-auto">
         <table class="data-table w-full min-w-max">
@@ -175,6 +184,7 @@ definePageMeta({ layout: 'admin' });
 const { t, locale } = useI18n();
 const f = useFormat();
 const dialog = useDialog();
+const toast = useToast();
 const mediaUrl = useMediaUrl();
 useHead({ title: () => t('shop_products.title') });
 
@@ -222,6 +232,14 @@ const totalPages = computed(() => Math.max(1, Math.ceil(filtered.value.length / 
 const paged = computed(() => filtered.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value));
 watch([search, category, shopId], () => { page.value = 1; });
 watch(totalPages, (n) => { if (page.value > n) page.value = n; });
+
+/** Back to no shop chosen. */
+function clearShop() {
+  shopId.value = 0;
+  products.value = [];
+  categories.value = [];
+  category.value = 'all';
+}
 
 async function load() {
   if (!shopId.value) return;
@@ -298,6 +316,7 @@ async function save() {
       : await financeRepository.createShopProduct(payload);
     if (photoFile.value) await financeRepository.uploadShopProductPhoto(product.productId, photoFile.value, staffShopId.value);
     modal.open = false;
+    toast.success(t(modal.product ? 'toast.updated' : 'toast.created', { name: t('entity.product') }));
     await load();
   } catch (err) {
     modal.error = getErrorMessage(err);
@@ -310,6 +329,7 @@ async function removePhoto() {
   if (!modal.product) return;
   try {
     modal.product = await financeRepository.deleteShopProductPhoto(modal.product.productId, staffShopId.value);
+    toast.success(t('toast.deleted', { name: t('entity.photo') }));
     await load();
   } catch (err) {
     modal.error = getErrorMessage(err);
@@ -321,6 +341,7 @@ function askDelete(p: ShopProduct) {
     message: t('shop_products.delete_confirm', { name: productName(p) }),
     confirmLabel: t('common.delete'),
     tone: 'danger',
+    successMessage: t('toast.deleted', { name: t('entity.product') }),
     onConfirm: async () => {
       await financeRepository.deleteShopProduct(p.productId, staffShopId.value);
       await load();

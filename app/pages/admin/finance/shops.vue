@@ -2,7 +2,7 @@
   <div class="flex flex-col gap-6">
     <!-- Header + Search -->
     <div class="flex flex-col sm:flex-row sm:items-center gap-4">
-      <SearchInput v-model="searchInput" class="flex-1 max-w-md" :placeholder="$t('shops_admin.search')" @input="handleSearch" @clear="handleSearch()" />
+      <SearchInput v-model="searchInput" class="w-full sm:w-80" :placeholder="$t('shops_admin.search')" @input="handleSearch" @clear="handleSearch()" />
       <div class="flex flex-1 flex-wrap items-center gap-3">
         <button
           type="button" class="ml-auto h-9 px-3.5 bg-teal-500 hover:bg-teal-600 dark:hover:bg-teal-400 !text-white text-sm font-semibold rounded-lg flex items-center justify-center gap-2 transition-colors shadow-[0_4px_14px_rgba(20,184,166,0.25)] hover:shadow-[0_6px_20px_rgba(20,184,166,0.4)] disabled:opacity-50 disabled:shadow-none"
@@ -143,6 +143,7 @@ import ShopRentalModal from '../../../components/admin/ShopRentalModal.vue';
 definePageMeta({ layout: 'admin' });
 
 const { t, locale } = useI18n();
+const toast = useToast();
 const format = useFormat();
 useHead({ title: () => t('shops_admin.title') });
 
@@ -186,6 +187,7 @@ async function handleDelete() {
   try {
     await financeStore.deleteShop(del.shop.shopId);
     del.open = false;
+    toast.success(t('toast.deleted', { name: t('entity.shop') }));
   } catch (err) {
     del.error = getErrorMessage(err, t('common.error'));
   } finally {

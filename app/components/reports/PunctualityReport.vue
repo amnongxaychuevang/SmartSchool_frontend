@@ -100,6 +100,7 @@
         :current-page="page"
         :total-pages="totalPages"
         :total="report?.rows.length ?? 0"
+        :page-size="PAGE_SIZE"
         @update:page="page = $event"
       />
     </section>

@@ -171,6 +171,7 @@ const { t, locale } = useI18n();
 const f = useFormat();
 const api = useApiClient();
 const dialog = useDialog();
+const toast = useToast();
 useHead({ title: () => `${t('teacher_behavior.title')} — Teacher Portal` });
 
 const myUserId = computed(() => useAuthStore().user?.userId ?? null);
@@ -287,6 +288,7 @@ const save = async () => {
     }
     formOpen.value = false;
     await load(editing.value ? page.value : 1);
+    toast.success(t(editing.value ? 'toast.updated' : 'toast.created', { name: t('entity.behavior_record') }));
   } catch (err) {
     dialog.error(getErrorMessage(err));
   } finally {
@@ -299,6 +301,7 @@ const remove = (rec: BehaviorRow) => {
     message: t('behavior.confirm_delete'),
     tone: 'danger',
     confirmLabel: t('common.delete'),
+    successMessage: t('toast.deleted', { name: t('entity.behavior_record') }),
     onConfirm: async () => {
       await api(`/behavior/records/${rec.recordId}`, { method: 'DELETE' });
       await load(page.value);

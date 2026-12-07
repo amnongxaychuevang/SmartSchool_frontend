@@ -124,6 +124,7 @@ definePageMeta({ layout: 'parent' });
 const { t, locale } = useI18n();
 const fmt = useFormat();
 const dialog = useDialog();
+const toast = useToast();
 const mediaUrl = useMediaUrl();
 useHead({ title: () => `${t('assignments.title')} — ${t('parentPortal.title')}` });
 
@@ -189,7 +190,7 @@ async function handleFileChange(event: Event) {
 
   try {
     await parentRepository.submitAssignment(assignmentId, selectedChildId.value, file);
-    dialog.success(t('common.saved'));
+    toast.success(t('toast.submitted', { name: t('entity.homework') }));
     await loadChild();
   } catch (err) {
     dialog.error(getErrorMessage(err));

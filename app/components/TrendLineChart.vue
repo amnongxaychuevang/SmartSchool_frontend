@@ -1,9 +1,13 @@
 <template>
   <div class="viz-root flex flex-col gap-3">
-    <div v-if="series.length > 1" class="flex items-center gap-4 flex-wrap">
-      <div v-for="s in series" :key="s.label" class="flex items-center gap-1.5">
-        <span class="inline-block w-3 h-0.5 rounded-full shrink-0" :style="{ backgroundColor: s.color }" />
-        <span class="text-xs text-ink-muted">{{ s.label }}</span>
+    <!-- Optional #title slot shares the row with the legend (legend on the right). -->
+    <div v-if="series.length > 1 || $slots.title" class="flex items-center gap-x-4 gap-y-1 flex-wrap">
+      <slot name="title" />
+      <div v-if="series.length > 1" class="flex items-center gap-4 flex-wrap" :class="$slots.title ? 'ml-auto' : ''">
+        <div v-for="s in series" :key="s.label" class="flex items-center gap-1.5">
+          <span class="inline-block w-3 h-0.5 rounded-full shrink-0" :style="{ backgroundColor: s.color }" />
+          <span class="text-xs text-ink-muted">{{ s.label }}</span>
+        </div>
       </div>
     </div>
 

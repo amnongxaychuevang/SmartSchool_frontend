@@ -23,7 +23,7 @@
     <!-- Search & Filter Row with Action Button on Right Hand Side -->
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
       <div class="flex flex-col sm:flex-row sm:items-center gap-4 flex-1">
-        <SearchInput v-model="searchQuery" class="flex-1 max-w-md" :placeholder="activeTab === 'structures' ? $t('fee_structures.search_placeholder') : $t('fee_structures.search_type_placeholder')" @input="onSearchInput" @clear="clearSearch" />
+        <SearchInput v-model="searchQuery" class="w-full sm:w-80" :placeholder="activeTab === 'structures' ? $t('fee_structures.search_placeholder') : $t('fee_structures.search_type_placeholder')" @input="onSearchInput" @clear="clearSearch" />
 
         <AppSelect
           v-if="activeTab === 'structures'"
@@ -318,11 +318,11 @@ const activeFeeTypes = computed(() => {
 
 // ── Backend Pagination ──
 const structPage = ref(1);
-const structPageSize = ref(10);
+const structPageSize = ref(15);
 const structTotalPages = computed(() => Math.max(1, Math.ceil(financeStore.feeStructuresTotal / structPageSize.value)));
 
 const typePage = ref(1);
-const typePageSize = ref(10);
+const typePageSize = ref(15);
 const typeTotalPages = computed(() => Math.max(1, Math.ceil(financeStore.feeTypesTotal / typePageSize.value)));
 
 let searchTimer: ReturnType<typeof setTimeout>;
@@ -398,7 +398,7 @@ const loadTypes = () => {
 type TabId = 'structures' | 'types';
 const route = useRoute();
 const router = useRouter();
-const dialog = useDialog();
+const toast = useToast();
 const activeTab = ref<TabId>(route.query.tab === 'types' ? 'types' : 'structures');
 const selectTab = (id: TabId) => {
   activeTab.value = id;
@@ -448,6 +448,7 @@ async function handleTypeSave() {
       await financeStore.createFeeType(payload);
     }
     typeForm.open = false;
+    toast.success(t(typeForm.editing ? 'toast.updated' : 'toast.created', { name: t('entity.fee_type') }));
   } catch (err) {
     typeForm.error = getErrorMessage(err, t('common.error'));
   } finally {
@@ -465,6 +466,7 @@ async function handleTypeDelete() {
   try {
     await financeStore.deleteFeeType(typeDel.ft.feeTypeId);
     typeDel.open = false;
+    toast.success(t('toast.deleted', { name: t('entity.fee_type') }));
   } catch (err) {
     typeDel.error = getErrorMessage(err, t('common.error'));
   } finally {
@@ -503,6 +505,7 @@ async function handleStructSave() {
       await financeStore.createFeeStructure(payload);
     }
     structForm.open = false;
+    toast.success(t(structForm.editing ? 'toast.updated' : 'toast.created', { name: t('entity.fee_structure') }));
   } catch (err) {
     structForm.error = getErrorMessage(err, t('common.error'));
   } finally {
@@ -520,6 +523,7 @@ async function handleStructDelete() {
   try {
     await financeStore.deleteFeeStructure(structDel.structure.feeStructureId);
     structDel.open = false;
+    toast.success(t('toast.deleted', { name: t('entity.fee_structure') }));
   } catch (err) {
     structDel.error = getErrorMessage(err, t('common.error'));
   } finally {
@@ -536,7 +540,7 @@ async function handleGenerate() {
   try {
     const result = await financeStore.generateInvoices(gen.structureId);
     gen.open = false;
-    dialog.success(t('fee_structures.generate_result', { created: result.created, existing: result.alreadyBilled }));
+    toast.success(t('fee_structures.generate_result', { created: result.created, existing: result.alreadyBilled }));
   } catch (err) {
     gen.error = getErrorMessage(err, t('common.error'));
   } finally {

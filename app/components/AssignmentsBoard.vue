@@ -281,6 +281,7 @@ const { t, locale } = useI18n();
 const f = useFormat();
 const api = useApiClient();
 const dialog = useDialog();
+const toast = useToast();
 const mediaUrl = useMediaUrl();
 
 const rows = ref<AssignmentRow[]>([]);
@@ -346,7 +347,7 @@ const saveGrade = async (submissionId: number) => {
       const res = await api<ApiResponse<SubmissionsResponse>>(`/assignments/${currentAssignment.value.assignmentId}/submissions`);
       submissionsData.value = res.data;
     }
-    dialog.success(t('common.saved'));
+    toast.success(t('toast.saved', { name: t('entity.score') }));
   } catch (err) {
     dialog.error(getErrorMessage(err));
   } finally {
@@ -438,6 +439,7 @@ const save = async () => {
     }
     formOpen.value = false;
     await load(editingId.value ? page.value : 1);
+    toast.success(t(editingId.value ? 'toast.updated' : 'toast.created', { name: t('entity.assignment') }));
   } catch (err) {
     dialog.error(getErrorMessage(err));
   } finally {
@@ -450,6 +452,7 @@ const remove = (a: AssignmentRow) => {
     message: t('assignments.confirm_delete', { title: a.title }),
     tone: 'danger',
     confirmLabel: t('common.delete'),
+    successMessage: t('toast.deleted', { name: t('entity.assignment') }),
     onConfirm: async () => {
       await api(`/assignments/${a.assignmentId}`, { method: 'DELETE' });
       await load(page.value);

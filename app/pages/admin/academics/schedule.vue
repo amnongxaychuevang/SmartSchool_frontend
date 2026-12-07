@@ -1,70 +1,14 @@
 <template>
   <div class="flex flex-col gap-6">
     <div class="flex flex-col sm:flex-row sm:items-center gap-4">
-      <SearchInput v-model="searchInput" class="flex-1 max-w-md" :placeholder="$t('schedule_admin.search_placeholder')" />
+      <SearchInput v-model="searchInput" class="w-full sm:w-80" :placeholder="$t('schedule_admin.search_placeholder')" />
       <div class="flex flex-1 flex-wrap items-center gap-3">
-        <!-- Term Dropdown Menu -->
-        <div class="relative z-50">
-          <button
-            :class="[
-              'relative h-9 px-3 border rounded-lg text-sm focus:outline-none flex items-center justify-between min-w-[200px] transition-colors',
-              !termId
-                ? 'bg-transparent border-slate-700 text-slate-400 hover:border-slate-600'
-                : 'bg-teal-500/20 border-teal-500/50 text-teal-400'
-            ]"
-            @click="termDropdownOpen = !termDropdownOpen">
-            <span>{{ termId && selectedTerm ? (selectedTerm.academicYear + ' · ' + (locale === 'lo' ? selectedTerm.termNameLo : selectedTerm.termNameEn) + (selectedTerm.status === 'active' ? ' ●' : '')) : $t('schedule_admin.select_term') }}</span>
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 transition-transform ml-2 shrink-0" :class="[termDropdownOpen ? 'rotate-180' : '', !termId ? 'text-slate-400' : 'text-teal-400']" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
-          </button>
-          
-          <Transition enter-active-class="transition duration-100 ease-out" enter-from-class="transform scale-95 opacity-0" enter-to-class="transform scale-100 opacity-100" leave-active-class="transition duration-75 ease-out" leave-from-class="transform scale-100 opacity-100" leave-to-class="transform scale-95 opacity-0">
-            <div v-if="termDropdownOpen" class="absolute left-0 top-full mt-2 w-max min-w-full glass-panel !p-1 border border-slate-700 rounded-xl shadow-[0_8px_30px_rgb(0,0,0,0.5)] overflow-hidden z-50">
-              <button
-                v-for="term in terms"
-                :key="term.termId"
-                class="w-full text-left px-4 py-2.5 text-sm transition-colors flex items-center gap-3 rounded-lg whitespace-nowrap"
-                :class="termId === term.termId ? 'bg-teal-500/10 text-teal-400 font-medium' : 'text-slate-300 hover:bg-slate-700/50 hover:text-white'"
-                @click="termId = term.termId; onTermChange(); termDropdownOpen = false">
-                <div class="w-1.5 h-1.5 rounded-full shrink-0" :class="termId === term.termId ? 'bg-teal-500' : 'bg-transparent'"/>
-                {{ term.academicYear }} · {{ locale === 'lo' ? term.termNameLo : term.termNameEn }}{{ term.status === 'active' ? ' ●' : '' }}
-              </button>
-            </div>
-          </Transition>
-        </div>
-        <div v-if="termDropdownOpen" class="fixed inset-0 z-40" @click="termDropdownOpen = false"/>
-
-        <!-- Class Dropdown Menu -->
-        <div class="relative z-50">
-          <button
-            :class="[
-              'relative h-9 px-3 border rounded-lg text-sm focus:outline-none flex items-center justify-between min-w-[140px] transition-colors',
-              !classId
-                ? 'bg-transparent border-slate-700 text-slate-400 hover:border-slate-600'
-                : 'bg-teal-500/20 border-teal-500/50 text-teal-400'
-            ]"
-            @click="classDropdownOpen = !classDropdownOpen">
-            <span>{{ classId ? nameOf(termClasses.find(c => c.classId === classId) || {}, 'className') : $t('schedule_admin.select_class') }}</span>
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 transition-transform ml-2 shrink-0" :class="[classDropdownOpen ? 'rotate-180' : '', !classId ? 'text-slate-400' : 'text-teal-400']" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
-          </button>
-          
-          <Transition enter-active-class="transition duration-100 ease-out" enter-from-class="transform scale-95 opacity-0" enter-to-class="transform scale-100 opacity-100" leave-active-class="transition duration-75 ease-out" leave-from-class="transform scale-100 opacity-100" leave-to-class="transform scale-95 opacity-0">
-            <div v-if="classDropdownOpen" class="absolute left-0 top-full mt-2 w-max min-w-full glass-panel !p-1 border border-slate-700 rounded-xl shadow-[0_8px_30px_rgb(0,0,0,0.5)] overflow-hidden z-50 max-h-[300px] overflow-y-auto custom-scrollbar">
-              <button
-                v-for="c in termClasses"
-                :key="c.classId"
-                class="w-full text-left px-4 py-2.5 text-sm transition-colors flex items-center gap-3 rounded-lg whitespace-nowrap"
-                :class="classId === c.classId ? 'bg-teal-500/10 text-teal-400 font-medium' : 'text-slate-300 hover:bg-slate-700/50 hover:text-white'"
-                @click="classId = c.classId; load(); classDropdownOpen = false">
-                <div class="w-1.5 h-1.5 rounded-full shrink-0" :class="classId === c.classId ? 'bg-teal-500' : 'bg-transparent'"/>
-                {{ nameOf(c, 'className') }}
-              </button>
-              <div v-if="termClasses.length === 0" class="px-4 py-3 text-sm text-slate-500 text-center whitespace-nowrap">
-                {{ $t('schedule_admin.no_classes') }}
-              </div>
-            </div>
-          </Transition>
-        </div>
-        <div v-if="classDropdownOpen" class="fixed inset-0 z-40" @click="classDropdownOpen = false"/>
+        <AppSelect v-model.number="termId" class="input-field w-full sm:w-64" :aria-label="$t('schedule_admin.select_term')" :placeholder="$t('schedule_admin.select_term')" @change="onTermChange">
+          <option v-for="term in terms" :key="term.termId" :value="term.termId">{{ term.academicYear }} · {{ locale === 'lo' ? term.termNameLo : term.termNameEn }}{{ term.status === 'active' ? ' ●' : '' }}</option>
+        </AppSelect>
+        <AppSelect v-model.number="classId" class="input-field w-full sm:w-52" :aria-label="$t('schedule_admin.select_class')" :placeholder="termClasses.length ? $t('schedule_admin.select_class') : $t('schedule_admin.no_classes')" @change="load">
+          <option v-for="c in termClasses" :key="c.classId" :value="c.classId">{{ nameOf(c, 'className') }}</option>
+        </AppSelect>
         <button :disabled="!classId || classSubjects.length === 0" class="ml-auto h-9 px-3.5 bg-teal-500 hover:bg-teal-400 !text-white text-sm font-semibold rounded-lg flex items-center gap-2 transition-colors shadow-[0_4px_14px_rgba(20,184,166,0.25)] hover:shadow-[0_6px_20px_rgba(20,184,166,0.4)] disabled:opacity-50 disabled:shadow-none" @click="openModal()">
           <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
@@ -137,13 +81,10 @@ const classId = ref(0);
 const classSubjects = ref<ClassSubject[]>([]);
 const slots = ref<ScheduleSlot[]>([]);
 const loading = ref(true);
-const termDropdownOpen = ref(false);
-const classDropdownOpen = ref(false);
 
 const searchInput = ref('');
 const searchLower = computed(() => searchInput.value.trim().toLowerCase());
 
-const selectedTerm = computed(() => terms.value.find(t => t.termId === termId.value));
 const termClasses = computed(() => {
   const year = terms.value.find((t) => t.termId === termId.value)?.academicYear;
   return classes.value.filter((c) => !year || c.academicYear === year);

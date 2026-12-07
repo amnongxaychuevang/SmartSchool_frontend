@@ -182,6 +182,7 @@ export interface Invoice {
     studentCode: string;
     fullNameEn: string;
     fullNameLo: string;
+    photoUrl?: string | null;
     class?: { classId: number; classNameEn: string; classNameLo: string } | null;
   };
   feeStructure?: {

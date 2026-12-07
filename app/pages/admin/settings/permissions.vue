@@ -1,11 +1,10 @@
 <template>
-  <div class="flex flex-col gap-6 page-enter">
+  <div class="flex flex-col gap-6 page-enter lg:h-[calc(100dvh-6rem)]">
     <PageHeader
       :title="$t('settings.permissions_title')"
       :subtitle="$t('settings.permissions_subtitle')"
     >
-      <span v-if="successSave" class="text-xs text-success">{{ $t('settings_ui.permissions_saved') }}</span>
-      <span v-else-if="dirtyRoles.length" class="text-xs text-warning">{{ $t('permissions_ui.unsaved') }}</span>
+      <span v-if="dirtyRoles.length" class="text-xs text-warning">{{ $t('permissions_ui.unsaved') }}</span>
       <button type="button" class="btn-secondary" @click="openCreate">{{ $t('permissions_ui.new_role') }}</button>
       <button type="button" class="btn-primary" :disabled="saving || !dirtyRoles.length" @click="savePermissions">
         <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
@@ -22,29 +21,23 @@
     <LoadingSpinner v-if="loading" />
 
     <template v-else-if="matrixRoles.length">
-      <div class="panel overflow-auto max-h-[70vh]">
+      <!-- On a large screen the table fills the rest of the viewport and scrolls inside -->
+      <div class="panel overflow-auto max-h-[70vh] lg:max-h-none lg:flex-1 lg:min-h-0">
         <table class="data-table w-full">
           <thead class="sticky top-0 z-10 bg-surface">
             <tr>
               <th class="sticky left-0 z-20 bg-surface min-w-[240px]">{{ $t('permissions_ui.permission') }}</th>
               <th v-for="role in matrixRoles" :key="role.roleId" class="text-center min-w-[120px] normal-case tracking-normal">
-                <div class="flex flex-col items-center gap-0.5">
-                  <span class="inline-flex items-center justify-center gap-1 text-xs font-bold text-ink">
-                    <svg v-if="role.isSystem" xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 text-ink-subtle shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" :aria-label="$t('permissions_ui.built_in')">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-                    </svg>
-                    <span>{{ roleName(role) }}</span>
-                  </span>
-                  <div class="inline-flex items-center justify-center gap-1">
-                    <span class="text-[11px] font-normal text-ink-subtle tnum">{{ $t('settings.users_count', { count: role.userCount }) }}</span>
-                    <IconButton v-if="!role.isSystem" icon="delete" size="sm" :label="role.userCount > 0 ? $t('permissions_ui.delete_in_use') : $t('common.delete')" :disabled="role.userCount > 0" @click="confirmDelete(role)" />
-                  </div>
+                <!-- Role name, then its delete button on the same line. A role still in use cannot be deleted; its button says so -->
+                <div class="inline-flex items-center justify-center gap-1">
+                  <span class="text-xs font-bold text-ink">{{ roleName(role) }}</span>
+                  <IconButton v-if="!role.isSystem" icon="delete" size="sm" :label="role.userCount > 0 ? $t('permissions_ui.delete_in_use') : $t('common.delete')" :disabled="role.userCount > 0" @click="confirmDelete(role)" />
                 </div>
               </th>
             </tr>
           </thead>
           <tbody>
-            <template v-for="(keys, group) in groups" :key="group">
+            <template v-for="(keys, group) in visibleGroups" :key="group">
               <tr class="bg-surface-2">
                 <td :colspan="matrixRoles.length + 1" class="sticky left-0 text-[11px] font-bold uppercase tracking-wide text-primary">
                   {{ $t(`permissions_ui.groups.${group}`) }}
@@ -67,11 +60,6 @@
           </tbody>
         </table>
       </div>
-
-      <p class="text-xs text-ink-muted">
-        {{ $t('permissions_ui.admin_all') }}
-        <template v-if="portalRoles.length">{{ $t('permissions_ui.portal_roles_note', { roles: portalRoles.map(roleName).join(', ') }) }}</template>
-      </p>
     </template>
 
     <!-- New staff role -->
@@ -102,6 +90,7 @@ import type { Role } from '../../../domain/models/School';
 import type { ApiResponse } from '../../../infrastructure/api/types';
 import { useApiClient } from '../../../infrastructure/api/apiClient';
 import { API_ENDPOINTS } from '../../../infrastructure/api/endpoints';
+import { useModulesStore } from '../../../application/stores/modules';
 
 interface RoleAccess extends Role {
   isSystem: boolean;
@@ -115,6 +104,7 @@ useHead({ title: () => t('page_titles.permissions') });
 
 const api = useApiClient();
 const dialog = useDialog();
+const toast = useToast();
 
 const roles = ref<RoleAccess[]>([]);
 const groups = ref<Record<string, string[]>>({});
@@ -124,12 +114,18 @@ const loading = ref(true);
 const loadError = ref('');
 const saving = ref(false);
 const saveError = ref('');
-const successSave = ref(false);
+
+// Permissions of modules the school turned off are left out (kept on the roles as they are).
+const modulesStore = useModulesStore();
+const visibleGroups = computed(() => Object.fromEntries(
+  Object.entries(groups.value)
+    .map(([group, keys]) => [group, keys.filter((k) => modulesStore.permissionEnabled(k))] as const)
+    .filter(([, keys]) => keys.length > 0),
+));
 
 // Teacher and parent portals are scoped by role, not by permission, so only
 // admin-portal roles belong in the matrix.
 const matrixRoles = computed(() => roles.value.filter((r) => (r.portal ?? 'admin') === 'admin'));
-const portalRoles = computed(() => roles.value.filter((r) => r.portal && r.portal !== 'admin'));
 
 const roleName = (role: Role) => (locale.value === 'lo' ? role.nameLo : role.nameEn) || role.code;
 // i18n keys cannot contain dots, so "students.view" is stored as "students_view".
@@ -142,7 +138,6 @@ const toggle = (role: RoleAccess, key: string) => {
   if (next.has(key)) next.delete(key);
   else next.add(key);
   drafts.value = { ...drafts.value, [role.roleId]: next };
-  successSave.value = false;
 };
 
 const dirtyRoles = computed(() =>
@@ -182,8 +177,7 @@ const savePermissions = async () => {
       role.permissions = permissions;
     }
     drafts.value = {};
-    successSave.value = true;
-    setTimeout(() => { successSave.value = false; }, 3000);
+    toast.success(t('settings_ui.permissions_saved'));
   } catch (err) {
     saveError.value = getErrorMessage(err, t('settings_ui.save_error'));
   } finally {
@@ -226,6 +220,7 @@ const confirmDelete = (role: RoleAccess) => {
     message: t('permissions_ui.delete_confirm', { name: roleName(role) }),
     confirmLabel: t('common.delete'),
     tone: 'danger',
+    successMessage: t('toast.deleted', { name: t('entity.role') }),
     onConfirm: async () => {
       await api(`${API_ENDPOINTS.roles.list}/${role.roleId}`, { method: 'DELETE' });
       roles.value = roles.value.filter((r) => r.roleId !== role.roleId);

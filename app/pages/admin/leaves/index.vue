@@ -2,9 +2,13 @@
   <div class="flex flex-col gap-6">
     <!-- Header + Search / Filters -->
     <div class="flex flex-col sm:flex-row sm:items-center gap-4">
-      <SearchInput v-model="search" class="flex-1 max-w-md" :placeholder="$t('leave_admin.search_ph')" :aria-label="$t('leave_admin.search_ph')" @input="onSearch" @clear="load(1)" />
+      <SearchInput v-model="search" class="w-full sm:w-80" :placeholder="$t('leave_admin.search_ph')" :aria-label="$t('leave_admin.search_ph')" @input="onSearch" @clear="load(1)" />
       <AppSelect v-model="status" class="input-field w-full sm:w-44" :aria-label="$t('leave_admin.col_status')" @change="load(1)">
         <option v-for="opt in statusOptions" :key="opt.id" :value="opt.id">{{ opt.label }}</option>
+      </AppSelect>
+      <AppSelect v-model.number="classFilter" class="input-field w-full sm:w-52" :aria-label="$t('card_print.all_classes')" @change="load(1)">
+        <option :value="0">{{ $t('card_print.all_classes') }}</option>
+        <option v-for="c in classes" :key="c.classId" :value="c.classId">{{ pick(c.classNameLo, c.classNameEn) }}</option>
       </AppSelect>
     </div>
 
@@ -18,7 +22,6 @@
               <th class="w-10 text-center whitespace-nowrap">#</th>
               <th class="w-10 whitespace-nowrap" />
               <th class="whitespace-nowrap">{{ $t('leave_admin.col_student') }}</th>
-              <th class="whitespace-nowrap">{{ $t('cards_admin.col_student_code') }}</th>
               <th class="whitespace-nowrap">{{ $t('leave_admin.col_class') }}</th>
               <th class="whitespace-nowrap">{{ $t('leave_admin.col_parent') }}</th>
               <th class="whitespace-nowrap">{{ $t('common.phone') }}</th>
@@ -27,6 +30,7 @@
               <th class="whitespace-nowrap">{{ $t('leave_admin.col_reason') }}</th>
               <th class="whitespace-nowrap">{{ $t('leave_admin.col_requested') }}</th>
               <th class="whitespace-nowrap">{{ $t('leave_admin.col_status') }}</th>
+              <th class="whitespace-nowrap">{{ $t('leave_admin.col_decided_by') }}</th>
               <th class="text-right whitespace-nowrap">{{ $t('leave_admin.col_actions') }}</th>
             </tr>
           </thead>
@@ -38,9 +42,7 @@
               </td>
               <td class="whitespace-nowrap">
                 <p class="text-xs font-semibold leading-tight">{{ pick(req.student.fullNameLo, req.student.fullNameEn) }}</p>
-              </td>
-              <td class="whitespace-nowrap text-xs text-ink-muted font-mono tnum">
-                {{ req.student.studentCode }}
+                <p class="text-[10px] text-ink-muted font-mono tnum leading-tight mt-0.5">{{ req.student.studentCode }}</p>
               </td>
               <td class="whitespace-nowrap text-xs text-ink-muted">
                 {{ classOf(req) || '—' }}
@@ -64,8 +66,8 @@
               <td class="text-xs text-ink-muted whitespace-nowrap tnum">{{ f.dateTime(req.requestedAt) }}</td>
               <td class="whitespace-nowrap">
                 <StatusBadge :status="req.status" />
-                <p v-if="req.approver" class="text-[10px] text-ink-subtle mt-0.5">{{ pick(req.approver.fullNameLo, req.approver.fullNameEn) }}</p>
               </td>
+              <td class="text-xs whitespace-nowrap" :class="req.approver ? '' : 'text-ink-subtle'">{{ req.approver ? pick(req.approver.fullNameLo, req.approver.fullNameEn) : '—' }}</td>
               <td class="text-right whitespace-nowrap">
                 <template v-if="req.status === 'pending'">
                   <div class="inline-flex items-center gap-1.5">
@@ -117,6 +119,8 @@ import { ref, computed, onMounted } from 'vue';
 import { useApiClient } from '../../../infrastructure/api/apiClient';
 import { API_ENDPOINTS } from '../../../infrastructure/api/endpoints';
 import type { ApiResponse } from '../../../infrastructure/api/types';
+import { adminRepository } from '../../../infrastructure/api/AdminRepository';
+import type { SchoolClass } from '../../../domain/models/SchoolClass';
 
 interface LeaveRow {
   leaveId: number;
@@ -146,6 +150,8 @@ const requests = ref<LeaveRow[]>([]);
 const loading = ref(false);
 const status = ref<StatusTab>(queryFilter('status', ['pending', 'approved', 'rejected', 'all'] as const, 'all'));
 const search = ref('');
+const classFilter = ref(0);
+const classes = ref<SchoolClass[]>([]);
 const page = ref(1);
 const pageSize = ref(15);
 const total = ref(0);
@@ -172,6 +178,7 @@ const load = async (toPage = 1) => {
     const query = new URLSearchParams({ page: String(toPage), limit: String(pageSize.value) });
     if (status.value !== 'all') query.set('status', status.value);
     if (search.value.trim()) query.set('search', search.value.trim());
+    if (classFilter.value) query.set('classId', String(classFilter.value));
     const res = await api<ApiResponse<{ requests: LeaveRow[]; total: number; page: number }>>(`${API_ENDPOINTS.leaveRequests.list}?${query}`);
     requests.value = res.data.requests;
     total.value = res.data.total;
@@ -194,6 +201,7 @@ const decide = (req: LeaveRow, decision: 'approved' | 'rejected') => {
     message: t(decision === 'approved' ? 'leave_ui.confirm_approve' : 'leave_ui.confirm_reject'),
     confirmLabel: t(decision === 'approved' ? 'leave_admin.approve' : 'leave_admin.reject'),
     tone: decision === 'approved' ? 'primary' : 'danger',
+    successMessage: t(decision === 'approved' ? 'toast.approved' : 'toast.rejected', { name: t('entity.leave_request') }),
     onConfirm: async () => {
       await api(`${API_ENDPOINTS.leaveRequests.list}/${req.leaveId}/status`, { method: 'PUT', body: { status: decision } });
       await load(page.value);
@@ -201,5 +209,12 @@ const decide = (req: LeaveRow, decision: 'approved' | 'rejected') => {
   });
 };
 
-onMounted(() => load(1));
+onMounted(async () => {
+  load(1);
+  try {
+    classes.value = (await adminRepository.getClasses({ limit: 100 })).classes || [];
+  } catch {
+    // The class filter is optional; the list works without it.
+  }
+});
 </script>

@@ -334,7 +334,7 @@ export const adminRepository = {
   },
 
   async getTopPerformers() {
-    const res = await useApiClient()<ApiResponse<{ classes: any[] }>>(API_ENDPOINTS.dashboard.topPerformers, { method: 'GET' });
+    const res = await useApiClient()<ApiResponse<{ month: string; classes: any[] }>>(API_ENDPOINTS.dashboard.topPerformers, { method: 'GET' });
     return res.data;
   },
 

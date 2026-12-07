@@ -1,5 +1,6 @@
 import { shallowReactive } from 'vue';
 import { getErrorMessage } from '../utils/errors';
+import { useToast } from './useToast';
 
 export type DialogType = 'success' | 'error' | 'warning' | 'info' | 'confirm';
 
@@ -11,6 +12,8 @@ export interface ConfirmOptions {
   tone?: 'primary' | 'danger';
   /** Runs inside the dialog: shows a spinner, and on failure keeps it open with the error. */
   onConfirm?: () => Promise<unknown>;
+  /** Shown as a self-closing toast once onConfirm has succeeded, e.g. "Deleted". */
+  successMessage?: string;
 }
 
 interface DialogState extends ConfirmOptions {
@@ -31,7 +34,7 @@ function show(type: DialogType, options: ConfirmOptions): Promise<boolean> {
   state.resolve?.(false);
   return new Promise((resolve) => {
     Object.assign(state, {
-      title: undefined, confirmLabel: undefined, cancelLabel: undefined, tone: undefined, onConfirm: undefined,
+      title: undefined, confirmLabel: undefined, cancelLabel: undefined, tone: undefined, onConfirm: undefined, successMessage: undefined,
       ...options, type, open: true, busy: false, error: '', resolve,
     });
   });
@@ -52,7 +55,9 @@ async function accept() {
   try {
     await state.onConfirm();
     state.busy = false;
+    const done = state.successMessage;
     close(true);
+    if (done) useToast().success(done);
   } catch (err) {
     state.error = getErrorMessage(err);
     state.busy = false;
