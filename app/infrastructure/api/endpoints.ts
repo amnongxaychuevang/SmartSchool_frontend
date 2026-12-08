@@ -4,6 +4,8 @@ export const API_ENDPOINTS = {
   auth: {
     login: '/auth/login',
     me: '/auth/me',
+    myPhoto: '/auth/me/photo',
+    myDetails: '/auth/me/details',
     logout: '/auth/logout',
     refresh: '/auth/refresh',
     changePassword: '/auth/change-password',
@@ -58,6 +60,8 @@ export const API_ENDPOINTS = {
     scanManual: '/attendance/scan/manual',
     scansToday: '/attendance/scans/today',
     daily: '/attendance/daily',
+    periods: '/attendance/periods',
+    period: (scheduleId: number) => `/attendance/periods/${scheduleId}`,
     autoAbsenceRun: '/attendance/auto-absence/run',
   },
   wallets: {
@@ -94,7 +98,8 @@ export const API_ENDPOINTS = {
   },
   grades: {
     list: '/grades',
-    types: '/grade-types'
+    types: '/grade-types',
+    sheet: '/grades/sheet'
   },
   cards: {
     list: '/cards'
@@ -173,6 +178,7 @@ export const API_ENDPOINTS = {
   chat: {
     conversations: '/chat/conversations',
     messages: (id: number | string) => `/chat/conversations/${id}/messages`,
+    attachments: (id: number | string) => `/chat/conversations/${id}/attachments`,
     markRead: (id: number | string) => `/chat/conversations/${id}/read`,
     contacts: '/chat/contacts',
   },

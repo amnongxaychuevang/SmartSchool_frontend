@@ -61,7 +61,7 @@
               </td>
               <td class="max-w-xs">
                 <p class="text-xs line-clamp-1 whitespace-normal leading-tight" :title="req.reason || ''">{{ req.reason || '—' }}</p>
-                <a v-if="req.documentUrl" :href="req.documentUrl" target="_blank" rel="noopener" class="text-[11px] text-primary-ink hover:underline">{{ $t('common.view_document') }}</a>
+                <a v-if="req.documentUrl" :href="mediaUrl(req.documentUrl) || undefined" target="_blank" rel="noopener" class="text-[11px] text-primary-ink hover:underline">{{ $t('common.view_document') }}</a>
               </td>
               <td class="text-xs text-ink-muted whitespace-nowrap tnum">{{ f.dateTime(req.requestedAt) }}</td>
               <td class="whitespace-nowrap">
@@ -141,6 +141,7 @@ type StatusTab = 'pending' | 'approved' | 'rejected' | 'all';
 
 definePageMeta({ layout: 'admin' });
 const { t, locale } = useI18n();
+const mediaUrl = useMediaUrl();
 const f = useFormat();
 const api = useApiClient();
 const dialog = useDialog();

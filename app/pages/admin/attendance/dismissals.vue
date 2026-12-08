@@ -5,7 +5,7 @@
       <div class="flex flex-wrap items-end gap-3">
         <div class="flex flex-col gap-1">
           <label for="dis-month" class="text-xs font-semibold text-ink-muted">{{ $t('dismissals.month') }}</label>
-          <input id="dis-month" v-model="month" type="month" class="input-field w-44 tnum" @change="load">
+          <MonthInput id="dis-month" v-model="month" class="w-44 tnum" @change="load" />
         </div>
         <div class="flex flex-col gap-1">
           <label for="dis-class" class="text-xs font-semibold text-ink-muted">{{ $t('dismissals.class') }}</label>
@@ -74,10 +74,10 @@
         </FormField>
         <div class="grid grid-cols-2 gap-4">
           <FormField v-slot="{ id }" :label="$t('dismissals.col_date')" required>
-            <input :id="id" v-model="modal.date" type="date" required class="input-field tnum">
+            <DateInput :id="id" v-model="modal.date" required class="tnum" />
           </FormField>
           <FormField v-slot="{ id }" :label="$t('dismissals.col_time')" required>
-            <input :id="id" v-model="modal.dismissedAt" type="time" required class="input-field tnum">
+            <TimeInput :id="id" v-model="modal.dismissedAt" required class="tnum" />
           </FormField>
         </div>
         <FormField v-slot="{ id }" :label="$t('dismissals.col_reason')" required>

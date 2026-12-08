@@ -27,23 +27,25 @@ function setTo(value: string) {
 
 <template>
   <div class="flex items-center gap-1.5">
-    <input
-      type="date"
-      class="input-field w-auto tnum"
-      :value="from"
+    <DateInput
+      class="w-auto"
+      :model-value="from"
       :max="to || max"
+      :placeholder="$t('common.date_from')"
       :aria-label="$t('common.date_from')"
-      @change="setFrom(($event.target as HTMLInputElement).value)"
-    >
+      clearable
+      @update:model-value="setFrom"
+    />
     <span class="text-ink-subtle" aria-hidden="true">–</span>
-    <input
-      type="date"
-      class="input-field w-auto tnum"
-      :value="to"
+    <DateInput
+      class="w-auto"
+      :model-value="to"
       :min="from || undefined"
       :max="max"
+      :placeholder="$t('common.date_to')"
       :aria-label="$t('common.date_to')"
-      @change="setTo(($event.target as HTMLInputElement).value)"
-    >
+      clearable
+      @update:model-value="setTo"
+    />
   </div>
 </template>

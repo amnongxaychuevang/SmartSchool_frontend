@@ -1,12 +1,5 @@
 <template>
-  <div class="flex flex-col gap-6">
-    <PageHeader :title="$t('assignments.title')" :subtitle="$t('assignments.subtitle')">
-      <button type="button" class="btn-primary inline-flex items-center gap-1.5" @click="openForm()">
-        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg>
-        {{ $t('assignments.add') }}
-      </button>
-    </PageHeader>
-
+  <div class="flex flex-col gap-4 lg:gap-6">
     <div class="flex flex-wrap items-end justify-between gap-3">
       <div role="tablist" class="flex gap-6">
         <button
@@ -22,10 +15,14 @@
           {{ tab.label }}
         </button>
       </div>
-      <AppSelect v-model="classFilter" class="input-field w-auto mb-2" :aria-label="$t('assignments.col_class')" @change="load(1)">
-        <option :value="null">{{ $t('assignments.all_classes') }}</option>
-        <option v-for="c in classes" :key="c.classId" :value="c.classId">{{ className(c) }} · {{ c.academicYear }}</option>
-      </AppSelect>
+      <div class="flex items-center gap-3 mb-2">
+        <AppSelect v-model="classFilter" class="input-field w-auto" :aria-label="$t('assignments.col_class')" @change="load(1)">
+          <option :value="null">{{ $t('assignments.all_classes') }}</option>
+          <option v-for="c in classes" :key="c.classId" :value="c.classId">{{ className(c) }} · {{ c.academicYear }}</option>
+        </AppSelect>
+        <!-- Teacher app on a phone: a "+" in the app bar; admin and computers: this button -->
+        <AppBarAction :label="$t('assignments.add')" @click="openForm()" />
+      </div>
     </div>
 
     <section class="panel overflow-hidden">
@@ -100,7 +97,7 @@
             <input id="as-title" v-model.trim="form.title" type="text" class="input-field" required maxlength="200">
           </FormField>
           <FormField :label="$t('assignments.col_due')" required for="as-due">
-            <input id="as-due" v-model="form.dueDate" type="date" class="input-field" required>
+            <DateInput id="as-due" v-model="form.dueDate" required />
           </FormField>
         </div>
         <div>
@@ -118,13 +115,14 @@
     <!-- Submissions & Grading Modal -->
     <AppModal
       :open="submissionsOpen"
+      :size="isApp ? 'md' : 'xl'"
       :title="currentAssignment ? `${currentAssignment.title} — ${$t('assignments.submissions_title')}` : $t('assignments.submissions_title')"
       @update:open="submissionsOpen = $event"
     >
       <div v-if="loadingSubmissions" class="py-8">
         <LoadingSpinner />
       </div>
-      <div v-else-if="submissionsData" class="flex flex-col gap-4 max-w-2xl">
+      <div v-else-if="submissionsData" class="flex flex-col gap-4">
         <!-- Overview summary banner -->
         <div class="grid grid-cols-3 gap-3 p-3 rounded-lg bg-surface-subtle border border-line text-center">
           <div>
@@ -141,8 +139,82 @@
           </div>
         </div>
 
-        <!-- Student submissions list -->
-        <div class="max-h-[60vh] overflow-y-auto divide-y divide-line pr-1">
+        <!-- Computers: one table row per student, graded in place -->
+        <div v-if="!isApp" class="max-h-[60vh] overflow-auto rounded-lg border border-line">
+          <table class="data-table w-full">
+            <thead class="sticky top-0 z-10">
+              <tr>
+                <th class="w-10 text-center">#</th>
+                <th>{{ $t('assignments.col_student') }}</th>
+                <th>{{ $t('common.status') }}</th>
+                <th>{{ $t('assignments.col_file') }}</th>
+                <th class="w-28">{{ $t('assignments.score') }}</th>
+                <th>{{ $t('assignments.feedback') }}</th>
+                <th class="text-right">{{ $t('common.actions') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="(item, i) in submissionsData.students" :key="item.student.studentId">
+                <td class="text-center tnum text-ink-subtle text-xs">{{ i + 1 }}</td>
+                <td>
+                  <span class="flex items-center gap-2.5 min-w-0">
+                    <PersonAvatar :name="studentName(item.student)" :photo-url="item.student.photoUrl ?? undefined" size="xs" />
+                    <span class="min-w-0">
+                      <span class="block text-sm font-semibold text-ink truncate">{{ studentName(item.student) }}</span>
+                      <span class="block text-[11px] text-ink-subtle font-mono">{{ item.student.studentCode }}</span>
+                    </span>
+                  </span>
+                </td>
+                <td class="whitespace-nowrap">
+                  <span :class="SUBMISSION_BADGE[item.status]">{{ $t(`assignments.${item.status}`) }}</span>
+                </td>
+                <td class="whitespace-nowrap">
+                  <a v-if="item.submission" :href="mediaUrl(item.submission.fileUrl) ?? undefined" target="_blank" class="text-xs font-semibold text-primary hover:underline">
+                    {{ $t('assignments.view_file') }}
+                  </a>
+                  <span v-else class="text-ink-subtle">—</span>
+                </td>
+                <td>
+                  <NumberInput
+                    v-if="item.submission"
+                    v-model="gradeForms[item.submission.submissionId]!.score" :decimals="1"
+                    min="0"
+                    :max="item.submission.maxScore || 100"
+                    class="input-field text-sm py-1 w-24"
+                    :placeholder="`0-${item.submission.maxScore || 100}`"
+                    :aria-label="$t('assignments.score')"
+                  />
+                  <span v-else class="text-ink-subtle">—</span>
+                </td>
+                <td>
+                  <input
+                    v-if="item.submission"
+                    v-model.trim="gradeForms[item.submission.submissionId]!.feedback"
+                    type="text"
+                    class="input-field text-sm py-1 min-w-[12rem]"
+                    :placeholder="$t('assignments.feedback_ph')"
+                    :aria-label="$t('assignments.feedback')"
+                  >
+                  <span v-else class="text-ink-subtle">—</span>
+                </td>
+                <td class="text-right">
+                  <button
+                    v-if="item.submission"
+                    type="button"
+                    class="btn-primary text-xs px-3 py-1.5 whitespace-nowrap"
+                    :disabled="gradingId === item.submission.submissionId"
+                    @click="saveGrade(item.submission.submissionId)"
+                  >
+                    {{ gradingId === item.submission.submissionId ? $t('common.loading') : $t('assignments.save_grade') }}
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Phone app: the compact list -->
+        <div v-else class="max-h-[60vh] overflow-y-auto divide-y divide-line pr-1">
           <div v-for="item in submissionsData.students" :key="item.student.studentId" class="py-3 flex flex-col gap-2">
             <div class="flex items-center justify-between gap-3">
               <div class="flex items-center gap-2.5 min-w-0">
@@ -183,16 +255,14 @@
             <div v-if="item.submission" class="ml-9 p-3 rounded-lg bg-surface-subtle border border-line flex flex-col gap-2">
               <div class="flex flex-wrap items-center gap-3">
                 <FormField v-slot="{ id }" class="w-28" :label="$t('assignments.score')">
-                  <input
+                  <NumberInput
                     :id="id"
-                    v-model.number="gradeForms[item.submission.submissionId]!.score"
-                    type="number"
+                    v-model="gradeForms[item.submission.submissionId]!.score" :decimals="1"
                     min="0"
                     :max="item.submission.maxScore || 100"
-                    step="0.5"
                     class="input-field text-sm py-1"
                     placeholder="0-100"
-                  >
+                  />
                 </FormField>
                 <FormField v-slot="{ id }" class="flex-1 min-w-[160px]" :label="$t('assignments.feedback')">
                   <input
@@ -224,7 +294,6 @@
 
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted } from 'vue';
-import PageHeader from './PageHeader.vue';
 import AppModal from './AppModal.vue';
 import LoadingSpinner from './LoadingSpinner.vue';
 import PersonAvatar from './PersonAvatar.vue';
@@ -303,6 +372,8 @@ const submissionsData = ref<SubmissionsResponse | null>(null);
 const gradeForms = reactive<Record<number, { score: number | null; feedback: string }>>({});
 const gradingId = ref<number | null>(null);
 
+const isApp = useAppMode();
+const SUBMISSION_BADGE: Record<string, string> = { graded: 'badge-success', submitted: 'badge-info', late: 'badge-warning', missing: 'badge-danger' };
 const studentName = (s: { fullNameEn: string; fullNameLo: string }) => (locale.value === 'lo' ? s.fullNameLo : s.fullNameEn) || s.fullNameEn;
 
 const openSubmissions = async (a: AssignmentRow) => {

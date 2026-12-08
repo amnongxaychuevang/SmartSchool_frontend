@@ -1,6 +1,6 @@
 import { useAuthStore } from '../application/stores/auth';
 import { useModulesStore } from '../application/stores/modules';
-import { permissionForPath, hasPermission, firstAllowedAdminPath } from '../components/layout/adminNav';
+import { permissionForPath, hasPermission, staffHome } from '../components/layout/adminNav';
 
 export default defineNuxtRouteMiddleware(async (to) => {
   const authStore = useAuthStore();
@@ -26,7 +26,7 @@ export default defineNuxtRouteMiddleware(async (to) => {
     await modulesStore.ensure();
 
     const portal = authStore.portal;
-    const home = portal === 'admin' ? firstAllowedAdminPath(authStore.permissions, modulesStore.pageEnabled) : portal ? `/${portal}` : null;
+    const home = portal === 'admin' ? staffHome(authStore.permissions, modulesStore.pageEnabled) : portal ? `/${portal}` : null;
 
     if (to.path === '/') return home ? navigateTo(home) : undefined;
 

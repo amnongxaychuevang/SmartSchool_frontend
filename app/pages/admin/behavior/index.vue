@@ -117,7 +117,7 @@
             <StudentPicker v-else v-model="form.studentId" input-id="behavior-student" />
           </FormField>
           <FormField :label="$t('behavior.col_date')" required for="behavior-date">
-            <input id="behavior-date" v-model="form.incidentDate" type="date" class="input-field" required :max="todayStr">
+            <DateInput id="behavior-date" v-model="form.incidentDate" required :max="todayStr" />
           </FormField>
         </div>
 
@@ -149,7 +149,7 @@
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <FormField v-slot="{ id }" :label="$t('behavior.col_points')" required>
-            <input :id="id" v-model.number="form.points" type="number" min="1" max="50" class="input-field" required>
+            <NumberInput :id="id" v-model="form.points" min="1" max="50" class="input-field" required />
           </FormField>
           <FormField v-slot="{ id }" :label="$t('behavior.col_action')">
             <input :id="id" v-model.trim="form.actionTaken" type="text" class="input-field">

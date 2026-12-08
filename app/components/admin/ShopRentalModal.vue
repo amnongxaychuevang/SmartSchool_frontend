@@ -40,7 +40,7 @@
           </div>
           <button
             type="button"
-            class="h-9 px-3 bg-teal-500 hover:bg-teal-600 text-white text-xs font-semibold rounded-lg flex items-center gap-1.5 transition-colors shadow-sm"
+            class="btn-primary gap-1.5 text-xs"
             @click="showAddPeriod = true"
           >
             <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -75,7 +75,7 @@
             <input :id="id" v-model.trim="newPeriod.periodLabel" required placeholder="ສົກຮຽນ 2026-2027 / ເດືອນ 10" class="input-field text-xs">
           </FormField>
           <FormField v-slot="{ id }" :label="$t('shops_admin.due_date')" required>
-            <input :id="id" v-model="newPeriod.dueDate" type="date" required class="input-field text-xs">
+            <DateInput :id="id" v-model="newPeriod.dueDate" required class="text-xs" />
           </FormField>
           <div>
             <div class="flex items-center justify-between mb-1">
@@ -100,7 +100,7 @@
             <input :id="id" v-model.trim="newPeriod.notes" placeholder="ໝາຍເຫດເພີ່ມເຕີມ..." class="input-field text-xs">
           </FormField>
           <div class="flex items-end">
-            <button type="submit" class="w-full h-9 bg-teal-500 hover:bg-teal-600 text-white text-xs font-semibold rounded-lg flex items-center justify-center gap-1" :disabled="addingPeriod">
+            <button type="submit" class="btn-primary w-full gap-1 text-xs" :disabled="addingPeriod">
               <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
               {{ addingPeriod ? $t('common.saving') : $t('common.save') }}
             </button>
@@ -262,7 +262,7 @@
         </div>
 
         <FormField v-slot="{ id }" :label="$t('shops_admin.payment_date')">
-          <input :id="id" v-model="payForm.paidAt" type="date" class="input-field">
+          <DateInput :id="id" v-model="payForm.paidAt" />
         </FormField>
 
         <div>

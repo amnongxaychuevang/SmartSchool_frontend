@@ -2,18 +2,25 @@ import { ref, onMounted } from 'vue';
 import type { Socket } from 'socket.io-client';
 import { createApiSocket } from '../infrastructure/websocket/socketClient';
 import { useAuthStore } from '../application/stores/auth';
+import { useApiClient } from '../infrastructure/api/apiClient';
+import { pushOnThisDevice, subscribeThisDevice } from '../utils/webPush';
 
 let socketInstance: Socket | null = null;
 
 export const usePushNotifications = () => {
+  const api = useApiClient();
   const isSupported = ref(false);
   const permission = ref<NotificationPermission>('default');
   const lastNotification = ref<any>(null);
 
-  if (typeof window !== 'undefined' && 'Notification' in window) {
-    isSupported.value = true;
-    permission.value = Notification.permission;
-  }
+  // Read in onMounted, not here: the server renders with 'default', and the first client render
+  // must match it (otherwise the bell's "turn on" dot causes a hydration mismatch).
+  const readPermission = () => {
+    if (typeof window !== 'undefined' && 'Notification' in window) {
+      isSupported.value = true;
+      permission.value = Notification.permission;
+    }
+  };
 
   // Play subtle pleasant chime using Web Audio API (Zero external audio file needed!)
   const playChime = () => {
@@ -47,10 +54,8 @@ export const usePushNotifications = () => {
       const res = await Notification.requestPermission();
       permission.value = res;
       if (res === 'granted') {
-        showNotification('EduSmart notifications enabled', {
-          body: 'You will receive real-time updates for attendance, bus rides, homework, and chat.',
-          icon: '/favicon.ico',
-        });
+        // From now on the server also sends to this phone while EduSmart is closed.
+        await subscribeThisDevice(api as never);
         return true;
       }
       return false;
@@ -70,7 +75,17 @@ export const usePushNotifications = () => {
     }
   };
 
-  const showNotification = async (title: string, options?: NotificationOptions) => {
+  // Where tapping a popup leads: parents and teachers go to their notifications screen
+  // (or the chat for a message), like the Web Push the server sends when the app is closed.
+  const tapTarget = (kind: 'notice' | 'chat', link?: unknown) => {
+    const portal = typeof window !== 'undefined' ? window.location.pathname.split('/')[1] ?? '' : '';
+    const app = portal === 'parent' || portal === 'teacher';
+    if (kind === 'chat') return app ? `/${portal}/chat` : `/${portal}`;
+    if (app) return `/${portal}/notifications`;
+    return typeof link === 'string' && link.startsWith('/') && !link.startsWith('//') ? link : `/${portal}`;
+  };
+
+  const showNotification = async (title: string, options?: NotificationOptions & { url?: string }) => {
     if (!isSupported.value || permission.value !== 'granted') return;
 
     try {
@@ -78,24 +93,27 @@ export const usePushNotifications = () => {
       if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
         const reg = await navigator.serviceWorker.ready.catch(() => null);
         if (reg && reg.showNotification) {
+          // The service worker's notificationclick opens data.url.
           await reg.showNotification(title, {
-            badge: '/favicon.ico',
-            icon: '/favicon.ico',
+            badge: '/icon-192.png',
+            icon: '/icon-192.png',
             ...options,
+            data: { url: options?.url ?? '/' },
           });
           return;
         }
       }
 
       const notif = new Notification(title, {
-        badge: '/favicon.ico',
-        icon: '/favicon.ico',
+        badge: '/icon-192.png',
+        icon: '/icon-192.png',
         ...options,
       });
 
       notif.onclick = () => {
         window.focus();
         notif.close();
+        if (options?.url) navigateTo(options.url);
       };
     } catch (err) {
       console.error('Error displaying notification:', err);
@@ -115,18 +133,22 @@ export const usePushNotifications = () => {
       });
 
       // 1. General in-app push (attendance, bus board/alight, homework)
+      // With push on this device the service worker shows the notification; showing it here too
+      // would make two.
       socketInstance.on('new-notification', (notif: any) => {
         lastNotification.value = notif;
+        if (pushOnThisDevice()) return;
         const title = notif.titleLo || notif.titleEn || 'EduSmart notice';
         const body = notif.messageLo || notif.messageEn || '';
-        showNotification(title, { body });
+        showNotification(title, { body, url: tapTarget('notice', notif.link) });
       });
 
       // 2. Chat messages notification
       socketInstance.on('chat:notification', (data: any) => {
+        if (pushOnThisDevice()) return;
         const sender = data.senderName || 'New Message';
         const body = data.message?.content || 'Sent you a message';
-        showNotification(sender, { body });
+        showNotification(sender, { body, url: tapTarget('chat') });
       });
     }
 
@@ -136,8 +158,11 @@ export const usePushNotifications = () => {
   };
 
   onMounted(() => {
+    readPermission();
     registerServiceWorker();
     initSocketListeners();
+    // Allowed before: keep this device signed up for whoever is signed in now.
+    if (permission.value === 'granted') void subscribeThisDevice(api as never);
   });
 
   return {

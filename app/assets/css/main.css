@@ -20,6 +20,7 @@
     --ink: 15 23 42;              /* #0F172A */
     --ink-muted: 71 85 105;       /* #475569 */
     --ink-subtle: 100 116 139;    /* #64748B */
+    --ink-placeholder: 148 163 184; /* #94A3B8: hint text inside empty fields */
 
     --primary: 29 78 216;         /* #1D4ED8 */
     --primary-hover: 30 64 175;   /* #1E40AF */
@@ -36,6 +37,11 @@
     --danger: 153 27 27;          /* #991B1B */
     --danger-soft: 254 242 242;
     --danger-line: 254 202 202;
+    /* Status colours for data marks (bars, dots), mid-tone so they read on white */
+    --mark-success: 16 185 129;
+    --mark-warning: 245 158 11;
+    --mark-danger: 239 68 68;
+    --mark-info: 59 130 246;
 
     --focus-ring: 0 0 0 2px rgba(59, 130, 246, 0.25);
     --sidebar-w: 240px;
@@ -51,6 +57,7 @@
     --ink: 226 232 240;           /* #E2E8F0 */
     --ink-muted: 148 163 184;     /* #94A3B8 */
     --ink-subtle: 100 116 139;    /* #64748B */
+    --ink-placeholder: 100 116 139; /* #64748B: hint text inside empty fields */
 
     --primary: 37 99 235;         /* #2563EB */
     --primary-hover: 29 78 216;   /* #1D4ED8 */
@@ -67,6 +74,10 @@
     --danger: 252 165 165;
     --danger-soft: 58 14 14;
     --danger-line: 127 29 29;
+    --mark-success: 52 211 153;
+    --mark-warning: 251 191 36;
+    --mark-danger: 248 113 113;
+    --mark-info: 96 165 250;
 
     --focus-ring: 0 0 0 2px rgba(96, 165, 250, 0.35);
     color-scheme: dark;
@@ -78,6 +89,29 @@
 
   html {
     scroll-behavior: smooth;
+  }
+
+  /* Small phones (narrower than 375 CSS px, e.g. 360px Androids): every rem-based size,
+     text and spacing alike, 6% tighter so more fits on a line. Body text lands at 15px. */
+  @media (max-width: 374px) {
+    html {
+      font-size: 93.75%;
+    }
+  }
+
+  /* Phones and tablets: form fields at 16px or more, so iOS Safari does not zoom
+     the page in when one is tapped. */
+  @media (max-width: 1023px) {
+    :is(input:not([type='checkbox']):not([type='radio']):not([type='range']), select, textarea) {
+      font-size: max(16px, 1rem);
+    }
+  }
+
+  /* Hint text in every empty field (inputs styled or not): light grey, so it never reads as a value. */
+  input::placeholder,
+  textarea::placeholder {
+    color: rgb(var(--ink-placeholder));
+    opacity: 1;
   }
 
   body {
@@ -214,7 +248,8 @@
     color: rgb(var(--ink));
   }
   .input-field::placeholder {
-    color: rgb(var(--ink-subtle));
+    color: rgb(var(--ink-placeholder));
+    opacity: 1;
   }
   .input-field:focus {
     border-color: rgb(var(--primary));
@@ -347,6 +382,10 @@
     box-shadow: var(--focus-ring);
   }
 
+  /* Sideways swipe lists (e.g. the parent home child cards): no visible scrollbar */
+  .scrollbar-none { scrollbar-width: none; }
+  .scrollbar-none::-webkit-scrollbar { display: none; }
+
   .scrollbar-thin {
     scrollbar-width: thin;
     scrollbar-color: rgb(var(--line-strong)) transparent;
@@ -402,5 +441,42 @@
     box-shadow: none !important;
     border-radius: 0 !important;
     max-width: none !important;
+  }
+}
+
+/* App mode: the parent and teacher portals and the driver console on a phone or tablet (below lg).
+   Everything still scrolls and swipes; the scrollbars are just not drawn, as in a phone app. */
+@media (max-width: 1023.98px) {
+  html:has(.app-shell),
+  html:has(.app-shell) * {
+    scrollbar-width: none;
+  }
+  html:has(.app-shell) ::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+}
+
+/* Parent/teacher app (below lg): a page's main action is the "+" in the app bar (AppBarAction). */
+@media (max-width: 1023.98px) {
+  .app-shell .app-bar-action {
+    display: none;
+  }
+}
+
+/* Parent/teacher portals: the topbar names the page (phone and computer alike), so page
+   titles in the content are for screen readers only. */
+@media all {
+  .app-shell .page-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
   }
 }

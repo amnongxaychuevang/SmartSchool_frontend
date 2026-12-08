@@ -8,10 +8,11 @@
           { value: 'overview', label: $t('attendance_report.tab_overview') },
           { value: 'absentees', label: $t('attendance_report.tab_absentees') },
           { value: 'punctuality', label: $t('attendance_report.tab_punctuality') },
+          { value: 'lessons', label: $t('lesson_att.tab_lessons') },
         ]"
       />
       <!-- Range, refresh and export belong to the daily tabs; punctuality has its own month filter -->
-      <div v-if="activeTab !== 'punctuality'" class="flex flex-wrap items-center gap-2">
+      <div v-if="activeTab !== 'punctuality' && activeTab !== 'lessons'" class="flex flex-wrap items-center gap-2">
       <div class="flex gap-6 mr-4" role="group">
         <button
           v-for="r in ranges"
@@ -38,10 +39,11 @@
     </div>
 
     <PunctualityReport v-if="activeTab === 'punctuality'" />
+    <LessonAttendanceReport v-if="activeTab === 'lessons'" />
 
-    <LoadingSpinner v-if="loading && !report && activeTab !== 'punctuality'" />
+    <LoadingSpinner v-if="loading && !report && activeTab !== 'punctuality' && activeTab !== 'lessons'" />
 
-    <template v-if="report && activeTab !== 'punctuality'">
+    <template v-if="report && activeTab !== 'punctuality' && activeTab !== 'lessons'">
       <!-- ═════════════════════════════════════════════════════════ -->
       <!-- TAB 1: OVERVIEW & ANALYTICS                             -->
       <!-- ═════════════════════════════════════════════════════════ -->
@@ -207,9 +209,9 @@
             <option value="excused">{{ $t('attendance_report.status.excused') }}</option>
           </AppSelect>
           <div class="flex items-center gap-1.5 w-full sm:w-auto">
-            <input v-model="dateFrom" type="date" class="input-field text-xs w-full sm:w-36" :aria-label="$t('reports_filters.from_date')" :title="$t('reports_filters.from_date')">
+            <DateInput v-model="dateFrom" clearable class="text-xs w-full sm:w-44" :aria-label="$t('reports_filters.from_date')" :title="$t('reports_filters.from_date')" />
             <span class="text-xs text-ink-subtle">–</span>
-            <input v-model="dateTo" type="date" class="input-field text-xs w-full sm:w-36" :aria-label="$t('reports_filters.to_date')" :title="$t('reports_filters.to_date')">
+            <DateInput v-model="dateTo" clearable class="text-xs w-full sm:w-44" :aria-label="$t('reports_filters.to_date')" :title="$t('reports_filters.to_date')" />
           </div>
           <button
             v-if="classFilter !== 'all' || statusFilter !== 'all' || dateFrom || dateTo || search"
@@ -293,6 +295,7 @@ import { ref, reactive, computed, watch, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import LoadingSpinner from '../../../components/LoadingSpinner.vue';
 import PunctualityReport from '../../../components/reports/PunctualityReport.vue';
+import LessonAttendanceReport from '../../../components/reports/LessonAttendanceReport.vue';
 import { useFormat } from '../../../composables/useFormat';
 import { getErrorMessage } from '../../../utils/errors';
 import {
@@ -306,7 +309,7 @@ const { t, locale } = useI18n();
 const f = useFormat();
 useHead({ title: () => t('reports_detail.attendance_analytics') });
 
-const activeTab = ref<'overview' | 'absentees' | 'punctuality'>('overview');
+const activeTab = ref<'overview' | 'absentees' | 'punctuality' | 'lessons'>('overview');
 const statusFilter = ref<'all' | 'absent' | 'excused' | 'unrecorded'>('all');
 const classFilter = ref<string>('all');
 const dateFrom = ref<string>('');

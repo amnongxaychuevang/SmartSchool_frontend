@@ -3,9 +3,9 @@
     <input
       :id="inputId"
       v-model="query"
-      type="search"
+      type="text"
       autocomplete="off"
-      class="input-field"
+      class="input-field pr-9"
       :placeholder="$t('library.book_search_ph')"
       :aria-expanded="open"
       @focus="onFocus"
@@ -13,6 +13,7 @@
       @keydown.esc="open = false"
       @blur="open = false"
     >
+    <InputClearButton v-if="query" @clear="query = ''; onInput()" />
     <ul
       v-if="open && (results.length || searched)"
       class="panel-float absolute z-20 mt-1 w-full max-h-64 overflow-y-auto py-1"

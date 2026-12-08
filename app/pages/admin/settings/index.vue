@@ -114,7 +114,7 @@
               <p class="text-xs text-ink-muted mt-0.5">{{ $t('low_balance.subtitle') }}</p>
             </div>
             <FormField class="flex flex-col gap-1.5" :label="$t('low_balance.threshold')" for="low-balance">
-              <input id="low-balance" v-model.number="lowBalanceInput" type="number" min="0" step="1000" class="input-field tnum w-48" :placeholder="$t('low_balance.off')">
+              <NumberInput id="low-balance" v-model="lowBalanceInput" min="0" class="input-field tnum w-48" :placeholder="$t('low_balance.off')" />
             </FormField>
           </div>
 
@@ -150,7 +150,7 @@
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div class="flex flex-col gap-1.5">
                   <label for="aa-cutoff" class="text-xs font-semibold text-ink-muted uppercase tracking-wider">{{ $t('auto_absence.cutoff') }}</label>
-                  <input id="aa-cutoff" v-model="autoAbsenceForm.cutoffTime" type="time" required class="input-field tnum w-full" :disabled="!autoAbsenceForm.enabled">
+                  <TimeInput id="aa-cutoff" v-model="autoAbsenceForm.cutoffTime" required class="tnum w-full" :disabled="!autoAbsenceForm.enabled" />
                   <p class="text-xs text-ink-subtle">{{ $t('auto_absence.cutoff_hint') }}</p>
                 </div>
                 <label class="flex items-start gap-3 cursor-pointer sm:pt-7">
@@ -203,12 +203,12 @@
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div class="flex flex-col gap-1.5">
                   <label for="scan-start" class="text-xs font-semibold text-ink-muted uppercase tracking-wider">{{ $t('scan_settings.school_start') }}</label>
-                  <input id="scan-start" v-model="scanForm.schoolStart" type="time" required class="input-field tnum w-full">
+                  <TimeInput id="scan-start" v-model="scanForm.schoolStart" required class="tnum w-full" />
                   <p class="text-xs text-ink-subtle">{{ $t('scan_settings.school_start_hint') }}</p>
                 </div>
                 <div class="flex flex-col gap-1.5">
                   <label for="scan-end" class="text-xs font-semibold text-ink-muted uppercase tracking-wider">{{ $t('scan_settings.school_end') }}</label>
-                  <input id="scan-end" v-model="scanForm.schoolEnd" type="time" required class="input-field tnum w-full">
+                  <TimeInput id="scan-end" v-model="scanForm.schoolEnd" required class="tnum w-full" />
                   <p class="text-xs text-ink-subtle">{{ $t('scan_settings.school_end_hint') }}</p>
                 </div>
               </div>
@@ -220,11 +220,11 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div class="flex flex-col gap-1.5">
                     <label for="scan-lunch-start" class="text-xs font-semibold text-ink-muted uppercase tracking-wider">{{ $t('scan_settings.lunch_start') }}</label>
-                    <input id="scan-lunch-start" v-model="scanForm.lunchStart" type="time" required class="input-field tnum w-full" :disabled="!scanForm.lunchBreak">
+                    <TimeInput id="scan-lunch-start" v-model="scanForm.lunchStart" required class="tnum w-full" :disabled="!scanForm.lunchBreak" />
                   </div>
                   <div class="flex flex-col gap-1.5">
                     <label for="scan-lunch-end" class="text-xs font-semibold text-ink-muted uppercase tracking-wider">{{ $t('scan_settings.lunch_end') }}</label>
-                    <input id="scan-lunch-end" v-model="scanForm.lunchEnd" type="time" required class="input-field tnum w-full" :disabled="!scanForm.lunchBreak">
+                    <TimeInput id="scan-lunch-end" v-model="scanForm.lunchEnd" required class="tnum w-full" :disabled="!scanForm.lunchBreak" />
                   </div>
                 </div>
                 <p class="text-xs text-ink-subtle">{{ $t('scan_settings.lunch_hint') }}</p>
@@ -232,12 +232,12 @@
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div class="flex flex-col gap-1.5">
                   <label for="scan-duplicate" class="text-xs font-semibold text-ink-muted uppercase tracking-wider">{{ $t('scan_settings.duplicate_seconds') }}</label>
-                  <input id="scan-duplicate" v-model.number="scanForm.duplicateSeconds" type="number" min="5" max="3600" step="1" required class="input-field tnum w-full">
+                  <NumberInput id="scan-duplicate" v-model="scanForm.duplicateSeconds" min="5" max="3600" required class="input-field tnum w-full" />
                   <p class="text-xs text-ink-subtle">{{ $t('scan_settings.duplicate_hint') }}</p>
                 </div>
                 <div class="flex flex-col gap-1.5">
                   <label for="scan-min-stay" class="text-xs font-semibold text-ink-muted uppercase tracking-wider">{{ $t('scan_settings.min_stay_minutes') }}</label>
-                  <input id="scan-min-stay" v-model.number="scanForm.minStayMinutes" type="number" min="0" max="600" step="1" required class="input-field tnum w-full">
+                  <NumberInput id="scan-min-stay" v-model="scanForm.minStayMinutes" min="0" max="600" required class="input-field tnum w-full" />
                   <p class="text-xs text-ink-subtle">{{ $t('scan_settings.min_stay_hint') }}</p>
                 </div>
               </div>
@@ -259,7 +259,7 @@
               </label>
               <div class="flex flex-col gap-1.5">
                 <label for="holiday-time" class="text-xs font-semibold text-ink-muted uppercase tracking-wider">{{ $t('holiday_reminder.send_time') }}</label>
-                <input id="holiday-time" v-model="holidayForm.sendTime" type="time" required class="input-field tnum w-full" :disabled="!holidayForm.enabled">
+                <TimeInput id="holiday-time" v-model="holidayForm.sendTime" required class="tnum w-full" :disabled="!holidayForm.enabled" />
               </div>
             </div>
             <p v-if="holidayError" role="alert" class="text-sm text-danger">{{ holidayError }}</p>
@@ -288,20 +288,20 @@
           <fieldset class="grid grid-cols-1 sm:grid-cols-2 gap-4" :disabled="!feeForm.enabled">
             <div class="flex flex-col gap-1.5">
               <label for="fr-before" class="text-xs font-semibold text-ink-muted uppercase tracking-wider">{{ $t('fee_reminders.days_before') }}</label>
-              <input id="fr-before" v-model.number="feeForm.daysBefore" type="number" min="0" max="60" required class="input-field tnum w-32">
+              <NumberInput id="fr-before" v-model="feeForm.daysBefore" min="0" max="60" required class="input-field tnum w-32" />
               <p class="text-xs text-ink-subtle">{{ $t('fee_reminders.days_before_hint') }}</p>
             </div>
             <div class="flex flex-col gap-1.5">
               <label for="fr-time" class="text-xs font-semibold text-ink-muted uppercase tracking-wider">{{ $t('fee_reminders.send_time') }}</label>
-              <input id="fr-time" v-model="feeForm.sendTime" type="time" required class="input-field tnum w-40">
+              <TimeInput id="fr-time" v-model="feeForm.sendTime" required class="tnum w-40" />
               <p class="text-xs text-ink-subtle">{{ $t('auto_absence.cutoff_hint') }}</p>
             </div>
             <FormField class="flex flex-col gap-1.5" :label="$t('fee_reminders.repeat_every')" required for="fr-repeat">
-              <input id="fr-repeat" v-model.number="feeForm.repeatEveryDays" type="number" min="1" max="60" required class="input-field tnum w-32">
+              <NumberInput id="fr-repeat" v-model="feeForm.repeatEveryDays" min="1" max="60" required class="input-field tnum w-32" />
             </FormField>
             <div class="flex flex-col gap-1.5">
               <label for="fr-max" class="text-xs font-semibold text-ink-muted uppercase tracking-wider">{{ $t('fee_reminders.max_overdue') }}</label>
-              <input id="fr-max" v-model.number="feeForm.maxOverdue" type="number" min="0" max="12" required class="input-field tnum w-32">
+              <NumberInput id="fr-max" v-model="feeForm.maxOverdue" min="0" max="12" required class="input-field tnum w-32" />
               <p class="text-xs text-ink-subtle">{{ $t('fee_reminders.max_overdue_hint') }}</p>
             </div>
           </fieldset>

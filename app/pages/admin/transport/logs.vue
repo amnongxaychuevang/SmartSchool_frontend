@@ -8,13 +8,12 @@
         @input="onSearch"
         @clear="onSearch"
       />
-      <input
+      <DateInput
         v-model="dateFilter"
-        type="date"
-        class="input-field w-full sm:w-44"
+        class="w-full sm:w-44"
         :aria-label="$t('transport.col_date')"
         @change="load(1)"
-      >
+      />
       <TransportActions class="ml-auto" @scanned="load(page)" />
     </div>
 

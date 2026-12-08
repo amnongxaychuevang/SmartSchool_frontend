@@ -76,7 +76,7 @@
 
           <div class="grid grid-cols-2 gap-3">
             <FormField v-slot="{ id }" :label="$t('library.loan_duration')">
-              <input :id="id" v-model.number="borrowForm.days" type="number" min="1" max="60" class="input-field">
+              <NumberInput :id="id" v-model="borrowForm.days" min="1" max="60" class="input-field" />
             </FormField>
             <FormField v-slot="{ id }" :label="$t('library.notes')">
               <input :id="id" v-model.trim="borrowForm.notes" type="text" maxlength="255" class="input-field" :placeholder="$t('library.notes_ph')">

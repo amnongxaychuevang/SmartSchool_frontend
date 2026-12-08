@@ -117,7 +117,7 @@
             <input :id="id" v-model.trim="bookForm.shelfLocation" type="text" maxlength="100" class="input-field" :placeholder="$t('library.shelf_ph')">
           </FormField>
           <FormField v-slot="{ id }" :label="$t('library.total_copies_label')" required>
-            <input :id="id" v-model.number="bookForm.totalCopies" type="number" min="1" max="1000" class="input-field" required>
+            <NumberInput :id="id" v-model="bookForm.totalCopies" min="1" max="1000" class="input-field" required />
           </FormField>
         </div>
       </form>

@@ -3,15 +3,7 @@
     <!-- Header with Back Button and Quick Actions -->
     <div class="flex flex-wrap items-center justify-between gap-4">
       <div class="flex items-center gap-3">
-        <NuxtLink
-          to="/admin/finance/payroll"
-          class="btn-secondary !p-2 rounded-xl text-ink-subtle hover:text-ink"
-          :title="$t('payroll.back_to_list')"
-        >
-          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-          </svg>
-        </NuxtLink>
+        <BackButton to="/admin/finance/payroll" :label="$t('payroll.back_to_list')" />
         <div>
           <div class="flex items-center gap-2.5">
             <h1 class="text-xl sm:text-2xl font-bold text-ink">
@@ -128,17 +120,7 @@
     <!-- Filter & Table of Teacher Salary Items -->
     <section class="panel overflow-hidden">
       <div class="p-4 border-b border-line flex flex-wrap items-center justify-between gap-3">
-        <div class="relative w-72">
-          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-ink-subtle pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-          </svg>
-          <input
-            v-model="search"
-            type="text"
-            class="search-bar w-full !py-1.5 !text-xs"
-            :placeholder="$t('common.search')"
-          >
-        </div>
+        <SearchInput v-model="search" class="w-full sm:w-80" :placeholder="$t('common.search')" />
         <p class="text-xs text-ink-muted">
           {{ filteredItems.length }} / {{ period?.items?.length || 0 }} {{ $t('payroll.teachers_count') }}
         </p>
@@ -285,14 +267,13 @@
       <form v-if="editingItem" id="payroll-edit-item-form" class="flex flex-col gap-4" @submit.prevent="saveItem">
         <!-- Base Salary -->
         <FormField v-slot="{ id }" :label="$t('payroll.base_salary')" required>
-          <input
+          <NumberInput
             :id="id"
-            v-model.number="editForm.baseSalary"
-            type="number"
+            v-model="editForm.baseSalary"
             min="0"
             required
             class="input-field tnum"
-          >
+          />
         </FormField>
 
         <!-- Allowances Section -->
@@ -302,31 +283,28 @@
           </p>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <FormField v-slot="{ id }" :label="$t('payroll.teaching_allowance')">
-              <input
+              <NumberInput
                 :id="id"
-                v-model.number="editForm.teachingAllowance"
-                type="number"
+                v-model="editForm.teachingAllowance"
                 min="0"
                 class="input-field tnum"
-              >
+              />
             </FormField>
             <FormField v-slot="{ id }" :label="$t('payroll.attendance_bonus')">
-              <input
+              <NumberInput
                 :id="id"
-                v-model.number="editForm.attendanceBonus"
-                type="number"
+                v-model="editForm.attendanceBonus"
                 min="0"
                 class="input-field tnum"
-              >
+              />
             </FormField>
             <FormField v-slot="{ id }" :label="$t('payroll.other_allowance')">
-              <input
+              <NumberInput
                 :id="id"
-                v-model.number="editForm.otherAllowance"
-                type="number"
+                v-model="editForm.otherAllowance"
                 min="0"
                 class="input-field tnum"
-              >
+              />
             </FormField>
           </div>
         </div>
@@ -338,31 +316,28 @@
           </p>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <FormField v-slot="{ id }" :label="$t('payroll.absence_deduction')">
-              <input
+              <NumberInput
                 :id="id"
-                v-model.number="editForm.absenceDeduction"
-                type="number"
+                v-model="editForm.absenceDeduction"
                 min="0"
                 class="input-field tnum"
-              >
+              />
             </FormField>
             <FormField v-slot="{ id }" :label="$t('payroll.tax_deduction')">
-              <input
+              <NumberInput
                 :id="id"
-                v-model.number="editForm.taxDeduction"
-                type="number"
+                v-model="editForm.taxDeduction"
                 min="0"
                 class="input-field tnum"
-              >
+              />
             </FormField>
             <FormField v-slot="{ id }" :label="$t('payroll.other_deduction')">
-              <input
+              <NumberInput
                 :id="id"
-                v-model.number="editForm.otherDeduction"
-                type="number"
+                v-model="editForm.otherDeduction"
                 min="0"
                 class="input-field tnum"
-              >
+              />
             </FormField>
           </div>
         </div>

@@ -66,7 +66,7 @@
           <label :for="`l-${field.key}`" class="block mb-1.5 text-sm font-semibold">{{ $t(field.label) }}</label>
           <div class="relative">
             <span class="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-ink-subtle">₭</span>
-            <input :id="`l-${field.key}`" v-model.number="modal.form[field.key]" type="number" min="0" step="1000" class="input-field pl-7 tnum">
+            <NumberInput :id="`l-${field.key}`" v-model="modal.form[field.key]" min="0" class="input-field pl-7 tnum" />
           </div>
         </div>
 

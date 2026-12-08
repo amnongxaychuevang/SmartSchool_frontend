@@ -32,7 +32,7 @@
 
         <button
           :disabled="!termId"
-          class="sm:ml-auto w-full sm:w-auto justify-center h-9 px-3.5 bg-teal-500 hover:bg-teal-600 dark:hover:bg-teal-400 !text-white text-sm font-semibold rounded-lg flex items-center gap-2 transition-colors shadow-[0_4px_14px_rgba(20,184,166,0.25)] hover:shadow-[0_6px_20px_rgba(20,184,166,0.4)] disabled:opacity-50 disabled:shadow-none"
+          class="btn-primary sm:ml-auto w-full sm:w-auto"
           @click="modalOpen = true"
         >
           <svg

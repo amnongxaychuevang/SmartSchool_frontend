@@ -1,22 +1,23 @@
 <template>
   <nav
     v-if="(totalPages > 1 || (total !== undefined && total > 0)) && !loading"
-    class="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center gap-3"
+    class="px-3 sm:px-5 py-3.5 flex flex-row items-center gap-2 sm:gap-3"
     :class="total !== undefined ? 'justify-between' : 'justify-center'"
     :aria-label="$t('common.pagination')"
   >
-    <!-- Left: Showing X-Y of Z & Per page selector -->
-    <div v-if="total !== undefined" class="text-xs text-ink-muted flex flex-wrap items-center gap-2">
-      <span>
+    <!-- Left: Showing X-Y of Z & Per page selector. One row on a phone too: short range, no labels. -->
+    <div v-if="total !== undefined" class="text-xs text-ink-muted flex sm:flex-wrap items-center gap-2 shrink-0">
+      <span class="hidden sm:inline">
         {{ $t('common.showing_range', { start, end, total }) }}
       </span>
+      <span class="sm:hidden tnum whitespace-nowrap">{{ start }}–{{ end }} / {{ total }}</span>
       <template v-if="pageSize !== undefined && showPageSize">
-        <span class="text-line">|</span>
+        <span class="text-line hidden sm:inline">|</span>
         <div class="flex items-center gap-1.5 whitespace-nowrap">
-          <span class="whitespace-nowrap shrink-0">{{ $t('common.per_page') }}:</span>
+          <span class="hidden sm:inline whitespace-nowrap shrink-0">{{ $t('common.per_page') }}:</span>
           <AppSelect
             :model-value="pageSize"
-            class="h-8 w-auto min-w-[4.5rem]"
+            class="h-8 w-auto min-w-16 sm:min-w-[4.5rem]"
             @update:model-value="(val) => changePageSize(Number(val))"
           >
             <option v-for="opt in pageSizeOptions" :key="opt" :value="opt">{{ opt }}</option>
@@ -26,10 +27,10 @@
     </div>
 
     <!-- Right: Page buttons -->
-    <div class="flex items-center gap-1.5 self-center sm:self-auto">
+    <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
       <button
         type="button"
-        class="w-8 h-8 flex items-center justify-center rounded-lg transition-all shadow-sm"
+        class="w-7 sm:w-8 h-8 hidden sm:flex items-center justify-center rounded transition-all"
         :class="currentPage <= 1
           ? 'bg-primary/20 text-primary-300 dark:bg-slate-800 dark:text-slate-600 shadow-none cursor-not-allowed'
           : 'bg-primary !text-white hover:bg-primary-hover cursor-pointer'"
@@ -42,7 +43,7 @@
       </button>
       <button
         type="button"
-        class="w-8 h-8 flex items-center justify-center rounded-lg transition-all shadow-sm"
+        class="w-7 sm:w-8 h-8 flex items-center justify-center rounded transition-all"
         :class="currentPage <= 1
           ? 'bg-primary/20 text-primary-300 dark:bg-slate-800 dark:text-slate-600 shadow-none cursor-not-allowed'
           : 'bg-primary !text-white hover:bg-primary-hover cursor-pointer'"
@@ -58,10 +59,10 @@
         v-for="page in visiblePages"
         :key="page"
         type="button"
-        class="min-w-8 h-8 px-2 flex items-center justify-center rounded-lg text-sm tnum transition-colors"
-        :class="page === currentPage
-          ? 'bg-primary !text-white font-bold shadow-sm'
-          : 'text-slate-600 dark:text-slate-300 hover:bg-surface-2 hover:text-ink font-medium'"
+        class="min-w-7 sm:min-w-8 h-8 px-1.5 sm:px-2 flex items-center justify-center rounded text-sm tnum transition-colors"
+        :class="[page === currentPage
+          ? 'bg-primary !text-white font-bold'
+          : 'text-slate-600 dark:text-slate-300 hover:bg-surface-2 hover:text-ink font-medium', onPhone(page) ? '' : 'hidden sm:flex']"
         :style="page === currentPage ? 'color: #ffffff !important; background-color: rgb(var(--primary)) !important;' : ''"
         :aria-current="page === currentPage ? 'page' : undefined"
         @click="changePage(page)"
@@ -71,7 +72,7 @@
 
       <button
         type="button"
-        class="w-8 h-8 flex items-center justify-center rounded-lg transition-all shadow-sm"
+        class="w-7 sm:w-8 h-8 flex items-center justify-center rounded transition-all"
         :class="currentPage >= totalPages
           ? 'bg-primary/20 text-primary-300 dark:bg-slate-800 dark:text-slate-600 shadow-none cursor-not-allowed'
           : 'bg-primary !text-white hover:bg-primary-hover cursor-pointer'"
@@ -84,7 +85,7 @@
       </button>
       <button
         type="button"
-        class="w-8 h-8 flex items-center justify-center rounded-lg transition-all shadow-sm"
+        class="w-7 sm:w-8 h-8 hidden sm:flex items-center justify-center rounded transition-all"
         :class="currentPage >= totalPages
           ? 'bg-primary/20 text-primary-300 dark:bg-slate-800 dark:text-slate-600 shadow-none cursor-not-allowed'
           : 'bg-primary !text-white hover:bg-primary-hover cursor-pointer'"
@@ -144,6 +145,14 @@ const visiblePages = computed(() => {
   return Array.from({ length: count }, (_, i) => startPage + i);
 });
 
+/** On a phone only 3 page numbers fit on the row: the current one and its neighbours. */
+const onPhone = (page: number) => {
+  const shown = visiblePages.value;
+  const i = shown.indexOf(props.currentPage);
+  const from = Math.max(0, Math.min(i - 1, shown.length - 3));
+  return shown.slice(from, from + 3).includes(page);
+};
+
 const changePage = (page: number) => {
   if (page >= 1 && page <= props.totalPages && page !== props.currentPage) {
     emit('update:page', page);
@@ -160,17 +169,17 @@ const changePageSize = (size: number) => {
 
 <style scoped lang="postcss">
 .pg-arrow {
-  @apply w-8 h-8 flex items-center justify-center rounded-lg bg-primary !text-white transition-all hover:bg-primary-hover shadow-sm disabled:bg-primary/20 disabled:!text-primary-300 dark:disabled:bg-slate-800 dark:disabled:!text-slate-600 disabled:shadow-none disabled:cursor-not-allowed;
+  @apply w-8 h-8 flex items-center justify-center rounded bg-primary !text-white transition-all hover:bg-primary-hover disabled:bg-primary/20 disabled:!text-primary-300 dark:disabled:bg-slate-800 dark:disabled:!text-slate-600 disabled:shadow-none disabled:cursor-not-allowed;
   color: #ffffff;
 }
 .pg-arrow:not(:disabled) svg {
   stroke: #ffffff;
 }
 .pg-num {
-  @apply min-w-8 h-8 px-2 flex items-center justify-center rounded-lg text-sm text-slate-600 dark:text-slate-300 transition-colors hover:bg-surface-2 hover:text-ink font-medium;
+  @apply min-w-8 h-8 px-2 flex items-center justify-center rounded text-sm text-slate-600 dark:text-slate-300 transition-colors hover:bg-surface-2 hover:text-ink font-medium;
 }
 .pg-num-active {
-  @apply bg-primary !text-white font-bold hover:bg-primary shadow-sm dark:!text-white dark:hover:bg-primary;
+  @apply bg-primary !text-white font-bold hover:bg-primary dark:!text-white dark:hover:bg-primary;
   color: #ffffff !important;
 }
 </style>

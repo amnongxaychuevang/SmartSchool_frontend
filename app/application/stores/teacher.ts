@@ -4,7 +4,6 @@ import { teacherRepository, type AttendanceStatus } from '../../infrastructure/a
 import type { ScheduleSlot } from '../../infrastructure/api/AcademicsRepository';
 import type { Student } from '../../domain/models/Student';
 import type { SchoolClass } from '../../domain/models/SchoolClass';
-import type { Payload } from '../../domain/models/Academics';
 import type { Announcement, LeaveRequest } from '../../domain/models/School';
 
 export const useTeacherStore = defineStore('teacher', () => {
@@ -50,9 +49,6 @@ export const useTeacherStore = defineStore('teacher', () => {
     await teacherRepository.saveAttendance(classId, date, records);
   }
 
-  async function saveGrades(records: Payload[]) {
-    await teacherRepository.saveGrades(records);
-  }
 
   const mySchedules = ref<ScheduleSlot[]>([]);
   const loadingSchedules = ref(false);
@@ -113,7 +109,6 @@ export const useTeacherStore = defineStore('teacher', () => {
     fetchMyStudents,
     saveAttendance,
     getDailyAttendance,
-    saveGrades,
     mySchedules,
     loadingSchedules,
     fetchSchedules,

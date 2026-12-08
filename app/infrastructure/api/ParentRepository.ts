@@ -4,9 +4,10 @@ import type { ApiResponse } from './types';
 import type { ScheduleSlot } from './AcademicsRepository';
 import type { Student } from '../../domain/models/Student';
 import type { Grade } from '../../domain/models/Academics';
-import type { Wallet, SpendingLimit, TopUpRequest, StudentCard, Invoice } from '../../domain/models/Finance';
+import type { Wallet, WalletTransaction, SpendingLimit, TopUpRequest, StudentCard, Invoice } from '../../domain/models/Finance';
 import type { Announcement, DailyAttendance, LeaveRequest } from '../../domain/models/School';
 import type { PaymentInfo } from '../../application/stores/settings';
+import type { LessonPage } from '../../domain/models/LessonAttendance';
 
 interface Bilingual { nameEn?: string; nameLo?: string }
 export interface ChildBehavior {
@@ -32,7 +33,7 @@ export interface ChildTransport {
 export interface ChildLoan {
   loanId: number; borrowedDate: string; dueDate: string; returnedDate: string | null; renewCount: number;
   status: 'borrowed' | 'returned' | 'overdue' | 'lost';
-  book: { titleEn: string; titleLo: string; author: string };
+  book: { titleEn: string; titleLo: string; author: string; coverUrl?: string | null };
 }
 
 export interface ChildAssignmentSubmission {
@@ -61,6 +62,25 @@ export interface ChildAssignment {
   mySubmission?: ChildAssignmentSubmission | null;
 }
 
+export interface ChildAttendancePage {
+  items: (DailyAttendance & {
+    lastCheckOut: string | null;
+    student: {
+      studentId: number;
+      studentCode: string;
+      fullNameEn: string;
+      fullNameLo: string;
+      /** This school year's class. */
+      class: { classNameEn: string; classNameLo: string } | null;
+    };
+  })[];
+  total: number;
+  page: number;
+  limit: number;
+  /** Days per status in the chosen month (or overall). */
+  summary: Record<'present' | 'late' | 'absent' | 'excused', number>;
+}
+
 export class ParentRepository {
   async getMyChildren() {
     return useApiClient()<ApiResponse<Student[]>>('/parents/me/children', { method: 'GET' });
@@ -68,6 +88,38 @@ export class ParentRepository {
 
   async getChildAttendance(studentId: number) {
     return useApiClient()<ApiResponse<DailyAttendance[]>>(`/parents/me/children/${studentId}/attendance`, { method: 'GET' });
+  }
+
+  /**
+   * One page of days, newest first, for all of the parent's children (studentId empty) or one;
+   * month "YYYY-MM" or empty for every month.
+   */
+  /** Lesson-by-lesson attendance (each subject teacher's register), by month, paged. */
+  async getLessonAttendancePage(params: { studentId?: number | null; month?: string; status?: string; page: number; limit: number }) {
+    const res = await useApiClient()<ApiResponse<LessonPage>>('/parents/me/lesson-attendance', {
+      method: 'GET',
+      query: {
+        page: params.page,
+        limit: params.limit,
+        ...(params.studentId ? { studentId: params.studentId } : {}),
+        ...(params.month ? { month: params.month } : {}),
+        ...(params.status ? { status: params.status } : {}),
+      },
+    });
+    return res.data;
+  }
+
+  async getAttendancePage(params: { studentId?: number | null; month?: string; status?: string; page: number; limit: number }) {
+    return useApiClient()<ApiResponse<ChildAttendancePage>>('/parents/me/attendance', {
+      method: 'GET',
+      query: {
+        page: params.page,
+        limit: params.limit,
+        ...(params.studentId ? { studentId: params.studentId } : {}),
+        ...(params.month ? { month: params.month } : {}),
+        ...(params.status ? { status: params.status } : {}),
+      },
+    });
   }
 
   async getChildGrades(studentId: number) {
@@ -135,13 +187,63 @@ export class ParentRepository {
     return useApiClient()<ApiResponse<{ request: TopUpRequest }>>(API_ENDPOINTS.topUps.requests, { method: 'POST', body: data });
   }
 
-  /** The signed-in parent's own requests for one child (the server scopes it to this parent). */
-  async getTopUpRequests(studentId: number) {
-    const res = await useApiClient()<ApiResponse<{ requests: TopUpRequest[] }>>(
-      `${API_ENDPOINTS.topUps.requests}?studentId=${studentId}&limit=10`,
-      { method: 'GET' },
+  /** One page of the signed-in parent's requests for one child, newest first (optionally one status). */
+  async getTopUpRequestPage(studentId: number, params: { page: number; limit: number; status?: TopUpRequest['status'] }) {
+    const res = await useApiClient()<ApiResponse<{ requests: TopUpRequest[]; total: number }>>(API_ENDPOINTS.topUps.requests, {
+      method: 'GET',
+      query: { studentId, page: params.page, limit: params.limit, ...(params.status ? { status: params.status } : {}) },
+    });
+    return { items: res.data.requests, total: res.data.total };
+  }
+
+  /** One page of the child's wallet history, newest first. */
+  async getChildTransactions(studentId: number, params: { page: number; limit: number }) {
+    const res = await useApiClient()<ApiResponse<{ items: WalletTransaction[]; total: number }>>(
+      `/parents/me/children/${studentId}/wallet/transactions`,
+      { method: 'GET', query: { page: params.page, limit: params.limit } },
     );
-    return res.data.requests;
+    return { items: res.data.items, total: res.data.total };
+  }
+
+  // ── Paged lists (pages of 20 on the web, 30 at a time in the app): each returns { items, total } ──
+
+  async getAnnouncementPage(params: { page: number; limit: number; search?: string }) {
+    const res = await useApiClient()<ApiResponse<{ items: Announcement[]; total: number }>>('/parents/me/announcements', { method: 'GET', query: params });
+    return res.data;
+  }
+
+  async getLeaveRequestPage(studentId: number, params: { page: number; limit: number }) {
+    const res = await useApiClient()<ApiResponse<{ items: LeaveRequest[]; total: number }>>(`/parents/me/children/${studentId}/leave-requests`, { method: 'GET', query: params });
+    return res.data;
+  }
+
+  /** One page of leave requests for all the parent's children, each with the child's name. */
+  async getAllLeaveRequestPage(params: { page: number; limit: number; search?: string }) {
+    const res = await useApiClient()<ApiResponse<{ items: LeaveRequest[]; total: number }>>('/parents/me/leave-requests', { method: 'GET', query: params });
+    return res.data;
+  }
+
+  /** Upload a medical certificate photo; returns its stored path for the leave request. */
+  async uploadLeaveDocument(file: File) {
+    const formData = new FormData();
+    formData.append('file', file);
+    const res = await useApiClient()<ApiResponse<{ url: string }>>('/uploads/leave-document', { method: 'POST', body: formData });
+    return res.data.url;
+  }
+
+  async getChildLoanPage(studentId: number, params: { page: number; limit: number; search?: string }) {
+    const res = await useApiClient()<ApiResponse<{ items: ChildLoan[]; total: number; summary: { open: number; overdue: number; total: number } }>>(`/parents/me/children/${studentId}/library`, { method: 'GET', query: params });
+    return res.data;
+  }
+
+  async getChildBusLogPage(studentId: number, params: { page: number; limit: number; search?: string }) {
+    const res = await useApiClient()<ApiResponse<{ items: ChildTransport['logs']; total: number }>>(`/parents/me/children/${studentId}/transport/logs`, { method: 'GET', query: params });
+    return res.data;
+  }
+
+  async getChildBehaviorRecordPage(studentId: number, params: { page: number; limit: number; search?: string }) {
+    const res = await useApiClient()<ApiResponse<{ items: ChildBehavior['records']; total: number }>>(`/parents/me/children/${studentId}/behavior/records`, { method: 'GET', query: params });
+    return res.data;
   }
 
   async getChildCards(studentId: number) {

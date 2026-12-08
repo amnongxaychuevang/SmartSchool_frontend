@@ -5,12 +5,11 @@
         <SearchInput v-model="searchInput" class="w-full sm:w-80" :placeholder="$t('common.search')" @input="handleSearch" @clear="handleSearch()" />
         <!-- Month Filter -->
         <div class="relative z-50">
-          <input
+          <MonthInput
             v-model="monthFilter"
-            type="month"
-            class="h-9 px-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-500 dark:text-slate-400 text-sm focus:outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500/20 transition-all cursor-pointer hover:border-slate-300 dark:hover:border-slate-600"
+            class="w-auto cursor-pointer"
             @change="handleFilter"
-          >
+          />
         </div>
 
         <AppSelect v-model="classFilter" class="input-field w-full sm:w-52" :aria-label="$t('grades_admin.all_classes')" @change="handleFilter">
@@ -25,7 +24,7 @@
 
       </div>
       <div class="flex items-center gap-3 w-full sm:w-auto">
-        <button type="button" class="w-full sm:w-auto justify-center h-9 px-3.5 bg-teal-500 hover:bg-teal-600 dark:hover:bg-teal-400 !text-white text-sm font-semibold rounded-lg flex items-center gap-2 transition-colors shadow-[0_4px_14px_rgba(20,184,166,0.25)] hover:shadow-[0_6px_20px_rgba(20,184,166,0.4)] disabled:opacity-50 disabled:shadow-none" @click="openCreate">
+        <button type="button" class="btn-primary w-full sm:w-auto" @click="openCreate">
           <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg>
           {{ $t('grades_admin.add') }}
         </button>

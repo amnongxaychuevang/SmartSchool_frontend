@@ -254,16 +254,14 @@
       >
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <FormField :label="$t('fees_admin.pay_amount')" required for="pay-amount">
-            <input
+            <NumberInput
               id="pay-amount"
-              v-model.number="pay.amount"
+              v-model="pay.amount"
               required
-              type="number"
               min="1000"
-              step="1000"
               :max="pay.invoice ? pay.invoice.outstanding : undefined"
               class="input-field tnum"
-            >
+            />
           </FormField>
           <FormField :label="$t('fees_admin.pay_method')" required for="pay-method">
             <AppSelect

@@ -136,6 +136,20 @@ export function permissionForPath(path: string): AdminPermission | AdminPermissi
  * Where to send someone who opened a page they cannot use: their first allowed page.
  * `pageOn` leaves out pages of modules the school turned off.
  */
+/**
+ * A driver: staff whose permissions are all about transport. They use the driver console on a
+ * phone rather than the admin pages.
+ */
+export function isDriverOnly(granted: readonly string[]): boolean {
+  return granted.length > 0 && granted.every((p) => p.startsWith('transport.'));
+}
+
+/** Where a staff member lands after signing in: drivers on the driver console, others on their first allowed page. */
+export function staffHome(granted: readonly string[], pageOn: (path: string) => boolean = () => true): string | null {
+  if (isDriverOnly(granted) && granted.includes('transport.manage') && pageOn('/admin/transport')) return '/driver/bus';
+  return firstAllowedAdminPath(granted, pageOn);
+}
+
 export function firstAllowedAdminPath(granted: readonly string[], pageOn: (path: string) => boolean = () => true): string | null {
   return ADMIN_NAV.flatMap((s) => s.items).find((i) => pageOn(i.to) && hasPermission(granted, i.permission))?.to ?? null;
 }

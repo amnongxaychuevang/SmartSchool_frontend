@@ -20,7 +20,7 @@
         </button>
         <NuxtLink
           to="/admin/teachers/create"
-          class="h-9 px-3.5 bg-teal-500 hover:bg-teal-400 !text-white text-sm font-semibold rounded-lg flex items-center gap-2 transition-colors shadow-[0_4px_14px_rgba(20,184,166,0.25)] hover:shadow-[0_6px_20px_rgba(20,184,166,0.4)]"
+          class="btn-primary"
         >
           <svg
             xmlns="http://www.w3.org/2000/svg"

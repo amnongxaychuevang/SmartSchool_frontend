@@ -143,15 +143,13 @@
         </div>
 
         <!-- Search Bar -->
-        <div class="relative w-full sm:w-72">
-          <input
-            v-model="searchInput"
-            type="text"
-            class="search-bar"
-            :placeholder="$t('summer.search_placeholder')"
-            @input="handleSearch"
-          >
-        </div>
+        <SearchInput
+          v-model="searchInput"
+          class="w-full sm:w-80"
+          :placeholder="$t('summer.search_placeholder')"
+          @input="handleSearch"
+          @clear="handleSearch"
+        />
       </div>
 
       <!-- Registrations Table -->
@@ -491,7 +489,7 @@
             </AppSelect>
           </FormField>
           <FormField v-slot="{ id }" :label="$t('summer.paid_amount')">
-            <input :id="id" v-model.number="regForm.paidAmount" type="number" class="input-field" >
+            <NumberInput :id="id" v-model="regForm.paidAmount" class="input-field" />
           </FormField>
         </div>
       </form>
@@ -531,7 +529,7 @@
             </AppSelect>
           </FormField>
           <FormField v-slot="{ id }" :label="`${$t('summer.monthly_fee')} (LAK)`" required>
-            <input :id="id" v-model.number="courseForm.monthlyFee" type="number" class="input-field" required min="1000" >
+            <NumberInput :id="id" v-model="courseForm.monthlyFee" class="input-field" required min="1000" />
           </FormField>
         </div>
 

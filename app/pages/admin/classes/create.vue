@@ -2,26 +2,7 @@
   <div class="w-full flex flex-col gap-4">
     <!-- Header -->
     <div class="flex items-center gap-3">
-      <NuxtLink
-        to="/admin/classes"
-        class="btn-secondary !px-0 w-9"
-        :aria-label="$t('common.back')"
-      >
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          class="h-4 w-4"
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-          stroke-width="2"
-        >
-          <path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            d="M15 19l-7-7 7-7"
-          />
-        </svg>
-      </NuxtLink>
+      <BackButton to="/admin/classes" />
       <h1 class="text-xl font-bold text-ink leading-tight">
         {{ isEdit ? $t("classes.edit_class") : $t("classes.add_class") }}
       </h1>
@@ -145,8 +126,9 @@
                   v-for="tch in teacherChoices"
                   :key="tch.userId"
                   :value="tch.userId"
+                  :disabled="!!homeroomElsewhere(tch)"
                 >
-                  {{ personName(tch) }}
+                  {{ teacherLabel(tch) }}
                 </option>
               </AppSelect>
             </label>
@@ -473,8 +455,25 @@ const selectedTeacher = computed(
     null,
 );
 
-const errorMessage = (err: unknown, fallback: string) =>
-  getErrorMessage(err, fallback);
+const className = (c: { classNameLo: string; classNameEn: string }) =>
+  (locale.value === "lo" ? c.classNameLo || c.classNameEn : c.classNameEn || c.classNameLo) || "";
+// A teacher is homeroom teacher of one class a year: the class they already have
+// in the year chosen on this form (not this class itself), if any.
+const homeroomElsewhere = (tch: TeacherOption) =>
+  tch.homeroomOf?.find((c) => c.academicYear === form.academicYear && c.classId !== editId.value) ?? null;
+
+const teacherLabel = (tch: TeacherOption) => {
+  const other = homeroomElsewhere(tch);
+  return other ? `${personName(tch)} — ${t("classes.homeroom_of", { cls: className(other) })}` : personName(tch);
+};
+
+const errorMessage = (err: unknown, fallback: string) => {
+  const data = getErrorData(err);
+  if (data?.code === "HOMEROOM_TAKEN" && data.details && typeof data.details === "object") {
+    return t("classes.homeroom_taken", { cls: className(data.details as { classNameLo: string; classNameEn: string }) });
+  }
+  return getErrorMessage(err, fallback);
+};
 
 onMounted(async () => {
   loading.value = true;

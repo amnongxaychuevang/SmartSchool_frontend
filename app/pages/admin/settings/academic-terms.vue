@@ -7,7 +7,7 @@
           {{ $t('academic_terms_ui.subtitle') }}
         </p>
       </div>
-      <button type="button" class="h-9 px-3.5 bg-teal-500 hover:bg-teal-600 dark:hover:bg-teal-400 !text-white text-sm font-semibold rounded-lg flex items-center justify-center gap-2 transition-colors shadow-[0_4px_14px_rgba(20,184,166,0.25)] hover:shadow-[0_6px_20px_rgba(20,184,166,0.4)] disabled:opacity-50 disabled:shadow-none" @click="openModal()">
+      <button type="button" class="btn-primary" @click="openModal()">
         <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg>
         {{ $t('academic_terms_ui.add_term') }}
       </button>
@@ -78,10 +78,10 @@
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <FormField v-slot="{ id }" class="field" :label="$t('academic_terms_ui.start')" required>
-            <input :id="id" v-model="modal.form.startDate" required type="date" class="input-field" >
+            <DateInput :id="id" v-model="modal.form.startDate" required />
           </FormField>
           <FormField v-slot="{ id }" class="field" :label="$t('academic_terms_ui.end')" required>
-            <input :id="id" v-model="modal.form.endDate" required type="date" class="input-field" :min="modal.form.startDate || undefined">
+            <DateInput :id="id" v-model="modal.form.endDate" required :min="modal.form.startDate || undefined" />
           </FormField>
         </div>
       </form>

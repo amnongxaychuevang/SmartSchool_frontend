@@ -41,6 +41,16 @@ export interface ClassSubject {
   term: Pick<AcademicTerm, 'termId' | 'termNameEn' | 'termNameLo' | 'academicYear' | 'status'>;
 }
 
+export interface GradeSheetKey {
+  classSubjectId: number;
+  gradeTypeId: number | null;
+  gradeMonth: string | null;
+}
+export interface GradeSheet {
+  students: { studentId: number; studentCode: string; fullNameEn: string; fullNameLo: string | null; photoUrl: string | null }[];
+  grades: { gradeId: number; studentId: number; score: string | number | null; maxScore: string | number; remarks: string | null; isPublished: boolean }[];
+}
+
 export const academicsRepository = {
   // Subjects
   async getSubjects(params: { search?: string; page?: number; limit?: number } = {}) {
@@ -105,6 +115,25 @@ export const academicsRepository = {
 
   async getGradeTypes() {
     const res = await useApiClient()<ApiResponse<{ gradeTypes: GradeType[] }>>(API_ENDPOINTS.grades.types, { method: 'GET' });
+    return res.data;
+  },
+
+  /** A grade sheet (class subject + grade type + month): the class roster and the grades already entered. */
+  async getGradeSheet(params: GradeSheetKey) {
+    const query = new URLSearchParams({ classSubjectId: String(params.classSubjectId) });
+    if (params.gradeTypeId) query.set('gradeTypeId', String(params.gradeTypeId));
+    if (params.gradeMonth) query.set('gradeMonth', params.gradeMonth);
+    const res = await useApiClient()<ApiResponse<GradeSheet>>(`${API_ENDPOINTS.grades.sheet}?${query}`, { method: 'GET' });
+    return res.data;
+  },
+
+  /** Saves a whole sheet; a student's existing grade on it is updated, not duplicated. */
+  async saveGradeSheet(payload: GradeSheetKey & {
+    maxScore: number;
+    isPublished: boolean;
+    entries: { studentId: number; score: number; remarks?: string | null }[];
+  }) {
+    const res = await useApiClient()<ApiResponse<{ created: number; updated: number }>>(API_ENDPOINTS.grades.sheet, { method: 'PUT', body: payload });
     return res.data;
   },
 

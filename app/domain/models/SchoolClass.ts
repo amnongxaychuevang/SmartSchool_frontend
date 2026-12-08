@@ -39,4 +39,6 @@ export interface TeacherOption {
   fullNameEn: string;
   fullNameLo: string;
   avatarUrl?: string | null;
+  /** Classes they are homeroom teacher of (one per academic year). */
+  homeroomOf?: { classId: number; academicYear: string; classNameEn: string; classNameLo: string }[];
 }

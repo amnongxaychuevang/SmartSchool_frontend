@@ -17,7 +17,7 @@
       @click="toggle"
       @keydown="onTriggerKeydown"
     >
-      <span class="truncate" :class="isPlaceholder ? 'text-ink-subtle' : ''">
+      <span class="truncate" :class="[isPlaceholder ? 'text-ink-placeholder' : '', showClear ? 'pr-6' : '']">
         {{ displayLabel || placeholder || '—' }}
       </span>
       <svg
@@ -31,6 +31,20 @@
         aria-hidden="true"
       >
         <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+      </svg>
+    </button>
+
+    <!-- Clear (clearable only): a sibling, not inside the trigger, since a button can't hold a button -->
+    <button
+      v-if="showClear"
+      type="button"
+      class="absolute right-8 top-1/2 -translate-y-1/2 h-6 w-6 grid place-items-center rounded-full text-ink-subtle hover:text-danger hover:bg-surface-2 transition-colors"
+      :aria-label="$t('common.clear')"
+      :title="$t('common.clear')"
+      @click.stop="clear"
+    >
+      <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
       </svg>
     </button>
 
@@ -54,15 +68,16 @@
         class="fixed z-[9999] panel-float py-1 flex flex-col overflow-hidden"
         @mousedown.stop
       >
-        <div v-if="showSearch" class="px-2 pt-1 pb-1.5 border-b border-line">
+        <div v-if="showSearch" class="relative px-2 pt-1 pb-1.5 border-b border-line">
           <input
             ref="searchRef"
             v-model="query"
             type="text"
-            class="input-field !min-h-8 !py-1 text-xs"
+            class="input-field !min-h-8 !py-1 !pr-8 text-xs"
             :placeholder="$t('common.search') + '…'"
             @keydown="onMenuKeydown"
           >
+          <InputClearButton v-if="query" class="!right-3.5 !top-[calc(50%-1px)]" @clear="clearQuery" />
         </div>
 
         <ul class="max-h-60 overflow-y-auto scrollbar-thin py-0.5">
@@ -140,6 +155,14 @@ const props = withDefaults(
     searchable?: boolean;
     id?: string;
     ariaLabel?: string;
+    /**
+     * The × that resets the field. On by default whenever the field has an empty state:
+     * a first option that is a placeholder ('' / null / 0 / 'all', or disabled), or a
+     * `placeholder` prop. Pass :clearable="false" to hide it.
+     */
+    clearable?: boolean;
+    /** What × resets to; defaults to the placeholder option's value (or null). */
+    clearValue?: unknown;
   }>(),
   {
     modelValue: undefined,
@@ -151,6 +174,8 @@ const props = withDefaults(
     searchable: undefined,
     id: undefined,
     ariaLabel: undefined,
+    clearable: undefined,
+    clearValue: undefined,
   },
 );
 
@@ -231,6 +256,30 @@ const hasSelection = computed(() => {
 });
 const isPlaceholder = computed(() => !selectedOption.value || selectedOption.value.disabled);
 const displayLabel = computed(() => selectedOption.value?.label ?? '');
+// The value that means "nothing picked": the placeholder option's, else null when a placeholder prop is shown.
+const EMPTY_VALUES = new Set(['', 'null', '0', 'all']);
+const emptyState = computed<{ value: unknown } | null>(() => {
+  if (props.clearValue !== undefined) return { value: props.clearValue };
+  const first = parsedOptions.value[0];
+  if (first && (first.disabled || first.value == null || EMPTY_VALUES.has(String(first.value)))) {
+    return { value: first.value ?? null };
+  }
+  if (props.placeholder) return { value: null };
+  return null;
+});
+const isEmptyValue = (v: unknown) => v == null || v === '' || String(v) === String(emptyState.value?.value);
+const showClear = computed(
+  () => props.clearable !== false && !props.disabled && emptyState.value !== null
+    // only once a real option is picked (e.g. not a model of 0 that matches no option)
+    && !isPlaceholder.value && !isEmptyValue(currentValue.value),
+);
+
+function clear() {
+  closeMenu();
+  const value = emptyState.value?.value ?? null;
+  emit('update:modelValue', value);
+  emit('change', { target: { value } } as unknown as Event);
+}
 
 const open = ref(false);
 const query = ref('');
@@ -279,6 +328,11 @@ async function openMenu() {
   activeIdx.value = Math.max(0, filteredOptions.value.findIndex(isSelected));
   await nextTick();
   if (showSearch.value) searchRef.value?.focus();
+}
+
+function clearQuery() {
+  query.value = '';
+  searchRef.value?.focus();
 }
 
 function closeMenu() {

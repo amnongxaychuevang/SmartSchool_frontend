@@ -2,9 +2,7 @@
   <div class="w-full flex flex-col gap-4">
     <!-- Header -->
     <div class="flex items-center gap-3">
-      <NuxtLink to="/admin/teachers" class="btn-secondary !px-0 w-9" :aria-label="$t('common.back')">
-        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" /></svg>
-      </NuxtLink>
+      <BackButton to="/admin/teachers" />
       <h1 class="text-xl font-bold text-ink leading-tight">{{ isEdit ? $t('teachers.edit_teacher') : $t('teachers.add_teacher') }}</h1>
     </div>
 
@@ -98,11 +96,11 @@
             </label>
             <label class="field">
               <span class="field-label">{{ $t('teachers.hire_date') }}</span>
-              <input v-model="form.hireDate" type="date" class="input-field">
+              <DateInput v-model="form.hireDate" clearable />
             </label>
             <label class="field">
               <span class="field-label">{{ $t('teachers.salary') }} <span class="text-ink-subtle font-normal">(₭)</span></span>
-              <input v-model="form.salary" type="number" min="0" step="1000" inputmode="numeric" class="input-field tnum" placeholder="0">
+              <NumberInput v-model="form.salary" min="0" class="input-field tnum" placeholder="0" />
             </label>
             <label class="field sm:col-span-2">
               <span class="field-label">{{ $t('common.notes') }}</span>
@@ -283,7 +281,7 @@ const form = reactive({
   specialization: '',
   qualification: '',
   hireDate: '',
-  salary: '' as number | string,
+  salary: '' as number | string | null,
   bankName: '',
   bankAccountName: '',
   bankAccountNumber: '',

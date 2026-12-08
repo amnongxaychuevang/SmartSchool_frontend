@@ -2,9 +2,7 @@
   <div class="w-full flex flex-col gap-4">
     <!-- Header -->
     <div class="flex items-center gap-3">
-      <NuxtLink to="/admin/teachers" class="btn-secondary !px-0 w-9" :aria-label="$t('common.back')">
-        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" /></svg>
-      </NuxtLink>
+      <BackButton to="/admin/teachers" />
       <h1 class="text-xl font-bold text-ink leading-tight">{{ editing ? $t('teachers.edit_title') : $t('teachers.detail_title') }}</h1>
       <button v-if="!editing && !loading" type="button" class="btn-secondary ml-auto" @click="editing = true">
         <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
@@ -151,11 +149,11 @@
               </label>
               <label class="field">
                 <span class="field-label">{{ $t('teachers.hire_date') }}</span>
-                <input v-model="form.hireDate" type="date" class="input-field">
+                <DateInput v-model="form.hireDate" clearable />
               </label>
               <label class="field">
                 <span class="field-label">{{ $t('teachers.salary') }} <span class="text-ink-subtle font-normal">(₭)</span></span>
-                <input v-model="form.salary" type="number" min="0" step="1000" inputmode="numeric" class="input-field tnum" placeholder="0">
+                <NumberInput v-model="form.salary" min="0" class="input-field tnum" placeholder="0" />
               </label>
               <label class="field sm:col-span-2">
                 <span class="field-label">{{ $t('common.notes') }}</span>
@@ -384,7 +382,7 @@ const form = reactive({
   specialization: '',
   qualification: '',
   hireDate: '',
-  salary: '' as number | string,
+  salary: '' as number | string | null,
   bankName: '',
   bankAccountName: '',
   bankAccountNumber: '',

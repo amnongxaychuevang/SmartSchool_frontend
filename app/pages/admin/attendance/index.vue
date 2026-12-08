@@ -37,13 +37,14 @@
               v-model="search"
               type="text"
               autocomplete="off"
-              class="input-field pl-9"
+              class="input-field pl-9 pr-9"
               :placeholder="$t('manual_entry.search_ph')"
               @focus="pickerOpen = true; findStudents()"
               @input="onSearch"
               @blur="pickerOpen = false"
               @keydown.esc="pickerOpen = false"
             >
+            <InputClearButton v-if="search" @clear="search = ''; onSearch()" />
             <ul v-if="pickerOpen" class="absolute z-30 mt-1 w-full panel-float py-1 max-h-72 overflow-y-auto scrollbar-thin">
               <li v-if="searching" class="px-3 py-3 text-xs text-ink-subtle text-center">{{ $t('common.loading') }}</li>
               <template v-else>

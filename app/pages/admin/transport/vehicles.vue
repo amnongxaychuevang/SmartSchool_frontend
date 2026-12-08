@@ -122,7 +122,7 @@
         </div>
         <div class="grid grid-cols-2 gap-4">
           <FormField v-slot="{ id }" :label="$t('transport.capacity')" required>
-            <input :id="id" v-model.number="vehicleForm.capacity" type="number" min="5" max="60" class="input-field" required>
+            <NumberInput :id="id" v-model="vehicleForm.capacity" min="5" max="60" class="input-field" required />
           </FormField>
           <FormField v-slot="{ id }" :label="$t('transport.col_status')" required>
             <AppSelect :id="id" v-model="vehicleForm.status" class="input-field" required>
@@ -188,7 +188,7 @@
               <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a2 2 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /><path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
               {{ stop.lat != null ? $t('transport.pinned') : $t('transport.pin_stop') }}
             </button>
-            <input v-model="stop.time" type="time" class="input-field" :aria-label="$t('transport.stop_time')">
+            <TimeInput v-model="stop.time" :aria-label="$t('transport.stop_time')" />
             <input v-model.trim="stop.nameLo" type="text" maxlength="150" class="input-field" required :placeholder="$t('transport.stop_name_lo')" :aria-label="$t('transport.stop_name_lo')">
             <input v-model.trim="stop.nameEn" type="text" maxlength="150" class="input-field" :placeholder="$t('transport.stop_name_en')" :aria-label="$t('transport.stop_name_en')">
             <IconButton icon="delete" :label="$t('common.delete')" @click="removeStop(idx)" />

@@ -66,7 +66,7 @@
             <input id="smtp-host" v-model="emailForm.host" type="text" required maxlength="255" class="input-field" placeholder="smtp.gmail.com">
           </FormField>
           <FormField class="flex flex-col gap-1.5" :label="$t('notification_settings.smtp_port')" for="smtp-port">
-            <input id="smtp-port" v-model.number="emailForm.port" type="number" min="1" max="65535" class="input-field" placeholder="587">
+            <NumberInput id="smtp-port" v-model="emailForm.port" min="1" max="65535" class="input-field" placeholder="587" />
           </FormField>
           <FormField class="flex flex-col gap-1.5" :label="$t('notification_settings.smtp_username')" required for="smtp-user">
             <input id="smtp-user" v-model="emailForm.user" type="text" required maxlength="255" class="input-field" placeholder="noreply@school.com">

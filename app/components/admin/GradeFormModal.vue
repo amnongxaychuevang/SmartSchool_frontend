@@ -28,13 +28,13 @@
         </AppSelect>
       </FormField>
       <FormField class="col-span-2 sm:col-span-1" :label="$t('grades_admin.month')" for="g-month">
-        <input id="g-month" v-model="form.gradeMonth" type="month" class="input-field">
+        <MonthInput id="g-month" v-model="form.gradeMonth" />
       </FormField>
       <FormField :label="$t('grades_admin.score')" required for="g-score">
-        <input id="g-score" v-model.number="form.score" required type="number" min="0" :max="form.maxScore" step="0.5" class="input-field tnum">
-      </FormField>
-      <FormField :label="$t('grades_admin.max_score')" required for="g-max">
-        <input id="g-max" v-model.number="form.maxScore" required type="number" min="1" step="1" class="input-field tnum">
+        <div class="flex items-center gap-2">
+          <NumberInput id="g-score" v-model="form.score" :decimals="1" required :min="GRADE_MIN" :max="GRADE_MAX" class="input-field tnum" />
+          <span class="text-sm text-ink-subtle tnum shrink-0">/{{ GRADE_MAX }}</span>
+        </div>
       </FormField>
       <label class="col-span-2 flex items-center gap-2 text-sm">
         <input v-model="form.isPublished" type="checkbox" class="h-4 w-4 rounded border-line-strong">
@@ -88,7 +88,7 @@ const subjectName = (s: { subjectNameEn: string; subjectNameLo: string }) => (lo
 
 const emptyForm = () => ({
   classId: '' as number | '', subjectId: '' as number | '', studentId: '' as number | '',
-  gradeTypeId: '' as number | '', gradeMonth: schoolToday().slice(0, 7), score: 0, maxScore: 10, isPublished: false,
+  gradeTypeId: '' as number | '', gradeMonth: schoolToday().slice(0, 7), score: '' as number | '', maxScore: GRADE_MAX, isPublished: false,
 });
 
 const form = reactive(emptyForm());
@@ -108,8 +108,8 @@ watch(() => props.open, (newVal) => {
         ...emptyForm(),
         gradeTypeId: props.grade.gradeTypeId ?? '',
         gradeMonth: props.grade.gradeMonth ?? '',
-        score: Number(props.grade.score ?? 0),
-        maxScore: Number(props.grade.maxScore ?? 10),
+        score: props.grade.score === null || props.grade.score === undefined ? '' : Number(props.grade.score),
+        maxScore: GRADE_MAX,
         isPublished: props.grade.isPublished,
       });
     } else {

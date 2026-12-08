@@ -1,6 +1,6 @@
 <template>
-  <!-- Fills the screen under the topbar (h-16 + main padding) so the map is as large as it can be. -->
   <div class="lg:h-[calc(100dvh-6rem)]">
+    <!-- Fills the screen under the topbar (h-16 + main padding) so the map is as large as it can be. -->
     <AdminFleetMap>
       <template #actions>
         <TransportActions />

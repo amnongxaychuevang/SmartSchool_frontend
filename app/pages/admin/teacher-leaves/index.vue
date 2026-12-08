@@ -45,7 +45,13 @@
                 <p class="text-xs tnum leading-tight">{{ f.date(l.startDate) }} – {{ f.date(l.endDate) }}</p>
                 <p class="text-[11px] text-ink-muted leading-tight">{{ $t('leave_admin.days', { count: dayCount(l) }) }}</p>
               </td>
-              <td class="max-w-xs"><p class="text-xs line-clamp-1 whitespace-normal leading-tight" :title="l.reason || ''">{{ l.reason || '—' }}</p></td>
+              <td class="max-w-xs">
+                <p class="text-xs line-clamp-1 whitespace-normal leading-tight" :title="l.reason || ''">{{ l.reason || '—' }}</p>
+                <a v-if="mediaUrl(l.documentUrl)" :href="mediaUrl(l.documentUrl) || undefined" target="_blank" rel="noopener" class="mt-0.5 inline-flex items-center gap-1 text-[11px] font-medium text-primary hover:underline">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15.17 7.17 8.9 13.44a2 2 0 1 0 2.83 2.83l6.36-6.36a4 4 0 0 0-5.66-5.66l-6.36 6.36a6 6 0 1 0 8.49 8.49L20.5 13" /></svg>
+                  {{ $t('common.view_document') }}
+                </a>
+              </td>
               <td class="text-xs text-ink-muted whitespace-nowrap tnum">{{ f.dateTime(l.requestedAt) }}</td>
               <td class="whitespace-nowrap">
                 <StatusBadge :status="l.status" />
@@ -119,7 +125,7 @@
           </fieldset>
           <div v-if="dismissIds.length" class="flex flex-wrap items-end gap-4">
             <FormField :label="$t('teacher_leave.dismiss_time')" required for="tl-dismiss-time">
-              <input id="tl-dismiss-time" v-model="dismissAt" type="time" required class="input-field tnum w-36">
+              <TimeInput id="tl-dismiss-time" v-model="dismissAt" required class="tnum w-36" />
             </FormField>
             <label class="flex items-center gap-2 cursor-pointer pb-2">
               <input v-model="notifyParents" type="checkbox" class="h-4 w-4 accent-primary">
@@ -147,7 +153,7 @@ import type { ApiResponse } from '../../../infrastructure/api/types';
 
 interface Named { fullNameEn: string; fullNameLo: string }
 interface LeaveRow {
-  leaveId: number; leaveType: string; startDate: string; endDate: string; reason: string | null;
+  leaveId: number; leaveType: string; startDate: string; endDate: string; reason: string | null; documentUrl?: string | null;
   status: 'pending' | 'approved' | 'rejected'; requestedAt: string;
   teacher: { employeeCode: string; user: Named & { avatarUrl: string | null } };
   decider: Named | null;
@@ -157,6 +163,7 @@ definePageMeta({ layout: 'admin' });
 const { t, locale } = useI18n();
 const f = useFormat();
 const api = useApiClient();
+const mediaUrl = useMediaUrl();
 const dialog = useDialog();
 const toast = useToast();
 useHead({ title: () => t('teacher_leave.admin_title') });

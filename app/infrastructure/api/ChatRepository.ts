@@ -7,10 +7,20 @@ export interface ChatUser {
   fullNameEn: string;
   fullNameLo: string;
   avatarUrl: string | null;
+  /** For the chat's call button. */
+  phoneNumber?: string | null;
   role?: string | { roleName: string };
   studentId?: number;
   studentName?: string;
   studentCode?: string;
+  studentNameLo?: string;
+  studentPhotoUrl?: string | null;
+  classNameEn?: string | null;
+  classNameLo?: string | null;
+  isHomeroom?: boolean;
+  classId?: number;
+  relationship?: string;
+  subjects?: { subjectNameEn: string; subjectNameLo: string }[];
 }
 
 export interface ChatMessage {
@@ -90,6 +100,17 @@ export class ChatRepository {
       }
     );
     return res.data!.message;
+  }
+
+  /** Stores a photo for this conversation; returns its URL for sendMessage's attachmentUrl. */
+  async uploadAttachment(conversationId: number, image: Blob): Promise<string> {
+    const form = new FormData();
+    form.append('file', image, 'photo.jpg');
+    const res = await useApiClient()<ApiResponse<{ url: string }>>(API_ENDPOINTS.chat.attachments(conversationId), {
+      method: 'POST',
+      body: form,
+    });
+    return res.data!.url;
   }
 
   async markAsRead(conversationId: number): Promise<void> {

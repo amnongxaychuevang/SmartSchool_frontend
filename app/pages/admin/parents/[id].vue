@@ -2,9 +2,7 @@
   <div class="w-full flex flex-col gap-4">
     <!-- Header -->
     <div class="flex items-center gap-3">
-      <NuxtLink to="/admin/parents" class="btn-secondary !px-0 w-9" :aria-label="$t('common.back')">
-        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" /></svg>
-      </NuxtLink>
+      <BackButton to="/admin/parents" />
       <h1 class="text-xl font-bold text-ink leading-tight">{{ isEditing ? $t('parents.edit_parent') : $t('parents.detail_title') }}</h1>
       <button
         v-if="!isEditing && !loading"

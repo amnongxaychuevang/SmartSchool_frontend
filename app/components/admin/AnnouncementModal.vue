@@ -39,7 +39,7 @@
           </AppSelect>
         </div>
         <FormField v-slot="{ id }" :label="$t('admin.expiry_date')">
-          <input :id="id" v-model="form.expiryDate" type="date" class="input-field">
+          <DateInput :id="id" v-model="form.expiryDate" clearable />
         </FormField>
       </div>
     </form>

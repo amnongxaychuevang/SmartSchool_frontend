@@ -120,16 +120,14 @@
             <div class="flex flex-col gap-2">
               <label class="text-sm font-semibold text-ink">{{ $t('pos.amount') }}</label>
               <div class="relative">
-                <input
+                <NumberInput
                   ref="amountInput"
-                  v-model.number="amount"
-                  type="number"
+                  v-model="amount"
                   min="1000"
-                  step="1000"
                   class="input-field text-2xl font-bold tnum text-center py-3 border-primary/50"
                   :placeholder="$t('pos.enter_amount')"
                   @keydown.enter.prevent="handlePurchase"
-                >
+                />
               </div>
             </div>
 
@@ -548,7 +546,7 @@ const refundModal = ref<{
 });
 
 const uidInput = ref<HTMLInputElement | null>(null);
-const amountInput = ref<HTMLInputElement | null>(null);
+const amountInput = ref<{ focus: () => void } | null>(null);
 
 const studentDisplayName = computed(() => {
   if (!student.value) return '';

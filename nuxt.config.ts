@@ -10,6 +10,19 @@ export default defineNuxtConfig({
         // The small mark (cap on blue): the full illustrated logo is unreadable at tab size.
         { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
         { rel: "icon", type: "image/png", href: "/logo.png" },
+        // Installable app (Add to Home Screen) for parents, teachers and drivers on their phones.
+        { rel: "manifest", href: "/manifest.webmanifest" },
+        { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
+      ],
+      meta: [
+        // viewport-fit=cover: the installed app reaches under the phone's notch and home bar;
+        // layouts pad with env(safe-area-inset-*).
+        { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
+        { name: "theme-color", content: "#1D4ED8" },
+        { name: "mobile-web-app-capable", content: "yes" },
+        { name: "apple-mobile-web-app-capable", content: "yes" },
+        { name: "apple-mobile-web-app-status-bar-style", content: "default" },
+        { name: "apple-mobile-web-app-title", content: "EduSmart" },
       ],
       script: [
         {

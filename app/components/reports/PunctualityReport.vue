@@ -5,7 +5,7 @@
       <div class="flex flex-wrap items-end gap-3">
         <div class="flex flex-col gap-1">
           <label for="punct-month" class="text-xs font-semibold text-ink-muted">{{ $t('punctuality_report.month') }}</label>
-          <input id="punct-month" v-model="month" type="month" class="input-field w-44 tnum" :max="currentMonth" @change="load">
+          <MonthInput id="punct-month" v-model="month" class="w-44 tnum" :max="currentMonth" @change="load" />
         </div>
         <div class="flex flex-col gap-1">
           <label for="punct-class" class="text-xs font-semibold text-ink-muted">{{ $t('punctuality_report.class') }}</label>

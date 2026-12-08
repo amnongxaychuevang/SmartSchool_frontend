@@ -237,7 +237,7 @@
             <input :id="id" v-model="form.academicYear" required type="text" placeholder="2026-2027" class="input-field" >
           </FormField>
           <FormField v-slot="{ id }" :label="$t('expenses.date')" required>
-            <input :id="id" v-model="form.expenseDate" required type="date" class="input-field" >
+            <DateInput :id="id" v-model="form.expenseDate" required />
           </FormField>
         </div>
 

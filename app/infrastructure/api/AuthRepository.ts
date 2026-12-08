@@ -5,6 +5,29 @@ import { API_ENDPOINTS } from './endpoints';
 import type { ApiResponse } from './types';
 import { getErrorMessage } from '../../utils/errors';
 
+type Place = { nameLo: string; nameEn: string } | null;
+interface AddressParts { village: string | null; unit: string | null; address: string | null; provinceId: number | null; districtId: number | null; province: Place; district: Place }
+export interface TeacherDetails extends AddressParts {
+  employeeCode: string;
+  gender: 'male' | 'female' | 'other' | null;
+  specialization: string | null;
+  qualification: string | null;
+  hireDate: string | null;
+  bankName: string | null;
+  bankAccountName: string | null;
+  /** Masked: "•••• 7890". */
+  bankAccountNumber: string | null;
+  homeroomClasses: { classId: number; classNameLo: string; classNameEn: string }[];
+}
+export interface ParentDetails extends AddressParts {
+  occupation: string | null;
+  emergencyContact: string | null;
+}
+export type MyDetails =
+  | { portal: 'teacher'; details: TeacherDetails | null }
+  | { portal: 'parent'; details: ParentDetails | null }
+  | { portal: string | null; details: null };
+
 // Concrete HTTP implementation of the auth repository contract.
 // This is the ONLY file that knows about HTTP / $fetch / apiClient.
 export class AuthRepository implements IAuthRepository {
@@ -58,6 +81,40 @@ export class AuthRepository implements IAuthRepository {
     }
 
     return { token: res.data.token, refreshToken: res.data.refreshToken, user: res.data.user };
+  }
+
+  /** The school's record of the signed-in teacher or parent (read-only), for the Profile screen. */
+  async getMyDetails(): Promise<MyDetails> {
+    const res = await useApiClient()<ApiResponse<MyDetails>>(API_ENDPOINTS.auth.myDetails, { method: 'GET' });
+    return res.data;
+  }
+
+  /** Replaces the signed-in user's own profile photo; returns the updated user. */
+  async uploadMyPhoto(file: File): Promise<User> {
+    const body = new FormData();
+    body.append('photo', file);
+    const res = await useApiClient()<ApiResponse<{ user: User }>>(API_ENDPOINTS.auth.myPhoto, { method: 'POST', body });
+    return res.data.user;
+  }
+
+  /**
+   * Saves the signed-in user's own details (names, phone, email, and the personal part of the
+   * teacher/parent record); send only what changed. Changing the phone or email (login names)
+   * needs currentPassword. Returns the updated user.
+   */
+  async updateMe(changes: Record<string, unknown>): Promise<User> {
+    try {
+      const res = await useApiClient()<ApiResponse<{ user: User }>>(API_ENDPOINTS.auth.me, { method: 'PUT', body: changes });
+      return res.data.user;
+    } catch (error) {
+      throw new Error(getErrorMessage(error, 'Could not save your profile'), { cause: error });
+    }
+  }
+
+  /** Removes the signed-in user's own profile photo; returns the updated user. */
+  async deleteMyPhoto(): Promise<User> {
+    const res = await useApiClient()<ApiResponse<{ user: User }>>(API_ENDPOINTS.auth.myPhoto, { method: 'DELETE' });
+    return res.data.user;
   }
 
   async changePassword(currentPassword: string, newPassword: string): Promise<void> {

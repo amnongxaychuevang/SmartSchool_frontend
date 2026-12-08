@@ -69,7 +69,7 @@
             </AppSelect>
           </FormField>
           <FormField v-slot="{ id }" :label="$t('behavior.default_points')" required>
-            <input :id="id" v-model.number="categoryForm.defaultPoints" type="number" min="1" max="50" class="input-field" required>
+            <NumberInput :id="id" v-model="categoryForm.defaultPoints" min="1" max="50" class="input-field" required />
           </FormField>
         </div>
       </form>

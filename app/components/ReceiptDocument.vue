@@ -1,11 +1,9 @@
 <template>
   <div class="flex flex-col gap-6">
     <!-- Screen-only toolbar -->
-    <div class="flex flex-wrap items-center justify-between gap-3 print:hidden">
-      <button type="button" class="btn-secondary inline-flex items-center gap-2" @click="$router.back()">
-        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" /></svg>
-        {{ $t('common.back') }}
-      </button>
+    <div class="flex flex-wrap items-center justify-end lg:justify-between gap-3 print:hidden">
+      <!-- Phones: the top bar has the back arrow -->
+      <BackButton with-text class="hidden lg:inline-flex" />
       <div class="flex items-center gap-3">
         <span class="hidden sm:inline text-xs text-ink-subtle">{{ $t('receipt.pdf_hint') }}</span>
         <button type="button" class="btn-primary inline-flex items-center gap-2" :disabled="!receipt" @click="print">
@@ -87,12 +85,13 @@
       </dl>
 
       <!-- Signature -->
-      <footer class="mt-12 flex flex-wrap items-end justify-between gap-6 text-xs text-slate-500">
-        <p>{{ $t('receipt.generated') }}</p>
-        <div class="text-center w-48">
-          <p v-if="receipt.receivedBy" class="text-sm text-slate-900 mb-1">{{ pick(receipt.receivedBy.fullNameLo, receipt.receivedBy.fullNameEn) }}</p>
-          <div class="border-t border-slate-400 pt-1">{{ $t('receipt.received_by') }}</div>
-        </div>
+      <footer class="mt-12 flex items-end justify-between gap-4 text-xs text-slate-500">
+        <p class="min-w-0 flex-1">{{ $t('receipt.generated', { name: pick(receipt.school.nameLo, receipt.school.nameEn) || $t('auth.title') }) }}</p>
+        <!-- "Received by: <name>" on one line -->
+        <p class="shrink-0 whitespace-nowrap">
+          {{ $t('receipt.received_by') }}:
+          <span class="text-sm font-medium text-slate-900">{{ receipt.receivedBy ? pick(receipt.receivedBy.fullNameLo, receipt.receivedBy.fullNameEn) : '—' }}</span>
+        </p>
       </footer>
     </article>
   </div>

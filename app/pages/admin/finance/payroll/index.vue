@@ -172,13 +172,11 @@
 
       <form id="payroll-generate-form" class="flex flex-col gap-3" @submit.prevent="handleGenerate">
         <FormField v-slot="{ id }" :label="$t('payroll.select_month')" required>
-          <input
+          <MonthInput
             :id="id"
             v-model="newMonth"
-            type="month"
             required
-            class="input-field"
-          >
+          />
         </FormField>
 
         <FormField v-slot="{ id }" :label="$t('payroll.notes')">

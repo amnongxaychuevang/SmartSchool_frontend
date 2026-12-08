@@ -1,96 +1,56 @@
 <template>
-  <div class="flex flex-col gap-6">
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-      <h1 class="text-2xl font-bold text-white">{{ $t('parentPortal.schedule') }}</h1>
-      <div class="flex items-center gap-2">
-        <AppSelect
-v-model="selectedChildId" class="bg-slate-800 border border-slate-700 text-slate-300 text-sm rounded-lg px-3 py-2.5 focus:outline-none focus:border-indigo-500"
-          @change="loadSchedule"
-        >
-          <option value="">{{ $t('parentPortal.select_child') }}</option>
-          <option v-for="child in parentStore.children" :key="child.studentId" :value="child.studentId">
-            {{ ($i18n.locale === 'lo' ? child.fullNameLo : child.fullNameEn) || child.fullNameEn }}
-          </option>
-        </AppSelect>
-      </div>
+  <div class="flex flex-col gap-4">
+    <!-- Filters: search first, then which child -->
+    <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+      <SearchInput v-model="search" class="w-full sm:w-80" :placeholder="$t('parent_schedule.search_ph')" :aria-label="$t('parent_schedule.search_ph')" />
+      <ChildSelect v-model="selectedChildId" @change="loadSchedule" />
     </div>
 
-    <!-- Loading State -->
-    <LoadingSpinner v-if="parentStore.loadingSchedule" color="indigo" padding="p-12" class="glass-panel rounded-2xl" />
+    <LoadingSpinner v-if="parentStore.loadingSchedule" class="py-12" />
 
-    <!-- Content -->
-    <template v-else-if="selectedChildId">
-      <div v-if="!parentStore.childSchedule || parentStore.childSchedule.length === 0" class="glass-panel">
-        <EmptyState icon="calendar" :title="$t('parentPortal.no_schedule')" />
-      </div>
-      <div v-else class="glass-panel rounded-2xl overflow-hidden">
-        <table class="data-table w-full min-w-max">
-          <thead>
-            <tr>
-              <th>{{ $t('parentPortal.date') }}</th>
-              <th>{{ $t('parentPortal.time') }}</th>
-              <th>{{ $t('parentPortal.subject') }}</th>
-              <th>{{ $t('parentPortal.room') }}</th>
-              <th>{{ $t('parentPortal.teacher') }}</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-slate-800/60">
-            <tr v-for="sched in parentStore.childSchedule" :key="sched.scheduleId" class="hover:bg-slate-800/30 transition-colors">
-              <td class="text-sm font-medium text-indigo-400">{{ getDayName(sched.dayOfWeek) }}</td>
-              <td class="text-sm text-white">{{ formatTime(sched.startTime) }} - {{ formatTime(sched.endTime) }}</td>
-              <td class="text-sm text-slate-300">{{ sched.subject?.subjectNameEn || '-' }}</td>
-              <td class="text-sm text-slate-400">{{ sched.roomNumber || '-' }}</td>
-              <td class="text-sm text-slate-400">{{ sched.teacher?.fullNameEn || '-' }}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </template>
-    
-    <div v-else class="glass-panel p-12 text-center text-slate-500 rounded-2xl">
-      {{ $t('parentPortal.please_select_child') }}
+    <div v-else-if="!filtered.length" class="panel">
+      <EmptyState :icon="search ? 'search' : 'calendar'" :title="search ? $t('common.empty') : $t('parentPortal.no_schedule')" />
     </div>
+
+    <!-- The same week view as the teacher's, with the teacher's name on each lesson -->
+    <WeeklySchedule v-else :slots="filtered" audience="student" />
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, onMounted, computed } from 'vue';
-import { useParentStore } from '../../application/stores/parent';
 import { useI18n } from 'vue-i18n';
+import { useParentStore } from '../../application/stores/parent';
+import ChildSelect from '../../components/ChildSelect.vue';
+import WeeklySchedule from '../../components/schedule/WeeklySchedule.vue';
 
-const { t, locale } = useI18n();
+const { t } = useI18n();
 
 definePageMeta({ layout: 'parent' });
 useHead({ title: computed(() => `${t('parentPortal.schedule')} — ${t('parentPortal.title')}`) });
 
 const parentStore = useParentStore();
-const selectedChildId = ref<number | ''>('');
+const selectedChildId = ref<number | null>(null);
+const search = ref('');
 
-onMounted(async () => {
-  if (parentStore.children.length === 0) {
-    await parentStore.fetchChildren();
-  }
-  if (parentStore.children.length === 1) {
-    selectedChildId.value = parentStore.children[0]!.studentId;
-    loadSchedule();
-  }
+const dayName = (d: number) => t(`week_schedule.day_${d}`);
+
+const filtered = computed(() => {
+  const q = search.value.trim().toLowerCase();
+  const rows = parentStore.childSchedule;
+  if (!q) return rows;
+  return rows.filter((s) => [
+    s.subject?.subjectNameLo, s.subject?.subjectNameEn, s.teacher?.fullNameLo, s.teacher?.fullNameEn, s.roomNumber, dayName(s.dayOfWeek),
+  ].filter(Boolean).join(' ').toLowerCase().includes(q));
 });
 
-const loadSchedule = () => {
-  if (selectedChildId.value) {
-    parentStore.fetchChildSchedule(selectedChildId.value as number);
-  }
+const loadSchedule = async () => {
+  if (selectedChildId.value) await parentStore.fetchChildSchedule(selectedChildId.value);
 };
 
-const formatTime = (isoString: string) => {
-  // A TIME column arrives as "1970-01-01THH:MM:00.000Z" — take HH:MM as-is; converting
-  // to local time would shift it by the browser's offset (+7h in Laos).
-  return isoString ? isoString.slice(11, 16) : '';
-};
-
-const getDayName = (dayOfWeek: number) => {
-  const daysEn = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-  const daysLo = ['ວັນອາທິດ', 'ວັນຈັນ', 'ວັນອັງຄານ', 'ວັນພຸດ', 'ວັນພະຫັດ', 'ວັນສຸກ', 'ວັນເສົາ'];
-  return locale.value === 'lo' ? daysLo[dayOfWeek] : daysEn[dayOfWeek];
-};
+onMounted(async () => {
+  await parentStore.fetchChildren();
+  selectedChildId.value = parentStore.children[0]?.studentId ?? null;
+  await loadSchedule();
+});
 </script>

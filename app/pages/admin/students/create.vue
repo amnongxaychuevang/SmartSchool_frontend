@@ -2,9 +2,7 @@
   <div class="w-full flex flex-col gap-4">
     <!-- Header -->
     <div class="flex items-center gap-3">
-      <NuxtLink to="/admin/students" class="btn-secondary !px-0 w-9" :aria-label="$t('common.back')">
-        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" /></svg>
-      </NuxtLink>
+      <BackButton to="/admin/students" />
       <h1 class="text-xl font-bold text-ink leading-tight">{{ isEdit ? $t('students.edit_student') : $t('students.add_student') }}</h1>
     </div>
 
@@ -38,7 +36,7 @@
             </label>
             <label class="field">
               <span class="field-label">{{ L('Date of birth', 'ວັນເດືອນປີເກີດ') }}</span>
-              <input v-model="form.dateOfBirth" type="date" class="input-field">
+              <DateInput v-model="form.dateOfBirth" clearable />
             </label>
             <label class="field">
               <span class="field-label">{{ L('Ethnicity', 'ຊົນເຜົ່າ') }}</span>
@@ -199,7 +197,7 @@
               :aria-expanded="pickerOpen"
               aria-controls="parent-listbox"
               :aria-activedescendant="activeDescendant"
-              class="input-field pl-9"
+              class="input-field pl-9 pr-9"
               :placeholder="L(`Select a parent (${allParents.length})`, `ເລືອກຜູ້ປົກຄອງ (${allParents.length} ຄົນ)`)"
               @focus="openPicker"
               @click="openPicker"
@@ -210,6 +208,7 @@
               @keydown.enter.prevent="pickActive"
               @keydown.esc="pickerOpen = false"
             >
+            <InputClearButton v-if="parentQuery" @clear="parentQuery = ''; openPicker()" />
             <ul
               v-if="pickerOpen"
               id="parent-listbox"

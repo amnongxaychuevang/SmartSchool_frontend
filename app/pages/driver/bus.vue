@@ -1,13 +1,9 @@
 <template>
-  <div class="min-h-screen bg-canvas text-ink flex flex-col font-sans select-none">
+  <div class="app-shell min-h-screen bg-canvas text-ink flex flex-col font-sans select-none">
     <!-- Top Navigation Bar -->
-    <header class="bg-surface border-b border-line px-4 py-3 flex items-center justify-between gap-4 sticky top-0 z-30 shadow-sm">
+    <header class="bg-surface border-b border-line px-4 py-3 pt-[calc(0.75rem+env(safe-area-inset-top))] flex items-center justify-between gap-4 sticky top-0 z-30 shadow-sm">
       <div class="flex items-center gap-3">
-        <NuxtLink to="/admin/transport" class="btn-secondary !p-2" :title="$t('common.back')">
-          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-          </svg>
-        </NuxtLink>
+        <BackButton v-if="!driverOnly" to="/admin/transport" />
         <img
           src="/logo.png"
           alt="EduSmart Logo"
@@ -36,7 +32,8 @@
           type="button"
           class="btn-secondary !p-2"
           :class="soundEnabled ? 'text-primary' : 'text-ink-subtle'"
-          :title="soundEnabled ? 'Mute' : 'Unmute'"
+          :title="soundEnabled ? $t('driver_console.mute') : $t('driver_console.unmute')"
+          :aria-label="soundEnabled ? $t('driver_console.mute') : $t('driver_console.unmute')"
           @click="soundEnabled = !soundEnabled"
         >
           <svg v-if="soundEnabled" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -51,15 +48,34 @@
         <button
           type="button"
           class="btn-secondary !p-2"
-          title="Toggle Fullscreen"
+          :title="$t('driver_console.fullscreen')"
+          :aria-label="$t('driver_console.fullscreen')"
           @click="toggleFullscreen"
         >
           <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-5h-4m4 0v4m0 0l-5-5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
           </svg>
         </button>
+
+        <!-- A driver signs out here (they have no other portal pages) -->
+        <button
+          v-if="driverOnly"
+          type="button"
+          class="btn-secondary !p-2 text-danger"
+          :title="$t('nav.logout')"
+          :aria-label="$t('nav.logout')"
+          @click="logout"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+          </svg>
+        </button>
       </div>
     </header>
+
+    <p v-if="isRunActive && !wakeLockOn" class="mx-4 sm:mx-6 mt-3 rounded-lg border border-warning-line bg-warning-soft px-3 py-2 text-sm text-warning">
+      {{ $t('driver_console.keep_screen_on') }}
+    </p>
 
     <!-- Main Console Body -->
     <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -344,6 +360,7 @@
         </section>
       </div>
     </main>
+    <InstallAppBanner :with-bottom-nav="false" />
   </div>
 </template>
 
@@ -353,6 +370,10 @@ import { useI18n } from 'vue-i18n';
 import { useApiClient } from '../../infrastructure/api/apiClient';
 import { API_ENDPOINTS as endpoints } from '../../infrastructure/api/endpoints';
 import { applyScannerKey } from '../../utils/scannerKeys';
+import { useRouter } from 'vue-router';
+import { useAuthStore } from '../../application/stores/auth';
+import { isDriverOnly } from '../../components/layout/adminNav';
+import InstallAppBanner from '../../components/InstallAppBanner.vue';
 
 definePageMeta({ layout: 'default' });
 
@@ -629,12 +650,56 @@ function startTrip() {
   if (!selectedVehicleId.value || !selectedRouteId.value) return;
   isRunActive.value = true;
   startGpsBroadcasting();
+  keepScreenOn();
   refocusInput();
 }
 
 function endTrip() {
   isRunActive.value = false;
   stopGpsBroadcasting();
+  releaseScreen();
+}
+
+// ── Screen on during a run ───────────────────────────────
+// A browser stops sending GPS when the phone's screen turns off, so parents would see the bus
+// stand still. During a run we ask the phone to keep the screen on (Screen Wake Lock); where the
+// phone does not allow it, a notice asks the driver to keep it on by hand.
+interface WakeLockHandle { release: () => Promise<void> }
+let wakeLock: WakeLockHandle | null = null;
+const wakeLockOn = ref(false);
+
+async function keepScreenOn() {
+  const nav = navigator as Navigator & { wakeLock?: { request: (type: 'screen') => Promise<WakeLockHandle & EventTarget> } };
+  if (!nav.wakeLock) return;
+  try {
+    const lock = await nav.wakeLock.request('screen');
+    wakeLock = lock;
+    wakeLockOn.value = true;
+    lock.addEventListener('release', () => { wakeLockOn.value = false; });
+  } catch {
+    wakeLockOn.value = false;
+  }
+}
+
+function releaseScreen() {
+  wakeLock?.release().catch(() => null);
+  wakeLock = null;
+  wakeLockOn.value = false;
+}
+
+// The phone drops the lock when the app goes to the background; take it again on return.
+function onVisibility() {
+  if (document.visibilityState === 'visible' && isRunActive.value && !wakeLockOn.value) keepScreenOn();
+}
+
+// ── Driver account ───────────────────────────────────────
+const authStore = useAuthStore();
+const router = useRouter();
+const driverOnly = computed(() => isDriverOnly(authStore.permissions));
+async function logout() {
+  if (isRunActive.value) endTrip();
+  await authStore.logout();
+  router.push('/');
 }
 
 // ── Smart Card Scan ──────────────────────────────────────
@@ -724,11 +789,14 @@ onMounted(() => {
   clockTimer = setInterval(updateClock, 1000);
   loadData();
   refocusInput();
+  document.addEventListener('visibilitychange', onVisibility);
 });
 
 onBeforeUnmount(() => {
   if (clockTimer) clearInterval(clockTimer);
   stopGpsBroadcasting();
+  releaseScreen();
+  document.removeEventListener('visibilitychange', onVisibility);
 });
 </script>
 

@@ -27,8 +27,8 @@
         </div>
         
         <div class="grid grid-cols-2 gap-3">
-          <label class="field"><span>{{ $t('schedule_admin.start') }} *</span><input v-model="form.startTime" required type="time" class="input-field" ></label>
-          <label class="field"><span>{{ $t('schedule_admin.end') }} *</span><input v-model="form.endTime" required type="time" class="input-field" ></label>
+          <label class="field"><span>{{ $t('schedule_admin.start') }} *</span><TimeInput v-model="form.startTime" required /></label>
+          <label class="field"><span>{{ $t('schedule_admin.end') }} *</span><TimeInput v-model="form.endTime" required /></label>
         </div>
       </form>
       <template #footer>

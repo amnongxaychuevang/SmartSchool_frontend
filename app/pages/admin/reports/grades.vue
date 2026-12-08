@@ -30,7 +30,7 @@
           <option value="published">{{ t('grades_report.published') }}</option>
           <option value="unpublished">{{ t('grades_report.unpublished') }}</option>
         </AppSelect>
-        <input v-model="filterMonth" type="month" class="input-field w-auto" @change="applyFilters">
+        <MonthInput v-model="filterMonth" class="w-auto" @change="applyFilters" />
       </div>
       <ExportButton path="/reports/grades/export" permission="reports.export" :filters="{ search: searchInput, published: filterStatus === 'published' ? 'true' : filterStatus === 'unpublished' ? 'false' : '', gradeMonth: filterMonth, }" file-base="grades" class="ml-auto" />
     </div>

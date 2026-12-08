@@ -234,10 +234,10 @@
           </AppSelect>
         </FormField>
         <FormField :label="$t('fee_structures.field_amount')" required for="sf-amount">
-          <input id="sf-amount" v-model.number="structForm.amount" required type="number" min="1000" step="1000" class="input-field tnum" :disabled="!!(structForm.editing && structForm.hasInvoices)">
+          <NumberInput id="sf-amount" v-model="structForm.amount" required min="1000" class="input-field tnum" :disabled="!!(structForm.editing && structForm.hasInvoices)" />
         </FormField>
         <FormField :label="$t('fee_structures.field_due')" required for="sf-due">
-          <input id="sf-due" v-model="structForm.dueDate" required type="date" class="input-field">
+          <DateInput id="sf-due" v-model="structForm.dueDate" required />
         </FormField>
         <div class="sm:col-span-2">
           <label for="sf-notes" class="block mb-1.5 text-sm font-semibold">{{ $t('fee_structures.field_notes') }}</label>

@@ -1,49 +1,65 @@
 <template>
-  <div class="flex flex-col gap-4">
-    <!-- Tabs: Calendar vs Agenda -->
-    <div class="flex gap-6">
-      <TabBar
-        v-model="activeTab"
-        :tabs="[
-          { value: 'calendar', label: $t('calendar.tab_calendar') },
-          { value: 'agenda', label: $t('calendar.tab_agenda') },
-        ]"
-      />
-    </div>
-
-    <!-- Month navigation & Actions -->
-    <div class="flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-2">
-        <button type="button" class="btn-secondary min-h-9 px-2.5" :aria-label="$t('calendar.prev')" @click="shiftMonth(-1)">
-          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" /></svg>
+  <!-- Phones/tablets: a compact month (dots per event type) above the list; tapping a day lists that day.
+       Computers: the month grid with event chips, and the list beside it.
+       Admin (editable): computers click a day to add; phones use the add button for the picked day. -->
+  <div class="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
+    <!-- ============ MONTH ============ -->
+    <section class="panel overflow-hidden">
+      <header class="px-3 lg:px-4 py-2.5 flex items-center gap-2 border-b border-line">
+        <button type="button" class="cal-nav" :aria-label="$t('calendar.prev')" @click="shiftMonth(-1)">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" /></svg>
         </button>
-        <h2 class="text-lg font-bold min-w-44 text-center">{{ monthTitle }}</h2>
-        <button type="button" class="btn-secondary min-h-9 px-2.5" :aria-label="$t('calendar.next')" @click="shiftMonth(1)">
-          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" /></svg>
+        <h2 class="flex-1 text-center text-base lg:text-lg font-bold text-ink tnum">{{ monthTitle }}</h2>
+        <button type="button" class="cal-nav" :aria-label="$t('calendar.next')" @click="shiftMonth(1)">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
         </button>
-        <button type="button" class="btn-secondary min-h-9" @click="goToday">{{ $t('calendar.today') }}</button>
-      </div>
-      <div class="flex flex-wrap items-center gap-3">
-        <span v-for="type in TYPES" :key="type" class="flex items-center gap-1.5 text-xs text-ink-muted">
-          <span :class="['legend-dot', `type-${type}`]" aria-hidden="true" />{{ $t(`calendar.types.${type}`) }}
-        </span>
-        <button v-if="editable" type="button" class="btn-primary" @click="openNew(today)">+ {{ $t('calendar.add') }}</button>
-      </div>
-    </div>
+        <button
+          v-if="month !== today.slice(0, 7) || selectedDay"
+          type="button"
+          class="h-8 px-3 rounded-full bg-primary-soft text-primary-ink text-xs font-semibold hover:bg-primary hover:text-white transition-colors"
+          @click="goToday"
+        >{{ $t('calendar.today') }}</button>
+      </header>
 
-    <p v-if="error" role="alert" class="panel border-danger-line bg-danger-soft text-danger px-4 py-3 text-sm">{{ error }}</p>
-
-    <!-- TAB 1: Month grid -->
-    <div v-if="activeTab === 'calendar'" class="panel overflow-hidden">
       <div class="grid grid-cols-7 border-b border-line bg-surface-2">
-        <div v-for="w in weekdayNames" :key="w" class="px-2 py-2 text-[11px] font-bold uppercase tracking-wide text-ink-muted text-center">{{ w }}</div>
+        <div v-for="d in WEEK" :key="d" class="py-2 text-[11px] font-bold text-center" :class="d === 0 || d === 6 ? 'text-ink-subtle' : 'text-ink-muted'">
+          {{ $t(`week_schedule.short_${d}`) }}
+        </div>
       </div>
-      <div class="grid grid-cols-7">
+
+      <p v-if="error" role="alert" class="m-3 rounded-lg border border-danger-line bg-danger-soft text-danger px-4 py-3 text-sm">{{ error }}</p>
+
+      <!-- Phones: number + dots -->
+      <div v-if="isApp" class="grid grid-cols-7 p-1.5 gap-y-1">
+        <button
+          v-for="cell in cells"
+          :key="cell.ymd"
+          type="button"
+          class="flex flex-col items-center gap-1 py-1 rounded-lg transition-colors"
+          :class="[cell.ymd === selectedDay ? 'bg-primary-soft' : 'hover:bg-surface-2', !cell.inMonth ? 'opacity-40' : '']"
+          :aria-pressed="cell.ymd === selectedDay"
+          :aria-label="formatDay(cell.ymd)"
+          @click="pickDay(cell.ymd)"
+        >
+          <span
+            class="h-8 w-8 grid place-items-center rounded-full text-sm tnum"
+            :class="cell.ymd === today
+              ? 'bg-primary text-white font-bold'
+              : closedOn(cell.ymd) ? 'text-danger font-bold' : 'text-ink font-medium'"
+          >{{ cell.day }}</span>
+          <span class="h-1.5 flex items-center gap-0.5" aria-hidden="true">
+            <span v-for="type in typesOn(cell.ymd)" :key="type" :class="['h-1.5 w-1.5 rounded-full', `dot-${type}`]" />
+          </span>
+        </button>
+      </div>
+
+      <!-- Computers: cells with event chips -->
+      <div v-else class="grid grid-cols-7">
         <div
           v-for="cell in cells"
           :key="cell.ymd"
-          :class="['day-cell', { 'other-month': !cell.inMonth, closed: closedOn(cell.ymd), clickable: editable }]"
-          @click="editable && openNew(cell.ymd)"
+          :class="['day-cell', { 'other-month': !cell.inMonth, closed: closedOn(cell.ymd), picked: cell.ymd === selectedDay }]"
+          @click="editable ? openNew(cell.ymd) : pickDay(cell.ymd)"
         >
           <span :class="['day-no', { today: cell.ymd === today }]">{{ cell.day }}</span>
           <button
@@ -57,27 +73,61 @@
           <span v-if="eventsOn(cell.ymd).length > 3" class="text-[11px] text-ink-subtle px-1">+{{ eventsOn(cell.ymd).length - 3 }}</span>
         </div>
       </div>
-    </div>
 
-    <!-- TAB 2: Agenda: the month's events as a list -->
-    <section v-else class="panel overflow-hidden">
-      <div class="px-5 py-3.5 flex items-center justify-between border-b border-line bg-surface-2">
-        <h3 class="text-sm font-semibold uppercase tracking-wider text-ink-muted">{{ $t('calendar.this_month') }} ({{ monthTitle }})</h3>
-        <span class="text-xs text-ink-muted">{{ monthEvents.length }} {{ $t('common.items') }}</span>
+      <!-- Legend -->
+      <div class="px-3 lg:px-4 py-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-line">
+        <span v-for="type in TYPES" :key="type" class="flex items-center gap-1.5 text-[11px] text-ink-muted">
+          <span :class="['h-2 w-2 rounded-full', `dot-${type}`]" aria-hidden="true" />{{ $t(`calendar.types.${type}`) }}
+        </span>
       </div>
-      <LoadingSpinner v-if="loading" />
-      <EmptyState v-else-if="!monthEvents.length" :title="$t('calendar.empty')" />
-      <ul v-else class="divide-y divide-line">
-        <li v-for="e in monthEvents" :key="e.eventId">
-          <button type="button" class="w-full text-left px-5 py-3.5 flex items-start gap-4 hover:bg-surface-2 transition-colors" @click="openEvent(e)">
-            <span :class="['legend-dot mt-1.5', `type-${e.type}`]" aria-hidden="true" />
+    </section>
+
+    <!-- ============ LIST ============ -->
+    <section class="flex flex-col gap-2.5">
+      <!-- Heading: "this month · n events" on phones only; on computers the row is kept just
+           for a picked day (its date + "whole month") or the admin's add button. -->
+      <div class="flex items-center justify-between gap-2 px-0.5 min-h-8" :class="!selectedDay && !editable ? 'lg:hidden' : ''">
+        <h3 class="text-base font-bold text-ink" :class="!selectedDay ? 'lg:hidden' : ''">{{ selectedDay ? formatDay(selectedDay) : $t('calendar.this_month') }}</h3>
+        <div class="flex items-center gap-2 ml-auto">
+          <button
+            v-if="selectedDay"
+            type="button"
+            class="h-8 px-3 rounded-full border border-line text-xs font-semibold text-ink-muted hover:text-ink hover:bg-surface-2 transition-colors"
+            @click="selectedDay = null"
+          >{{ $t('calendar.whole_month') }}</button>
+          <span v-else class="text-xs text-ink-muted tnum lg:hidden">{{ $t('calendar.n_events', { n: listed.length }) }}</span>
+          <button v-if="editable" type="button" class="btn-primary !min-h-8 !px-3 text-xs" @click="openNew(selectedDay || today)">+ {{ $t('calendar.add') }}</button>
+        </div>
+      </div>
+
+      <LoadingSpinner v-if="loading" class="py-10" />
+      <div v-else-if="!listed.length" class="panel">
+        <EmptyState icon="calendar" :title="selectedDay ? $t('calendar.empty_day') : $t('calendar.empty')" />
+      </div>
+      <ul v-else class="flex flex-col gap-2.5">
+        <li v-for="e in listed" :key="e.eventId">
+          <button
+            type="button"
+            class="w-full text-left panel p-3 flex items-start gap-3 transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:shadow-[var(--focus-ring)]"
+            @click="openEvent(e)"
+          >
+            <!-- Weekday block, tinted by type (the date itself is on the line beside it) -->
+            <span :class="['w-14 h-11 shrink-0 rounded-lg grid place-items-center text-sm font-bold whitespace-nowrap', `type-${e.type}`]">
+              {{ $t(`week_schedule.short_${weekdayOf(startOf(e))}`) }}
+            </span>
             <span class="min-w-0 flex-1">
-              <span class="flex flex-wrap items-center gap-2">
-                <span class="font-semibold text-sm">{{ title(e) }}</span>
-                <span v-if="e.schoolClosed" class="badge-danger">{{ $t('calendar.closed') }}</span>
+              <span class="flex items-start justify-between gap-2">
+                <span class="min-w-0">
+                  <span class="block font-semibold text-[15px] text-ink leading-snug">{{ title(e) }}</span>
+                  <span class="block text-xs text-ink-muted tnum mt-0.5">{{ rangeText(e) }}</span>
+                </span>
+                <!-- Type and "school closed" sit at the right, like the state marks on the schedule -->
+                <span class="shrink-0 flex flex-col items-end gap-1">
+                  <span :class="['chip-static', `type-${e.type}`]">{{ $t(`calendar.types.${e.type}`) }}</span>
+                  <span v-if="e.schoolClosed" class="badge-danger whitespace-nowrap">{{ $t('calendar.closed') }}</span>
+                </span>
               </span>
-              <span class="block text-xs text-ink-subtle tnum mt-0.5">{{ rangeText(e) }} · {{ $t(`calendar.types.${e.type}`) }}</span>
-              <span v-if="description(e)" class="block text-sm text-ink-muted mt-1 line-clamp-2">{{ description(e) }}</span>
+              <span v-if="description(e)" class="block text-sm text-ink-muted mt-1.5 line-clamp-2">{{ description(e) }}</span>
             </span>
           </button>
         </li>
@@ -114,10 +164,10 @@
           <span class="text-sm">{{ $t('calendar.school_closed') }}<span class="block text-xs text-ink-subtle">{{ $t('calendar.school_closed_hint') }}</span></span>
         </label>
         <FormField class="flex flex-col gap-1.5" :label="$t('calendar.start')" required for="ev-start">
-          <input id="ev-start" v-model="form.startDate" type="date" required class="input-field tnum" @change="keepEndAfterStart">
+          <DateInput id="ev-start" v-model="form.startDate" required class="tnum" @change="keepEndAfterStart" />
         </FormField>
         <FormField class="flex flex-col gap-1.5" :label="$t('calendar.end')" required for="ev-end">
-          <input id="ev-end" v-model="form.endDate" type="date" required :min="form.startDate" class="input-field tnum">
+          <DateInput id="ev-end" v-model="form.endDate" required :min="form.startDate" class="tnum" />
         </FormField>
         <div class="flex flex-col gap-1.5">
           <label for="ev-desc-lo" class="text-xs font-semibold text-ink-muted uppercase tracking-wider">{{ $t('calendar.description_lo') }}</label>
@@ -144,6 +194,7 @@ import AppModal from './AppModal.vue';
 import LoadingSpinner from './LoadingSpinner.vue';
 import { calendarRepository, type SchoolEvent, type SchoolEventType } from '../infrastructure/api/CalendarRepository';
 import { schoolToday } from '../utils/schoolDate';
+import { useAppMode } from '../composables/useAppMode';
 
 const props = withDefaults(defineProps<{ editable?: boolean }>(), { editable: false });
 
@@ -151,7 +202,7 @@ const { t, locale } = useI18n();
 const dialog = useDialog();
 const toast = useToast();
 
-const activeTab = ref<'calendar' | 'agenda'>('calendar');
+const isApp = useAppMode();
 const TYPES: SchoolEventType[] = ['holiday', 'exam', 'activity', 'meeting', 'other'];
 const today = schoolToday();
 
@@ -170,30 +221,49 @@ const error = ref('');
 const monthName = (m: number) => t(`calendar.month_${m}`);
 const monthTitle = computed(() => `${monthName(Number(month.value.slice(5)))} ${month.value.slice(0, 4)}`);
 const formatDay = (day: string) => `${Number(day.slice(8))} ${monthName(Number(day.slice(5, 7)))} ${day.slice(0, 4)}`;
-// Monday first, as on a school timetable (day_0 is Sunday).
-const weekdayNames = computed(() => [1, 2, 3, 4, 5, 6, 0].map((d) => t(`auto_absence.day_${d}`)));
+// Monday first, as on a school timetable (0 is Sunday).
+const WEEK = [1, 2, 3, 4, 5, 6, 0];
+const weekdayOf = (day: string) => utc(day).getUTCDay();
 
-/** Six full weeks around the month, starting on a Monday. */
+/** The weeks that hold the month (4–6), starting on a Monday. */
 const cells = computed(() => {
   const first = `${month.value}-01`;
-  const start = addDays(first, -((utc(first).getUTCDay() + 6) % 7));
-  return Array.from({ length: 42 }, (_, i) => {
+  const lead = (utc(first).getUTCDay() + 6) % 7;
+  const start = addDays(first, -lead);
+  const [y, m] = month.value.split('-').map(Number);
+  const daysInMonth = new Date(Date.UTC(y!, m!, 0)).getUTCDate();
+  return Array.from({ length: Math.ceil((lead + daysInMonth) / 7) * 7 }, (_, i) => {
     const d = addDays(start, i);
     return { ymd: d, day: Number(d.slice(8)), inMonth: d.startsWith(month.value) };
   });
 });
 const gridFrom = computed(() => cells.value[0]!.ymd);
-const gridTo = computed(() => cells.value[41]!.ymd);
+const gridTo = computed(() => cells.value[cells.value.length - 1]!.ymd);
 
 const startOf = (e: SchoolEvent) => e.startDate.slice(0, 10);
 const endOf = (e: SchoolEvent) => e.endDate.slice(0, 10);
 const eventsOn = (day: string) => events.value.filter((e) => startOf(e) <= day && endOf(e) >= day);
 const closedOn = (day: string) => eventsOn(day).some((e) => e.schoolClosed);
+// The event types on a day, once each, in legend order (the phone's dots).
+const typesOn = (day: string) => TYPES.filter((type) => eventsOn(day).some((e) => e.type === type));
 const monthEvents = computed(() => {
   const from = `${month.value}-01`;
   const to = addDays(ymd(new Date(Date.UTC(Number(month.value.slice(0, 4)), Number(month.value.slice(5)), 1))), -1);
   return events.value.filter((e) => startOf(e) <= to && endOf(e) >= from);
 });
+
+// A picked day narrows the list to that day; none = the whole month.
+const selectedDay = ref<string | null>(null);
+const listed = computed(() => (selectedDay.value ? eventsOn(selectedDay.value) : monthEvents.value)
+  .slice().sort((a, b) => startOf(a).localeCompare(startOf(b))));
+function pickDay(day: string) {
+  selectedDay.value = selectedDay.value === day ? null : day;
+  // A day of the next or previous month opens that month.
+  if (!day.startsWith(month.value)) {
+    month.value = day.slice(0, 7);
+    load();
+  }
+}
 
 const title = (e: SchoolEvent) => (locale.value === 'lo' ? e.titleLo : e.titleEn) || e.titleLo || e.titleEn;
 const description = (e: SchoolEvent) => (locale.value === 'lo' ? e.descriptionLo : e.descriptionEn) || e.descriptionLo || e.descriptionEn || '';
@@ -215,11 +285,14 @@ onMounted(load);
 const shiftMonth = (n: number) => {
   const d = utc(`${month.value}-01`);
   month.value = ymd(new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + n, 1))).slice(0, 7);
+  selectedDay.value = null;
   load();
 };
 const goToday = () => {
+  const reload = month.value !== today.slice(0, 7);
   month.value = today.slice(0, 7);
-  load();
+  selectedDay.value = isApp.value ? today : null;
+  if (reload) load();
 };
 
 // ── Viewing / editing ──
@@ -297,11 +370,22 @@ async function remove() {
   border-bottom: 1px solid rgb(var(--line));
 }
 .day-cell:nth-child(7n) { border-right: 0; }
-.day-cell.clickable { cursor: pointer; }
-.day-cell.clickable:hover { background-color: rgb(var(--surface-2)); }
 .day-cell.other-month { background-color: rgb(var(--surface-2) / 0.6); }
 .day-cell.other-month .day-no { color: rgb(var(--ink-subtle)); }
 .day-cell.closed { background-color: rgb(var(--danger-soft) / 0.6); }
+.day-cell.picked { box-shadow: inset 0 0 0 2px rgb(var(--primary)); }
+.day-cell { cursor: pointer; }
+.day-cell:hover { background-color: rgb(var(--surface-2)); }
+.cal-nav {
+  height: 2rem;
+  width: 2rem;
+  display: grid;
+  place-items: center;
+  border-radius: 9999px;
+  color: rgb(var(--ink-muted));
+  transition: background-color 150ms, color 150ms;
+}
+.cal-nav:hover { background-color: rgb(var(--surface-2)); color: rgb(var(--ink)); }
 .day-no {
   font-size: 0.7rem;
   font-weight: 600;
@@ -326,16 +410,15 @@ async function remove() {
   text-overflow: ellipsis;
 }
 .chip-static { display: inline-block; }
-.legend-dot { width: 0.625rem; height: 0.625rem; border-radius: 9999px; flex-shrink: 0; display: inline-block; }
 /* One colour per type, from the theme tokens so dark mode follows. */
 .type-holiday { background-color: rgb(var(--danger-soft)); color: rgb(var(--danger)); }
 .type-exam { background-color: rgb(var(--warning-soft)); color: rgb(var(--warning)); }
 .type-activity { background-color: rgb(var(--primary-soft)); color: rgb(var(--primary-ink)); }
 .type-meeting { background-color: rgb(var(--success-soft)); color: rgb(var(--success)); }
 .type-other { background-color: rgb(var(--surface-2)); color: rgb(var(--ink-muted)); border: 1px solid rgb(var(--line)); }
-.legend-dot.type-holiday { background-color: rgb(var(--danger)); }
-.legend-dot.type-exam { background-color: rgb(var(--warning)); }
-.legend-dot.type-activity { background-color: rgb(var(--primary)); }
-.legend-dot.type-meeting { background-color: rgb(var(--success)); }
-.legend-dot.type-other { background-color: rgb(var(--ink-subtle)); }
+.dot-holiday { background-color: rgb(var(--danger)); }
+.dot-exam { background-color: rgb(var(--warning)); }
+.dot-activity { background-color: rgb(var(--primary)); }
+.dot-meeting { background-color: rgb(var(--success)); }
+.dot-other { background-color: rgb(var(--ink-subtle)); }
 </style>

@@ -1,204 +1,141 @@
 <template>
-  <div class="panel flex flex-col md:flex-row h-[calc(100vh-12rem)] min-h-[550px] max-h-[850px] overflow-hidden border border-slate-200/80 dark:border-slate-800 shadow-sm rounded-2xl bg-white dark:bg-slate-900">
-    <!-- LEFT SIDE: Conversations & Contacts -->
-    <div
-      class="w-full md:w-80 lg:w-96 flex flex-col border-r border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50"
-      :class="{ 'hidden md:flex': mobileChatOpen }"
+  <!-- Phones/tablets: the list fills the screen between the top bar and the tab bar; an open
+       room is its own full-screen page (own top bar with back + call, no tab bar).
+       Computers: a two-pane panel inside the page.
+       Parent: chips = children, groups = homeroom / subject teachers.
+       Teacher: chips = classes, groups = students, rows = their parents. -->
+  <div class="chat-shell flex bg-surface overflow-hidden" :class="{ 'chat-shell--room': roomOpen && mobileChatOpen }">
+    <!-- ============ LIST ============ -->
+    <aside
+      class="w-full lg:w-[22rem] xl:w-96 shrink-0 flex flex-col lg:border-r lg:border-line"
+      :class="{ 'hidden lg:flex': roomOpen && mobileChatOpen }"
     >
-      <!-- Header -->
-      <div class="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
-        <div>
-          <h2 class="text-lg font-bold text-slate-800 dark:text-white flex items-center gap-2">
-            <span>{{ $t('chat.title') }}</span>
-            <span
-              v-if="chatStore.totalUnreadCount > 0"
-              class="px-2 py-0.5 text-xs font-bold text-white bg-red-500 rounded-full animate-pulse"
-            >
-              {{ chatStore.totalUnreadCount }}
-            </span>
-          </h2>
-          <p class="text-xs text-slate-500 dark:text-slate-400">{{ $t('chat.subtitle') }}</p>
-        </div>
-        <button
-          type="button"
-          class="btn-primary text-xs px-2.5 py-1.5 inline-flex items-center gap-1 rounded-lg"
-          @click="showNewChatModal = true"
-        >
-          <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
-          </svg>
-          {{ $t('chat.new_chat') }}
-        </button>
+      <!-- Title (computers only: on phones the top bar already says "Chat") -->
+      <div class="hidden lg:flex items-center gap-2 px-5 pt-5 pb-3">
+        <h2 class="text-lg font-bold text-ink">{{ $t('chat.title') }}</h2>
+        <span v-if="chatStore.totalUnreadCount > 0" class="min-w-5 h-5 px-1.5 rounded-full bg-danger text-white text-[11px] font-bold leading-5 text-center">{{ chatStore.totalUnreadCount }}</span>
       </div>
 
       <!-- Search -->
-      <div class="px-4 py-2.5 border-b border-slate-200 dark:border-slate-800">
-        <div class="relative">
-          <input
-            v-model="searchQuery"
-            type="text"
-            class="input-field text-xs pl-8 py-1.5 w-full bg-white dark:bg-slate-800"
-            :placeholder="$t('chat.search_placeholder')"
-          >
-          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 absolute left-2.5 top-2 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-          </svg>
-        </div>
+      <div class="px-4 lg:px-5 pt-3 lg:pt-0 pb-1">
+        <SearchInput v-model="searchQuery" class="w-full" :placeholder="searchPlaceholder" :aria-label="searchPlaceholder" />
       </div>
 
-      <!-- Conversations List -->
-      <div class="flex-1 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/60">
-        <LoadingSpinner v-if="chatStore.loadingConversations && !chatStore.conversations.length" class="py-12" />
-        <EmptyState
-          v-else-if="!filteredConversations.length"
-          :icon="searchQuery ? 'search' : 'chat'"
-          :title="searchQuery ? $t('common.empty') : $t('chat.no_conversations')"
-        >
-          <template v-if="!searchQuery" #action>
-            <button type="button" class="text-sm font-semibold text-primary hover:underline" @click="showNewChatModal = true">
-              {{ $t('chat.start_first_chat') }}
-            </button>
-          </template>
-        </EmptyState>
-
+      <!-- Chips: children (parent) or classes (teacher) -->
+      <div v-if="chips.length > 1" class="px-4 lg:px-5 pt-1.5 pb-2 flex gap-2 overflow-x-auto no-scrollbar">
         <button
-          v-for="conv in filteredConversations"
-          :key="conv.conversationId"
+          v-for="chip in chips"
+          :key="chip.id"
           type="button"
-          class="w-full text-left p-3.5 flex items-start gap-3 transition-colors hover:bg-slate-100/70 dark:hover:bg-slate-800/50"
-          :class="{
-            'bg-teal-50/70 dark:bg-teal-950/30 border-l-4 border-teal-500':
-              chatStore.activeConversation?.conversationId === conv.conversationId,
-          }"
-          @click="openConversation(conv)"
+          class="relative shrink-0 h-8 rounded-full px-3.5 text-xs font-semibold transition-colors"
+          :class="selectedChipId === chip.id ? 'bg-primary text-white shadow-sm' : 'bg-surface-2 text-ink-muted hover:text-ink'"
+          :aria-pressed="selectedChipId === chip.id"
+          data-chip
+          @click="selectedChipId = chip.id"
         >
-          <!-- Avatar -->
-          <div class="relative shrink-0">
-            <div class="w-11 h-11 rounded-full bg-gradient-to-tr from-teal-500 to-blue-500 text-white font-bold flex items-center justify-center text-sm shadow-sm overflow-hidden">
-              <img
-                v-if="getPartner(conv).avatarUrl"
-                :src="mediaUrl(getPartner(conv).avatarUrl) || undefined"
-                class="w-full h-full object-cover"
-                alt="Avatar"
-              >
-              <span v-else>{{ (getPartnerName(conv)[0] || 'U').toUpperCase() }}</span>
-            </div>
-            <!-- Online indicator -->
-            <span class="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-500 border-2 border-white dark:border-slate-900" />
-          </div>
-
-          <!-- Info -->
-          <div class="flex-1 min-w-0">
-            <div class="flex items-center justify-between gap-1 mb-0.5">
-              <h3 class="text-sm font-semibold text-slate-800 dark:text-slate-100 truncate">
-                {{ getPartnerName(conv) }}
-              </h3>
-              <span class="text-[10px] text-slate-400 whitespace-nowrap">
-                {{ formatChatTime(conv.lastMessageAt) }}
-              </span>
-            </div>
-
-            <!-- Student context if applicable -->
-            <p v-if="conv.student" class="text-[11px] text-teal-600 dark:text-teal-400 font-medium truncate mb-0.5">
-              {{ pick(conv.student.fullNameLo, conv.student.fullNameEn) }} ({{ conv.student.studentCode }})
-            </p>
-
-            <div class="flex items-center justify-between gap-2">
-              <p class="text-xs text-slate-500 dark:text-slate-400 truncate">
-                <span v-if="chatStore.typingState[conv.conversationId]?.isTyping" class="text-teal-600 dark:text-teal-400 italic font-medium animate-pulse">
-                  {{ $t('chat.is_typing') }}
-                </span>
-                <span v-else>
-                  {{ conv.messages?.[0]?.content || $t('chat.started_chat') }}
-                </span>
-              </p>
-              <span
-                v-if="conv.unreadCount && conv.unreadCount > 0"
-                class="px-1.5 py-0.5 text-[10px] font-bold text-white bg-teal-500 rounded-full shrink-0"
-              >
-                {{ conv.unreadCount }}
-              </span>
-            </div>
-          </div>
+          {{ chip.label }}
+          <span v-if="chipUnread(chip.id)" class="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full bg-danger text-white text-[10px] font-bold leading-4 text-center ring-2 ring-surface">{{ chipUnread(chip.id) }}</span>
         </button>
       </div>
-    </div>
 
-    <!-- RIGHT SIDE: Active Chat Room -->
-    <div
-      class="flex-1 flex flex-col bg-white dark:bg-slate-900 h-full overflow-hidden"
-      :class="{ 'hidden md:flex': !mobileChatOpen }"
-    >
-      <template v-if="chatStore.activeConversation">
-        <!-- Room Header -->
-        <div class="p-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3 bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm">
-          <div class="flex items-center gap-3">
+      <div class="flex-1 overflow-y-auto pb-2">
+        <LoadingSpinner v-if="(chatStore.loadingContacts || chatStore.loadingConversations) && !chatStore.contacts.length" class="py-12" />
+        <EmptyState
+          v-else-if="!contactGroups.length && !otherConversations.length"
+          :icon="searchQuery ? 'search' : 'chat'"
+          :title="searchQuery ? $t('common.empty') : (isTeacher ? $t('chat.no_parents') : $t('chat.no_teachers'))"
+        />
+        <template v-else>
+          <section v-for="group in contactGroups" :key="group.key">
+            <h3 class="px-4 lg:px-5 pt-3 pb-1 flex items-baseline gap-2 text-[11px] font-semibold uppercase tracking-wider text-ink-subtle">
+              <span class="truncate">{{ group.label }}</span>
+              <span v-if="group.hint" class="font-mono normal-case tracking-normal">{{ group.hint }}</span>
+            </h3>
             <button
+              v-for="contact in group.items"
+              :key="contact.userId + ':' + contact.studentId"
               type="button"
-              class="md:hidden p-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
-              @click="mobileChatOpen = false"
+              class="chat-row"
+              :class="{ 'chat-row-active': isActiveContact(contact) }"
+              @click="openContact(contact)"
             >
-              <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
-              </svg>
+              <PersonAvatar :name="pick(contact.fullNameLo, contact.fullNameEn)" :photo-url="contact.avatarUrl" size="md" />
+              <span class="flex-1 min-w-0">
+                <span class="flex items-baseline justify-between gap-2">
+                  <span class="text-[15px] font-semibold text-ink truncate">{{ pick(contact.fullNameLo, contact.fullNameEn) }}</span>
+                  <span v-if="lastMessage(convFor(contact))" class="text-[11px] whitespace-nowrap" :class="convFor(contact)?.unreadCount ? 'text-primary font-semibold' : 'text-ink-subtle'">{{ formatChatTime(lastMessage(convFor(contact))!.createdAt) }}</span>
+                </span>
+                <span class="flex items-center justify-between gap-2">
+                  <span class="block text-xs text-primary truncate">{{ contactLine(contact) }}</span>
+                  <span v-if="convFor(contact)?.unreadCount" class="unread">{{ convFor(contact)!.unreadCount }}</span>
+                </span>
+              </span>
+              <!-- No conversation yet: a message icon says "tap to write" -->
+              <span v-if="!lastMessage(convFor(contact))" class="h-9 w-9 shrink-0 rounded-full bg-primary-soft text-primary flex items-center justify-center" :title="$t('chat.tap_to_chat')">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-[18px] w-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8 10h8M8 14h5m-9 6l2.3-3.07A8 8 0 1 1 20 12a8 8 0 0 1-8 8H4z" /></svg>
+                <span class="sr-only">{{ $t('chat.tap_to_chat') }}</span>
+              </span>
             </button>
+          </section>
+          <section v-if="otherConversations.length">
+            <h3 class="px-4 lg:px-5 pt-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-ink-subtle">{{ $t('chat.other_conversations') }}</h3>
+            <button
+              v-for="conv in otherConversations"
+              :key="conv.conversationId"
+              type="button"
+              class="chat-row"
+              :class="{ 'chat-row-active': chatStore.activeConversation?.conversationId === conv.conversationId }"
+              @click="openConversation(conv)"
+            >
+              <PersonAvatar :name="getPartnerName(conv)" :photo-url="getPartner(conv)?.avatarUrl" size="md" />
+              <span class="flex-1 min-w-0">
+                <span class="block text-[15px] font-semibold text-ink truncate">{{ getPartnerName(conv) }}</span>
+                <span v-if="conv.student" class="block text-xs text-primary truncate">{{ pick(conv.student.fullNameLo, conv.student.fullNameEn) }}</span>
+              </span>
+              <span v-if="conv.unreadCount" class="unread">{{ conv.unreadCount }}</span>
+            </button>
+          </section>
+        </template>
+      </div>
+    </aside>
 
-            <div class="relative">
-              <div class="w-10 h-10 rounded-full bg-gradient-to-tr from-teal-500 to-blue-500 text-white font-bold flex items-center justify-center text-sm shadow-sm overflow-hidden">
-                <img
-                  v-if="activePartner?.avatarUrl"
-                  :src="mediaUrl(activePartner.avatarUrl) || undefined"
-                  class="w-full h-full object-cover"
-                  alt="Avatar"
-                >
-                <span v-else>{{ (activePartnerName[0] || 'U').toUpperCase() }}</span>
-              </div>
-              <span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 border-2 border-white dark:border-slate-900" />
-            </div>
-
-            <div>
-              <h3 class="text-sm font-bold text-slate-800 dark:text-white leading-tight">
-                {{ activePartnerName }}
-              </h3>
-              <p class="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-2">
-                <span class="inline-block px-1.5 py-0.2 text-[10px] rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
-                  {{ isTeacher ? $t('chat.role_parent') : $t('chat.role_teacher') }}
-                </span>
-                <span v-if="chatStore.activeConversation.student" class="text-teal-600 dark:text-teal-400 font-medium text-[11px]">
-                  {{ pick(chatStore.activeConversation.student.fullNameLo, chatStore.activeConversation.student.fullNameEn) }}
-                </span>
-              </p>
-            </div>
+    <!-- ============ ROOM ============ -->
+    <section
+      class="flex-1 min-w-0 flex flex-col"
+      :class="{ 'hidden lg:flex': !(roomOpen && mobileChatOpen) }"
+    >
+      <template v-if="roomOpen">
+        <!-- Room header: on phones this is the room's own top bar (the room covers the app's bars) -->
+        <header class="h-[calc(4rem+env(safe-area-inset-top))] pt-[env(safe-area-inset-top)] lg:h-auto lg:min-h-16 lg:pt-2 lg:pb-2 shrink-0 pl-2 pr-3 lg:px-5 flex items-center gap-2 lg:gap-3 border-b border-line bg-surface">
+          <BackButton variant="plain" class="lg:hidden" @click="closeRoom" />
+          <PersonAvatar :name="activePartnerName" :photo-url="activePartner?.avatarUrl" size="md" />
+          <div class="min-w-0 flex-1">
+            <h3 class="text-[15px] font-semibold text-ink leading-tight truncate">{{ activePartnerName }}</h3>
+            <p v-if="activeContact" class="text-xs text-ink-muted truncate">{{ contactLine(activeContact) }}</p>
           </div>
+          <a
+            v-if="partnerTel"
+            :href="partnerTel"
+            class="h-10 w-10 shrink-0 grid place-items-center rounded-full text-primary bg-primary-soft hover:bg-primary hover:text-white transition-colors"
+            :aria-label="$t('chat.call', { name: activePartnerName })"
+            :title="$t('chat.call', { name: activePartnerName })"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" /></svg>
+          </a>
+        </header>
 
-          <div class="flex items-center gap-2">
-            <span class="text-xs text-emerald-600 dark:text-emerald-400 flex items-center gap-1 font-medium bg-emerald-50 dark:bg-emerald-950/40 px-2.5 py-1 rounded-full">
-              <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping" />
-              {{ $t('chat.realtime_connected') }}
-            </span>
-          </div>
-        </div>
-
-        <!-- Messages Thread -->
-        <div ref="messagesContainer" class="flex-1 overflow-y-auto p-4 space-y-3 bg-slate-50/40 dark:bg-slate-950/30">
+        <!-- Messages -->
+        <div ref="messagesContainer" class="flex-1 overflow-y-auto px-3 lg:px-6 py-4 bg-canvas">
           <LoadingSpinner v-if="chatStore.loadingMessages" class="py-12" />
 
-          <div v-else-if="!chatStore.messages.length" class="h-full flex flex-col items-center justify-center text-center text-slate-400 p-8">
-            <div class="w-14 h-14 rounded-2xl bg-teal-50 dark:bg-teal-950/40 text-teal-600 dark:text-teal-400 flex items-center justify-center mb-3">
-              <svg xmlns="http://www.w3.org/2000/svg" class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
-              </svg>
-            </div>
-            <p class="text-sm font-semibold text-slate-700 dark:text-slate-200">{{ $t('chat.empty_thread_title') }}</p>
-            <p class="text-xs text-slate-500 max-w-xs mt-1">{{ $t('chat.empty_thread_desc') }}</p>
-
-            <!-- Quick Icebreakers -->
-            <div class="flex flex-wrap gap-2 mt-4 justify-center">
+          <!-- No messages yet: quick openers sit just above the composer -->
+          <div v-else-if="!chatStore.messages.length" class="h-full flex flex-col justify-end">
+            <div class="flex flex-wrap gap-2 justify-end">
               <button
                 v-for="(phrase, idx) in icebreakers"
                 :key="idx"
                 type="button"
-                class="text-xs px-3 py-1.5 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-teal-500 hover:text-teal-600 transition-all shadow-2xs"
+                class="text-sm px-3.5 py-2 rounded-full bg-surface border border-line text-ink hover:border-primary hover:text-primary transition-colors"
                 @click="sendIcebreaker(phrase)"
               >
                 {{ phrase }}
@@ -206,215 +143,153 @@
             </div>
           </div>
 
-          <!-- Message Bubbles -->
-          <div
-            v-for="(msg, index) in chatStore.messages"
-            :key="msg.messageId || index"
-            class="flex flex-col"
-            :class="isMyMessage(msg) ? 'items-end' : 'items-start'"
-          >
-            <!-- Date header if needed -->
+          <template v-else>
             <div
-              v-if="shouldShowDateHeader(index)"
-              class="self-center my-3 px-3 py-0.5 rounded-full bg-slate-200/70 dark:bg-slate-800 text-[11px] font-medium text-slate-600 dark:text-slate-400"
+              v-for="(msg, index) in chatStore.messages"
+              :key="msg.messageId || index"
+              class="flex flex-col"
+              :class="[isMyMessage(msg) ? 'items-end' : 'items-start', sameSenderAsPrev(index) ? 'mt-0.5' : 'mt-3']"
             >
-              {{ formatDateSeparator(msg.createdAt) }}
-            </div>
-
-            <div class="flex items-end gap-2 max-w-[85%] sm:max-w-[70%]">
-              <!-- Partner avatar (received messages) -->
-              <div
-                v-if="!isMyMessage(msg)"
-                class="w-7 h-7 rounded-full bg-slate-200 dark:bg-slate-700 text-[11px] font-bold flex items-center justify-center text-slate-600 dark:text-slate-300 shrink-0 mb-1"
-              >
-                {{ (activePartnerName[0] || 'U').toUpperCase() }}
+              <div v-if="shouldShowDateHeader(index)" class="self-center my-3 px-3 py-1 rounded-full bg-surface text-[11px] font-medium text-ink-muted shadow-sm">
+                {{ formatDateSeparator(msg.createdAt) }}
               </div>
-
-              <!-- Bubble -->
               <div
-                class="px-4 py-2.5 rounded-2xl shadow-2xs text-sm leading-relaxed"
-                :class="
-                  isMyMessage(msg)
-                    ? 'bg-gradient-to-tr from-teal-600 to-teal-500 text-white rounded-br-xs'
-                    : 'bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700/80 text-slate-800 dark:text-slate-100 rounded-bl-xs'
-                "
+                class="max-w-[80%] lg:max-w-[65%] text-[15px] leading-relaxed shadow-sm"
+                :class="[
+                  isMyMessage(msg) ? 'bg-primary text-white rounded-2xl rounded-br-md' : 'bg-surface text-ink rounded-2xl rounded-bl-md',
+                  msg.attachmentUrl ? 'p-1' : 'px-3.5 py-2',
+                ]"
               >
-                <p class="whitespace-pre-wrap break-words">{{ msg.content }}</p>
-
-                <div
-                  class="flex items-center justify-end gap-1 text-[10px] mt-1 select-none"
-                  :class="isMyMessage(msg) ? 'text-teal-100' : 'text-slate-400'"
+                <button
+                  v-if="msg.attachmentUrl"
+                  type="button"
+                  class="block overflow-hidden rounded-xl"
+                  :aria-label="$t('chat.view_photo')"
+                  @click="viewerUrl = mediaUrl(msg.attachmentUrl)"
                 >
-                  <span>{{ formatMessageTime(msg.createdAt) }}</span>
-                  <span v-if="isMyMessage(msg)" class="inline-flex">
-                    <svg
-                      v-if="msg.isRead"
-                      xmlns="http://www.w3.org/2000/svg"
-                      class="h-3.5 w-3.5 text-cyan-200"
-                      viewBox="0 0 20 20"
-                      fill="currentColor"
-                    >
-                      <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
-                    </svg>
-                    <svg
-                      v-else
-                      xmlns="http://www.w3.org/2000/svg"
-                      class="h-3.5 w-3.5 text-teal-200/70"
-                      viewBox="0 0 20 20"
-                      fill="currentColor"
-                    >
-                      <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
-                    </svg>
-                  </span>
-                </div>
+                  <img
+                    :src="mediaUrl(msg.attachmentUrl) || undefined"
+                    :alt="$t('chat.photo')"
+                    loading="lazy"
+                    class="block h-auto w-auto max-h-72 max-w-[min(18rem,68vw)] bg-surface-2"
+                    @load="onImageLoad"
+                  >
+                </button>
+                <p v-if="msg.content" class="whitespace-pre-wrap break-words" :class="msg.attachmentUrl ? 'px-2.5 pt-1.5' : ''">{{ msg.content }}</p>
+                <p class="flex items-center justify-end gap-1 text-[10px] mt-0.5 select-none" :class="[isMyMessage(msg) ? 'text-white/70' : 'text-ink-subtle', msg.attachmentUrl ? 'px-2.5 pb-1' : '']">
+                  <span class="tnum">{{ formatMessageTime(msg.createdAt) }}</span>
+                  <svg v-if="isMyMessage(msg)" xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" :class="msg.isRead ? 'text-white' : 'text-white/50'" viewBox="0 0 20 20" fill="currentColor" :aria-label="msg.isRead ? $t('chat.read') : undefined"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" /></svg>
+                </p>
               </div>
             </div>
-          </div>
+          </template>
 
-          <!-- Typing Indicator -->
           <div
-            v-if="chatStore.typingState[chatStore.activeConversation.conversationId]?.isTyping"
-            class="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 italic py-1 pl-9"
+            v-if="chatStore.activeConversation && chatStore.typingState[chatStore.activeConversation.conversationId]?.isTyping"
+            class="mt-3 inline-flex gap-1 items-center px-3.5 py-2.5 bg-surface rounded-2xl rounded-bl-md shadow-sm"
+            :aria-label="`${activePartnerName} ${$t('chat.is_typing')}`"
           >
-            <span class="inline-flex gap-1 items-center px-3 py-1.5 bg-slate-200 dark:bg-slate-800 rounded-full">
-              <span class="w-1.5 h-1.5 rounded-full bg-teal-500 animate-bounce" style="animation-delay: 0ms" />
-              <span class="w-1.5 h-1.5 rounded-full bg-teal-500 animate-bounce" style="animation-delay: 150ms" />
-              <span class="w-1.5 h-1.5 rounded-full bg-teal-500 animate-bounce" style="animation-delay: 300ms" />
-            </span>
-            <span>{{ activePartnerName }} {{ $t('chat.is_typing') }}</span>
+            <span class="w-1.5 h-1.5 rounded-full bg-ink-subtle animate-bounce" style="animation-delay: 0ms" />
+            <span class="w-1.5 h-1.5 rounded-full bg-ink-subtle animate-bounce" style="animation-delay: 150ms" />
+            <span class="w-1.5 h-1.5 rounded-full bg-ink-subtle animate-bounce" style="animation-delay: 300ms" />
           </div>
         </div>
 
-        <!-- Chat Input Bar -->
-        <div class="p-3 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
-          <form class="flex items-end gap-2" @submit.prevent="handleSend">
-            <div class="flex-1 relative rounded-xl border border-slate-300 dark:border-slate-700 focus-within:border-teal-500 bg-slate-50 dark:bg-slate-800 transition-colors">
-              <textarea
-                ref="textareaRef"
-                v-model="inputContent"
-                rows="1"
-                class="w-full bg-transparent px-3.5 py-2.5 text-sm outline-none resize-none text-slate-800 dark:text-white placeholder-slate-400 max-h-32"
-                :placeholder="$t('chat.input_placeholder')"
-                @input="handleTyping"
-                @keydown.enter.exact.prevent="handleSend"
-              />
-            </div>
-
-            <button
-              type="submit"
-              class="btn-primary h-10 w-10 p-0 rounded-xl flex items-center justify-center shrink-0 shadow-sm"
-              :disabled="!inputContent.trim() || chatStore.sendingMessage"
-            >
-              <svg
-                v-if="!chatStore.sendingMessage"
-                xmlns="http://www.w3.org/2000/svg"
-                class="h-4 w-4 transform rotate-90"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
+        <!-- Composer -->
+        <form class="shrink-0 px-3 lg:px-5 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] lg:pb-2.5 flex flex-wrap items-end gap-2 border-t border-line bg-surface" @submit.prevent="handleSend">
+          <!-- The photo waiting to be sent -->
+          <div v-if="pendingPreview" class="basis-full pb-1">
+            <div class="relative inline-block">
+              <img :src="pendingPreview" :alt="$t('chat.photo')" class="h-20 w-20 rounded-xl object-cover border border-line">
+              <button
+                type="button"
+                class="absolute -top-2 -right-2 h-6 w-6 grid place-items-center rounded-full bg-ink text-surface shadow ring-2 ring-surface"
+                :aria-label="$t('chat.remove_photo')"
+                :title="$t('chat.remove_photo')"
+                @click="clearPendingImage"
               >
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
-              </svg>
-              <span v-else class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+              </button>
+            </div>
+          </div>
+          <!-- On a phone, image/* offers both the camera and the gallery -->
+          <input ref="fileInputRef" type="file" accept="image/*" class="hidden" @change="onImagePicked">
+          <button
+            type="button"
+            class="h-10 w-10 shrink-0 rounded-full text-ink-muted hover:text-primary hover:bg-surface-2 flex items-center justify-center transition-colors disabled:opacity-40"
+            :disabled="chatStore.sendingMessage"
+            :aria-label="$t('chat.attach_photo')"
+            :title="$t('chat.attach_photo')"
+            @click="pickImage"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
+          </button>
+          <textarea
+            ref="textareaRef"
+            v-model="inputContent"
+            rows="1"
+            class="flex-1 min-h-10 max-h-32 rounded-3xl bg-surface-2 border border-transparent focus:border-primary focus:bg-surface px-4 py-2.5 text-[15px] leading-5 text-ink placeholder:text-ink-placeholder outline-none resize-none transition-colors"
+            :placeholder="$t('chat.input_placeholder')"
+            :aria-label="$t('chat.input_placeholder')"
+            @input="handleTyping"
+            @keydown.enter.exact.prevent="handleSend"
+          />
+          <button
+            type="submit"
+            class="h-10 w-10 shrink-0 rounded-full bg-primary text-white flex items-center justify-center transition-opacity disabled:opacity-40"
+            :disabled="(!inputContent.trim() && !pendingImage) || chatStore.sendingMessage"
+            :aria-label="$t('chat.send')"
+          >
+            <svg v-if="!chatStore.sendingMessage" xmlns="http://www.w3.org/2000/svg" class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="currentColor"><path d="M3.4 20.4l17.45-7.48a1 1 0 000-1.84L3.4 3.6a.993.993 0 00-1.39.91L2 9.12c0 .5.37.93.87.99L17 12 2.87 13.88c-.5.07-.87.5-.87 1l.01 4.61c0 .71.73 1.2 1.39.91z" /></svg>
+            <span v-else class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+          </button>
+        </form>
+
+        <!-- A photo opened full screen -->
+        <Teleport to="body">
+          <div
+            v-if="viewerUrl"
+            class="fixed inset-0 z-[10000] bg-black/90 flex items-center justify-center p-4"
+            role="dialog"
+            aria-modal="true"
+            :aria-label="$t('chat.photo')"
+            @click.self="viewerUrl = null"
+          >
+            <img :src="viewerUrl" :alt="$t('chat.photo')" class="max-h-full max-w-full object-contain rounded-lg">
+            <button
+              type="button"
+              class="absolute top-[max(1rem,env(safe-area-inset-top))] right-4 h-10 w-10 grid place-items-center rounded-full bg-white/15 text-white hover:bg-white/25"
+              :aria-label="$t('chat.close_photo')"
+              @click="viewerUrl = null"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
             </button>
-          </form>
-        </div>
+          </div>
+        </Teleport>
       </template>
 
-      <!-- Empty Selection State -->
-      <div v-else class="h-full flex flex-col items-center justify-center text-center p-8 text-slate-400">
-        <div class="w-16 h-16 rounded-3xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-400 mb-3 shadow-inner">
-          <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
-          </svg>
+      <!-- Nothing selected (computers) -->
+      <div v-else class="h-full flex flex-col items-center justify-center text-center p-8 bg-canvas">
+        <div class="w-16 h-16 rounded-full bg-primary-soft text-primary flex items-center justify-center mb-3">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" /></svg>
         </div>
-        <h3 class="text-base font-bold text-slate-700 dark:text-slate-200">{{ $t('chat.select_to_start') }}</h3>
-        <p class="text-xs text-slate-500 max-w-sm mt-1">{{ $t('chat.select_to_start_desc') }}</p>
-        <button
-          type="button"
-          class="btn-primary text-xs px-4 py-2 mt-4 rounded-xl inline-flex items-center gap-1.5"
-          @click="showNewChatModal = true"
-        >
-          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
-          </svg>
-          {{ $t('chat.new_chat') }}
-        </button>
+        <h3 class="text-base font-semibold text-ink">{{ $t('chat.select_to_start') }}</h3>
+        <p class="text-sm text-ink-muted max-w-sm mt-1">{{ isTeacher ? $t('chat.select_parent_to_start') : $t('chat.select_teacher_to_start') }}</p>
       </div>
-    </div>
-
-    <!-- NEW CHAT MODAL -->
-    <AppModal
-      :open="showNewChatModal"
-      :title="$t('chat.new_conversation')"
-      size="md"
-      @close="showNewChatModal = false"
-    >
-      <div class="flex flex-col gap-4">
-        <p class="text-xs text-slate-500">
-          {{ isTeacher ? $t('chat.select_parent_desc') : $t('chat.select_teacher_desc') }}
-        </p>
-
-        <div class="relative">
-          <input
-            v-model="contactSearch"
-            type="text"
-            class="input-field text-xs pl-8 py-2 w-full"
-            :placeholder="$t('chat.search_contacts')"
-          >
-          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 absolute left-2.5 top-2.5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-          </svg>
-        </div>
-
-        <div class="max-h-72 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
-          <LoadingSpinner v-if="chatStore.loadingContacts" class="py-8" />
-          <EmptyState v-else-if="!filteredContacts.length" :title="$t('common.empty')" size="sm" />
-
-          <button
-            v-for="contact in filteredContacts"
-            :key="contact.userId"
-            type="button"
-            class="w-full text-left p-3 flex items-center justify-between gap-3 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-lg transition-colors"
-            @click="startChatWithContact(contact)"
-          >
-            <div class="flex items-center gap-3">
-              <div class="w-10 h-10 rounded-full bg-teal-500 text-white font-bold flex items-center justify-center text-sm shadow-xs overflow-hidden">
-                <img v-if="contact.avatarUrl" :src="mediaUrl(contact.avatarUrl) || undefined" class="w-full h-full object-cover" alt="Avatar" >
-                <span v-else>{{ (pick(contact.fullNameLo, contact.fullNameEn)[0] || 'U').toUpperCase() }}</span>
-              </div>
-              <div>
-                <p class="text-sm font-semibold text-slate-800 dark:text-white">
-                  {{ pick(contact.fullNameLo, contact.fullNameEn) }}
-                </p>
-                <p v-if="contact.studentName" class="text-xs text-teal-600 dark:text-teal-400">
-                  {{ $t('chat.student') }}: {{ contact.studentName }}
-                </p>
-                <p v-else class="text-xs text-slate-400">
-                  {{ typeof contact.role === 'string' ? contact.role : contact.role?.roleName || '' }}
-                </p>
-              </div>
-            </div>
-
-            <span class="text-xs text-teal-600 dark:text-teal-400 font-medium">
-              {{ $t('chat.chat_now') }} →
-            </span>
-          </button>
-        </div>
-      </div>
-    </AppModal>
+    </section>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, nextTick, onMounted } from 'vue';
+import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue';
 import { useI18n } from 'vue-i18n';
-import AppModal from '../AppModal.vue';
 import LoadingSpinner from '../LoadingSpinner.vue';
+import SearchInput from '../SearchInput.vue';
+import PersonAvatar from '../PersonAvatar.vue';
 import { useChatStore } from '../../application/stores/chat';
 import { useAuthStore } from '../../application/stores/auth';
 import type { ChatConversation, ChatMessage, ChatUser } from '../../infrastructure/api/ChatRepository';
-const mediaUrl = useMediaUrl();
+import { shrinkImage } from '../../utils/shrinkImage';
 
 const { t, locale } = useI18n();
 const chatStore = useChatStore();
@@ -427,12 +302,63 @@ const isTeacher = computed(() => {
 });
 
 const searchQuery = ref('');
-const contactSearch = ref('');
 const inputContent = ref('');
-const showNewChatModal = ref(false);
 const mobileChatOpen = ref(false);
 const messagesContainer = ref<HTMLDivElement | null>(null);
 const textareaRef = ref<HTMLTextAreaElement | null>(null);
+const toast = useToast();
+const mediaUrl = useMediaUrl();
+
+// A photo picked for the next message: shrunk in the browser first (phone photos are large).
+const fileInputRef = ref<HTMLInputElement | null>(null);
+const pendingImage = ref<Blob | null>(null);
+const pendingPreview = ref<string | null>(null);
+const viewerUrl = ref<string | null>(null);
+
+function pickImage() {
+  fileInputRef.value?.click();
+}
+
+function clearPendingImage() {
+  if (pendingPreview.value) URL.revokeObjectURL(pendingPreview.value);
+  pendingPreview.value = null;
+  pendingImage.value = null;
+}
+
+async function onImagePicked(event: Event) {
+  const input = event.target as HTMLInputElement;
+  const file = input.files?.[0];
+  input.value = ''; // picking the same photo again still fires change
+  if (!file) return;
+  if (!file.type.startsWith('image/')) {
+    toast.error(t('chat.photo_invalid'));
+    return;
+  }
+  try {
+    const image = await shrinkImage(file);
+    clearPendingImage();
+    pendingImage.value = image;
+    pendingPreview.value = URL.createObjectURL(image);
+    textareaRef.value?.focus();
+  } catch {
+    toast.error(t('chat.photo_invalid'));
+  }
+}
+
+// A photo's height is only known once it loads: keep the newest message in view.
+function onImageLoad() {
+  const el = messagesContainer.value;
+  if (el && el.scrollHeight - el.scrollTop - el.clientHeight < 400) el.scrollTop = el.scrollHeight;
+}
+
+function onViewerKey(event: KeyboardEvent) {
+  if (event.key === 'Escape') viewerUrl.value = null;
+}
+onMounted(() => window.addEventListener('keydown', onViewerKey));
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onViewerKey);
+  clearPendingImage();
+});
 
 const icebreakers = computed(() => {
   if (locale.value === 'lo') {
@@ -461,38 +387,130 @@ const getPartnerName = (conv: ChatConversation) => {
 };
 
 const activePartner = computed(() => {
+  if (chatStore.draftContact) return chatStore.draftContact;
   if (!chatStore.activeConversation) return null;
   return getPartner(chatStore.activeConversation);
 });
 
+// tel: link for the call button (teachers and parents may call each other).
+const partnerTel = computed(() => {
+  const phone = (activePartner.value as { phoneNumber?: string | null } | null)?.phoneNumber;
+  const digits = phone?.replace(/[^\d+]/g, '');
+  return digits ? `tel:${digits}` : null;
+});
+
 const activePartnerName = computed(() => {
+  if (chatStore.draftContact) return pick(chatStore.draftContact.fullNameLo, chatStore.draftContact.fullNameEn);
   if (!chatStore.activeConversation) return '';
   return getPartnerName(chatStore.activeConversation);
 });
+
+// The latest message, if the conversation has any (an opened but empty one has none).
+const lastMessage = (conv?: ChatConversation | null) => conv?.messages?.[0] ?? null;
+
+const sameSenderAsPrev = (index: number) => {
+  if (index === 0 || shouldShowDateHeader(index)) return false;
+  return chatStore.messages[index]!.senderId === chatStore.messages[index - 1]!.senderId;
+};
 
 const isMyMessage = (msg: ChatMessage) => {
   return msg.senderId === authStore.user?.userId;
 };
 
-const filteredConversations = computed(() => {
+// ---- Contacts list: chips → groups → people ----
+// Parent: chips are children; groups are "homeroom" and "subject" teachers.
+// Teacher: chips are classes (homeroom class first); groups are students; rows are their parents.
+const partnerIdOf = (conv: ChatConversation) => (isTeacher.value ? conv.parentId : conv.teacherId);
+const chipIdOf = (c: ChatUser) => (isTeacher.value ? c.classId : c.studentId) ?? 0;
+
+const chips = computed(() => {
+  const seen = new Map<number, { id: number; label: string }>();
+  for (const c of chatStore.contacts) {
+    const id = chipIdOf(c);
+    if (seen.has(id)) continue;
+    const label = isTeacher.value ? pick(c.classNameLo, c.classNameEn) : pick(c.studentNameLo, c.studentName);
+    seen.set(id, { id, label });
+  }
+  return [...seen.values()];
+});
+
+const selectedChipId = ref<number | null>(null);
+watch(chips, (list) => {
+  if (!list.some((c) => c.id === selectedChipId.value)) selectedChipId.value = list[0]?.id ?? null;
+}, { immediate: true });
+
+const convFor = (contact?: ChatUser | null) => contact
+  ? chatStore.conversations.find((c) => partnerIdOf(c) === contact.userId && c.studentId === (contact.studentId ?? null))
+  : undefined;
+
+
+const chipUnread = (chipId: number) => chatStore.contacts
+  .filter((c) => chipIdOf(c) === chipId)
+  .reduce((sum, c) => sum + (convFor(c)?.unreadCount || 0), 0);
+
+const contactRole = (contact: ChatUser) => {
+  const subjects = (contact.subjects ?? []).map((s) => pick(s.subjectNameLo, s.subjectNameEn)).join(', ');
+  const cls = pick(contact.classNameLo, contact.classNameEn);
+  if (contact.isHomeroom) return [t('chat.homeroom_teacher') + (cls ? ' · ' + cls : ''), subjects].filter(Boolean).join(' · ');
+  return subjects || t('chat.role_teacher');
+};
+
+const relationshipLabel = (contact: ChatUser) =>
+  contact.relationship ? t(`relationship.${contact.relationship}`) : t('chat.role_parent');
+
+/** The blue line under a name: the teacher's role, or the parent's relationship to the pupil. */
+const contactLine = (contact: ChatUser) => (isTeacher.value ? relationshipLabel(contact) : contactRole(contact));
+
+const searchPlaceholder = computed(() => (isTeacher.value ? t('chat.search_placeholder') : t('chat.search_teacher')));
+
+const chipContacts = computed(() => {
   const q = searchQuery.value.trim().toLowerCase();
-  if (!q) return chatStore.conversations;
-  return chatStore.conversations.filter((c) => {
-    const name = getPartnerName(c).toLowerCase();
-    const student = c.student ? (c.student.fullNameEn + ' ' + c.student.fullNameLo).toLowerCase() : '';
-    return name.includes(q) || student.includes(q);
+  return chatStore.contacts.filter((c) => chipIdOf(c) === selectedChipId.value).filter((c) => {
+    if (!q) return true;
+    const hay = [c.fullNameLo, c.fullNameEn, contactLine(c), c.studentNameLo, c.studentName, c.studentCode].join(' ');
+    return hay.toLowerCase().includes(q);
   });
 });
 
-const filteredContacts = computed(() => {
-  const q = contactSearch.value.trim().toLowerCase();
-  if (!q) return chatStore.contacts;
-  return chatStore.contacts.filter((c) => {
-    const name = pick(c.fullNameLo, c.fullNameEn).toLowerCase();
-    const student = c.studentName?.toLowerCase() || '';
-    return name.includes(q) || student.includes(q);
-  });
+const contactGroups = computed(() => {
+  if (!isTeacher.value) {
+    return [
+      { key: 'homeroom', label: t('chat.homeroom_teacher'), hint: '', items: chipContacts.value.filter((c) => c.isHomeroom) },
+      { key: 'subject', label: t('chat.subject_teachers'), hint: '', items: chipContacts.value.filter((c) => !c.isHomeroom) },
+    ].filter((g) => g.items.length);
+  }
+  const byStudent = new Map<number, { key: string; label: string; hint: string; items: ChatUser[] }>();
+  for (const c of chipContacts.value) {
+    const id = c.studentId ?? 0;
+    if (!byStudent.has(id)) byStudent.set(id, { key: `s${id}`, label: pick(c.studentNameLo, c.studentName), hint: c.studentCode ?? '', items: [] });
+    byStudent.get(id)!.items.push(c);
+  }
+  return [...byStudent.values()];
 });
+
+// Conversations no longer matching a current contact (old class, older chats without a student).
+const otherConversations = computed(() => chatStore.conversations.filter((conv) =>
+  !chatStore.contacts.some((c) => c.userId === partnerIdOf(conv) && (c.studentId ?? null) === conv.studentId)));
+
+const activeContact = computed<ChatUser | null>(() => {
+  if (chatStore.draftContact) return chatStore.draftContact;
+  const conv = chatStore.activeConversation;
+  if (!conv) return null;
+  return chatStore.contacts.find((c) => c.userId === partnerIdOf(conv) && (c.studentId ?? null) === conv.studentId) ?? null;
+});
+
+const isActiveContact = (contact: ChatUser) => {
+  const a = activeContact.value;
+  return !!a && a.userId === contact.userId && a.studentId === contact.studentId;
+};
+
+const roomOpen = computed(() => !!chatStore.activeConversation || !!chatStore.draftContact);
+
+async function openContact(contact: ChatUser) {
+  await chatStore.openContact(contact);
+  showRoom();
+  scrollToBottom();
+}
 
 function scrollToBottom() {
   nextTick(() => {
@@ -511,9 +529,26 @@ watch(
 
 function openConversation(conv: ChatConversation) {
   chatStore.selectConversation(conv);
-  mobileChatOpen.value = true;
+  showRoom();
   scrollToBottom();
 }
+
+// On a phone an open room is a page of its own: give it a history entry so the phone's
+// back button / gesture closes the room instead of leaving the chat.
+const isPhone = () => import.meta.client && window.matchMedia('(max-width: 1023px)').matches;
+function showRoom() {
+  if (!mobileChatOpen.value && isPhone()) history.pushState({ ...history.state, chatRoom: true }, '');
+  mobileChatOpen.value = true;
+}
+function closeRoom() {
+  if (history.state?.chatRoom) history.back(); // popstate closes it
+  else mobileChatOpen.value = false;
+}
+function onPopState() {
+  if (mobileChatOpen.value && !history.state?.chatRoom) mobileChatOpen.value = false;
+}
+onMounted(() => window.addEventListener('popstate', onPopState));
+onBeforeUnmount(() => window.removeEventListener('popstate', onPopState));
 
 function handleTyping() {
   chatStore.sendTyping(true);
@@ -521,10 +556,23 @@ function handleTyping() {
 
 async function handleSend() {
   const content = inputContent.value.trim();
-  if (!content) return;
+  const image = pendingImage.value;
+  const preview = pendingPreview.value;
+  if ((!content && !image) || chatStore.sendingMessage) return;
+  // Clear the composer straight away; put everything back if sending fails.
   inputContent.value = '';
-  await chatStore.sendMessage(content);
-  scrollToBottom();
+  pendingImage.value = null;
+  pendingPreview.value = null;
+  try {
+    await chatStore.sendMessage(content, image ?? undefined);
+    if (preview) URL.revokeObjectURL(preview);
+    scrollToBottom();
+  } catch {
+    inputContent.value = content;
+    pendingImage.value = image;
+    pendingPreview.value = preview;
+    toast.error(t('chat.send_failed'));
+  }
 }
 
 async function sendIcebreaker(text: string) {
@@ -532,12 +580,6 @@ async function sendIcebreaker(text: string) {
   scrollToBottom();
 }
 
-async function startChatWithContact(contact: ChatUser) {
-  showNewChatModal.value = false;
-  await chatStore.startConversationWith(contact.userId, contact.studentId);
-  mobileChatOpen.value = true;
-  scrollToBottom();
-}
 
 function formatChatTime(dateStr?: string) {
   if (!dateStr) return '';
@@ -575,7 +617,40 @@ function formatDateSeparator(dateStr: string) {
 }
 
 onMounted(async () => {
-  await chatStore.fetchConversations();
-  await chatStore.fetchContacts();
+  await Promise.all([chatStore.fetchConversations(), chatStore.fetchContacts()]);
 });
 </script>
+
+<style scoped>
+/* Phones/tablets: pinned between the top bar (4rem) and the tab bar (--tabbar-h from the layout: 0 when chat opens as a pushed screen). */
+.chat-shell {
+  position: fixed;
+  inset-inline: 0;
+  top: calc(4rem + env(safe-area-inset-top));
+  bottom: var(--tabbar-h, calc(4rem + 1px + env(safe-area-inset-bottom)));
+  z-index: 30;
+}
+/* An open room on a phone: a page of its own over the app's top bar and tab bar. */
+.chat-shell--room {
+  top: 0;
+  bottom: 0;
+  z-index: 50;
+}
+@media (min-width: 1024px) {
+  .chat-shell {
+    position: relative;
+    inset: auto;
+    z-index: auto;
+    height: calc(100vh - 8.5rem);
+    min-height: 32rem;
+    border: 1px solid rgb(var(--line));
+    border-radius: 1rem;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
+  }
+}
+.chat-row { @apply w-full text-left px-4 lg:px-5 py-2.5 flex items-center gap-3 transition-colors hover:bg-surface-2; }
+.chat-row-active { @apply bg-primary-soft hover:bg-primary-soft; }
+.unread { @apply min-w-5 h-5 px-1.5 rounded-full bg-primary text-white text-[11px] font-bold leading-5 text-center shrink-0; }
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+</style>

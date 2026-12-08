@@ -1,5 +1,5 @@
 <template>
-  <div class="flex flex-col gap-6">
+  <div class="flex flex-col gap-4 lg:gap-6">
     <PageHeader :title="$t('payroll.my_payslips')" :subtitle="$t('payroll.my_payslips_subtitle')" />
 
     <!-- Summary Metrics -->
@@ -127,7 +127,7 @@
 
     <!-- Printable Payslip Modal -->
     <ModalShell v-if="selectedPayslip" :open="true" @close="selectedPayslip = null">
-      <div class="panel max-w-2xl w-full p-6 sm:p-8 shadow-2xl relative max-h-[90vh] overflow-y-auto print:max-w-none print:shadow-none print:border-none print:p-0">
+      <div class="panel max-w-2xl w-full p-4 lg:p-6 sm:p-8 shadow-2xl relative max-h-[90vh] overflow-y-auto print:max-w-none print:shadow-none print:border-none print:p-0">
         <!-- Close & Print buttons -->
         <div class="flex items-center justify-between pb-4 border-b border-line mb-6 print:hidden">
           <h3 class="font-bold text-lg text-ink">{{ $t('payroll.payslip_title') }}</h3>
@@ -177,7 +177,7 @@
             </div>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 py-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 lg:gap-6 py-4">
             <!-- Earnings -->
             <div class="border border-emerald-500/20 rounded-xl p-3.5 bg-emerald-500/5">
               <h4 class="text-xs font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider mb-2.5 pb-1 border-b border-emerald-500/20">

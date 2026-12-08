@@ -10,6 +10,8 @@ let socketInstance: Socket | null = null;
 export const useChatStore = defineStore('chat', () => {
   const conversations = ref<ChatConversation[]>([]);
   const activeConversation = ref<ChatConversation | null>(null);
+  // A teacher picked from the list who has no conversation yet: it is created by the first message.
+  const draftContact = ref<ChatUser | null>(null);
   const messages = ref<ChatMessage[]>([]);
   const contacts = ref<ChatUser[]>([]);
 
@@ -160,6 +162,7 @@ export const useChatStore = defineStore('chat', () => {
     }
 
     activeConversation.value = conv;
+    draftContact.value = null;
     conv.unreadCount = 0;
     sock.emit('join:chat', conv.conversationId);
 
@@ -179,12 +182,40 @@ export const useChatStore = defineStore('chat', () => {
     }
   }
 
-  async function sendMessage(content: string, attachmentUrl?: string) {
-    if (!activeConversation.value || !content.trim()) return;
+  /** Open a contact: their existing conversation about this student, or an empty draft. */
+  async function openContact(contact: ChatUser) {
+    const existing = conversations.value.find((c) =>
+      (c.teacherId === contact.userId || c.parentId === contact.userId) && (c.studentId ?? undefined) === contact.studentId);
+    if (existing) return selectConversation(existing);
+    if (activeConversation.value) getSocket().emit('leave:chat', activeConversation.value.conversationId);
+    activeConversation.value = null;
+    messages.value = [];
+    draftContact.value = contact;
+  }
+
+  /** Sends text, a photo, or both. The photo is uploaded once the conversation exists. */
+  async function sendMessage(content: string, image?: Blob) {
+    if (!content.trim() && !image) return;
+    if (!activeConversation.value && draftContact.value) {
+      const draft = draftContact.value;
+      sendingMessage.value = true;
+      try {
+        const conv = await chatRepository.getOrCreateConversation(draft.userId, draft.studentId);
+        conv.unreadCount = 0;
+        if (!conversations.value.some((c) => c.conversationId === conv.conversationId)) conversations.value.unshift(conv);
+        activeConversation.value = conv;
+        draftContact.value = null;
+        getSocket().emit('join:chat', conv.conversationId);
+      } finally {
+        sendingMessage.value = false;
+      }
+    }
+    if (!activeConversation.value) return;
     const conversationId = activeConversation.value.conversationId;
     sendingMessage.value = true;
 
     try {
+      const attachmentUrl = image ? await chatRepository.uploadAttachment(conversationId, image) : undefined;
       const newMsg = await chatRepository.sendMessage(conversationId, content.trim(), attachmentUrl);
       const exists = messages.value.some((m) => m.messageId === newMsg.messageId);
       if (!exists) {
@@ -265,6 +296,7 @@ export const useChatStore = defineStore('chat', () => {
   return {
     conversations,
     activeConversation,
+    draftContact,
     messages,
     contacts,
     loadingConversations,
@@ -281,5 +313,6 @@ export const useChatStore = defineStore('chat', () => {
     sendTyping,
     fetchContacts,
     startConversationWith,
+    openContact,
   };
 });

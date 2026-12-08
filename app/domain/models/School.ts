@@ -57,6 +57,7 @@ export interface DailyAttendance {
   date: string; // "YYYY-MM-DDT00:00:00.000Z" — a calendar date
   status: 'present' | 'absent' | 'late' | 'excused';
   firstCheckIn: string | null;
+  lastCheckOut?: string | null;
   note: string | null;
 }
 

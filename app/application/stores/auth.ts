@@ -5,6 +5,7 @@ import { FetchMeUseCase } from '../use-cases/auth/FetchMeUseCase';
 import { authRepository } from '../../infrastructure/api/AuthRepository';
 import { getErrorMessage, isNetworkError } from '../../utils/errors';
 import { useModulesStore } from './modules';
+import { unsubscribeThisDevice } from '../../utils/webPush';
 
 // Wire use cases with the concrete repository implementation.
 // In tests, you can swap authRepository with a mock.
@@ -154,6 +155,10 @@ export const useAuthStore = defineStore('auth', {
       // swallows its own errors, this call is fire-and-forget by design).
       const refreshCookie = useCookie<string>('refresh_token');
       void authRepository.logout(refreshCookie.value);
+      // This phone stops getting the signed-out user's notifications (the token still works here).
+      if (import.meta.client) {
+        void unsubscribeThisDevice(useRuntimeConfig().public.apiBaseUrl as string, this.token ?? useCookie<string>('auth_token').value ?? null);
+      }
 
       // Clear client‑side auth state (and the school's modules, loaded again at the next sign-in)
       useModulesStore().reset()

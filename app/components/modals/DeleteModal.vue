@@ -21,12 +21,12 @@
           </div>
           <div v-if="error" class="text-sm text-red-400 bg-red-500/10 border border-red-500/20 rounded-xl px-4 py-2.5">{{ error }}</div>
           <div class="flex items-center justify-end gap-3 pt-2">
-            <button class="delete-btn-cancel px-5 py-2.5 rounded-xl text-sm font-medium transition-all" @click="emit('update:open', false)">
+            <button class="delete-btn-cancel px-5 py-2.5 rounded text-sm font-medium transition-all" @click="emit('update:open', false)">
               <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
               {{ $t('common.cancel') }}
             </button>
             <button
-:disabled="deleting" class="delete-btn-danger px-5 py-2.5 rounded-xl text-sm font-semibold transition-all flex items-center gap-2 shadow-lg disabled:opacity-60 disabled:cursor-not-allowed"
+:disabled="deleting" class="delete-btn-danger px-5 py-2.5 rounded text-sm font-semibold transition-all flex items-center gap-2 shadow-lg disabled:opacity-60 disabled:cursor-not-allowed"
               @click="emit('delete')">
               <svg v-if="deleting" class="animate-spin h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24">
                 <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>

@@ -50,7 +50,7 @@ function schoolParts(date: Date) {
   };
 }
 
-export type LaoDateStyle = 'date' | 'dateTime' | 'dateTimeShort' | 'weekdayShort' | 'dateLong';
+export type LaoDateStyle = 'date' | 'dateFull' | 'dateTime' | 'dateTimeShort' | 'weekdayShort' | 'dateLong';
 
 /** Lao dates matching ICU's lo-LA output, for browsers that lack Lao date data. */
 export function laoDate(date: Date, style: LaoDateStyle): string {
@@ -58,6 +58,7 @@ export function laoDate(date: Date, style: LaoDateStyle): string {
   const short = `${p.day} ${LAO_MONTHS_SHORT[p.month]}`;
   switch (style) {
     case 'date': return `${short} ${p.year}`;
+    case 'dateFull': return `${p.day} ${LAO_MONTHS[p.month]} ${p.year}`;
     case 'dateTime': return `${short} ${p.year}, ${p.timeShort}`;
     case 'dateTimeShort': return `${short}, ${p.time}`;
     case 'weekdayShort': return LAO_WEEKDAYS_SHORT[p.weekday]!;
@@ -100,6 +101,8 @@ export function useFormat() {
   return {
     /** 24 ກ.ຍ. 2026 / 24 Sept 2026 */
     date: (value: DateInput) => styled(value, 'date', { dateStyle: 'medium' }),
+    /** 24 ກັນຍາ 2026 / 24 September 2026 — month written out */
+    dateFull: (value: DateInput) => styled(value, 'dateFull', { day: 'numeric', month: 'long', year: 'numeric' }),
     /** 24 ກ.ຍ. 2026, 14:15 */
     dateTime: (value: DateInput) => styled(value, 'dateTime', { dateStyle: 'medium', timeStyle: 'short' }),
     /** 24 ກ.ຍ., 14:15 — compact, for narrow lists */
@@ -110,6 +113,24 @@ export function useFormat() {
     timeWithSeconds: (value: DateInput) => fmt(value, { hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }),
     /** ວັນອັງຄານ, 1 ທັນວາ 2026 / Tuesday 1 December 2026 */
     dateLong: (value: DateInput) => styled(value, 'dateLong', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
+    /** ທັນວາ 2026 / December 2026 — a "YYYY-MM" month or any date */
+    monthYear: (value: DateInput) => {
+      const date = toDate(typeof value === 'string' && /^\d{4}-\d{2}$/.test(value) ? `${value}-15` : value);
+      if (!date) return '—';
+      if (locale.value === 'lo' && !hasLaoIntl()) {
+        const p = schoolParts(date);
+        return `${LAO_MONTHS[p.month]} ${p.year}`;
+      }
+      return fmt(date, { month: 'long', year: 'numeric' });
+    },
+    /** Day, short month and year apart, for a date block: { day: '8', month: 'ທ.ວ.', year: '2026' } */
+    dateParts: (value: DateInput) => {
+      const date = toDate(value);
+      if (!date) return null;
+      const p = schoolParts(date);
+      const month = locale.value === 'lo' && !hasLaoIntl() ? LAO_MONTHS_SHORT[p.month]! : fmt(date, { month: 'short' });
+      return { day: String(Number(p.day)), month, year: p.year };
+    },
     /** ພະຫັດ / Thu */
     weekdayShort: (value: DateInput) => styled(value, 'weekdayShort', { weekday: 'short' }),
     /** 12 ນາທີ / 2 ຊົ່ວໂມງ 5 ນາທີ (a duration in whole minutes) */

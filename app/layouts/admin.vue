@@ -112,7 +112,16 @@ class="print:hidden h-16 flex items-center gap-2 sm:gap-4 px-3 sm:px-4 md:px-6 s
           </svg>
         </button>
         <!-- Phone: up to two smaller lines; wider screens: one line, cut with an ellipsis (full text on hover) -->
-        <h1 class="min-w-0 line-clamp-2 text-sm leading-tight sm:line-clamp-none sm:truncate sm:text-lg sm:leading-normal text-slate-800 dark:text-white font-semibold" :title="currentPageTitle">{{ currentPageTitle }}</h1>
+        <!-- A page inside a menu group reads "Group > Page"; on a phone only the page, to leave room -->
+        <h1 class="min-w-0 flex items-center gap-1.5 text-sm leading-tight sm:text-lg sm:leading-normal font-semibold" :title="currentPageGroup ? `${currentPageGroup} › ${currentPageTitle}` : currentPageTitle">
+          <template v-if="currentPageGroup">
+            <span class="hidden sm:inline shrink-0 font-medium text-slate-500 dark:text-slate-400">{{ currentPageGroup }}</span>
+            <svg xmlns="http://www.w3.org/2000/svg" class="hidden sm:block h-4 w-4 shrink-0 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+            </svg>
+          </template>
+          <span class="min-w-0 line-clamp-2 sm:line-clamp-none sm:truncate text-slate-800 dark:text-white">{{ currentPageTitle }}</span>
+        </h1>
 
         <!-- Spacer -->
         <div class="flex-1"/>
@@ -345,6 +354,14 @@ onMounted(() => {
       openMenus[item.key] = true;
     }
   });
+});
+
+// The menu group of the open page, when it sits in one (e.g. Attendance for Student cards).
+const currentPageGroup = computed((): string => {
+  for (const item of navItems.value) {
+    if (item.children?.some((c: NavSubItem) => isActive(c.to))) return t(item.key);
+  }
+  return '';
 });
 
 const currentPageTitle = computed((): string => {

@@ -2,22 +2,14 @@
   <div class="flex flex-col gap-6">
     <!-- Screen-only toolbar -->
     <div class="print:hidden flex items-center gap-3 flex-wrap">
-      <button
-        type="button"
-        class="btn-secondary !px-0 w-9 h-9 flex items-center justify-center rounded-lg"
-        :aria-label="$t('common.back')"
-        @click="goBack"
-      >
-        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
-        </svg>
-      </button>
-      <h1 class="text-xl font-bold text-ink leading-tight">{{ $t('report_card.title') }}</h1>
+      <!-- Phones: the top bar has the back arrow and the title -->
+      <BackButton class="hidden lg:inline-flex" @click="goBack" />
+      <h1 class="page-title text-xl font-bold text-ink leading-tight">{{ $t('report_card.title') }}</h1>
       <div class="ml-auto flex items-center gap-3">
         <!-- Term selector -->
         <AppSelect
           v-model.number="selectedTermId"
-          class="h-9 px-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-sm text-slate-700 dark:text-slate-300 focus:outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500/20"
+          class="input-field w-auto"
           @change="loadGrades"
         >
           <option v-for="term in terms" :key="term.termId" :value="term.termId">
@@ -27,7 +19,7 @@
         <!-- Print button -->
         <button
           type="button"
-          class="h-9 px-4 bg-teal-500 hover:bg-teal-600 dark:hover:bg-teal-400 text-white text-sm font-semibold rounded-lg flex items-center gap-2 transition-colors shadow-[0_4px_14px_rgba(20,184,166,0.25)] hover:shadow-[0_6px_20px_rgba(20,184,166,0.4)]"
+          class="btn-primary"
           @click="handlePrint"
         >
           <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -53,7 +45,7 @@
       <!-- Decorative top border -->
       <div class="h-2 bg-gradient-to-r from-teal-600 via-teal-500 to-emerald-500 print:from-slate-700 print:via-slate-600 print:to-slate-500" />
 
-      <div class="px-10 py-8 print:px-8 print:py-6">
+      <div class="px-4 py-6 sm:px-10 sm:py-8 print:px-8 print:py-6">
         <!-- School Header -->
         <header class="text-center mb-8 border-b-2 border-slate-200 pb-6">
           <div class="flex items-center justify-center gap-4 mb-3">
@@ -71,61 +63,59 @@
         </header>
 
         <!-- Student Info -->
-        <section class="grid grid-cols-2 gap-x-8 gap-y-2 mb-8 text-sm">
+        <!-- One column on phones; two on wider screens and on paper -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 print:grid-cols-2 gap-x-8 gap-y-2 mb-8 text-sm">
           <div class="flex">
-            <span class="font-semibold text-slate-600 w-36 shrink-0">{{ $t('report_card.student_name') }}:</span>
-            <span class="text-slate-900 font-medium">{{ personName(student) }}</span>
+            <span class="font-semibold text-slate-600 w-32 sm:w-36 print:w-36 shrink-0">{{ $t('report_card.student_name') }}:</span>
+            <span class="text-slate-900 font-medium min-w-0 break-words">{{ personName(student) }}</span>
           </div>
           <div class="flex">
-            <span class="font-semibold text-slate-600 w-36 shrink-0">{{ $t('report_card.student_code') }}:</span>
+            <span class="font-semibold text-slate-600 w-32 sm:w-36 print:w-36 shrink-0">{{ $t('report_card.student_code') }}:</span>
             <span class="text-slate-900 font-mono">{{ student.studentCode }}</span>
           </div>
           <div class="flex">
-            <span class="font-semibold text-slate-600 w-36 shrink-0">{{ $t('report_card.class') }}:</span>
+            <span class="font-semibold text-slate-600 w-32 sm:w-36 print:w-36 shrink-0">{{ $t('report_card.class') }}:</span>
             <span class="text-slate-900">{{ studentClassName }}</span>
           </div>
           <div class="flex">
-            <span class="font-semibold text-slate-600 w-36 shrink-0">{{ $t('report_card.academic_year') }}:</span>
+            <span class="font-semibold text-slate-600 w-32 sm:w-36 print:w-36 shrink-0">{{ $t('report_card.academic_year') }}:</span>
             <span class="text-slate-900">{{ currentTerm?.academicYear ?? '—' }}</span>
           </div>
           <div class="flex">
-            <span class="font-semibold text-slate-600 w-36 shrink-0">{{ $t('report_card.term') }}:</span>
+            <span class="font-semibold text-slate-600 w-32 sm:w-36 print:w-36 shrink-0">{{ $t('report_card.term') }}:</span>
             <span class="text-slate-900">{{ currentTerm ? termLabel(currentTerm) : '—' }}</span>
           </div>
           <div class="flex">
-            <span class="font-semibold text-slate-600 w-36 shrink-0">{{ $t('report_card.date_of_birth') }}:</span>
+            <span class="font-semibold text-slate-600 w-32 sm:w-36 print:w-36 shrink-0">{{ $t('report_card.date_of_birth') }}:</span>
             <span class="text-slate-900">{{ student.dateOfBirth ? f.date(student.dateOfBirth) : '—' }}</span>
           </div>
         </section>
 
         <!-- Grades Table -->
-        <section class="mb-8">
+        <!-- Phones: the table scrolls sideways rather than squeezing; paper shows it whole -->
+        <section class="mb-8 overflow-x-auto print:overflow-visible">
           <table class="w-full border-collapse text-sm">
             <thead>
               <tr class="bg-teal-50 print:bg-slate-100">
-                <th class="border border-slate-300 px-3 py-2.5 text-left font-semibold text-slate-700 w-10 text-center">#</th>
-                <th class="border border-slate-300 px-3 py-2.5 text-left font-semibold text-slate-700">{{ $t('report_card.col_subject') }}</th>
-                <th class="border border-slate-300 px-3 py-2.5 text-center font-semibold text-slate-700 w-20">{{ $t('report_card.col_score') }}</th>
-                <th class="border border-slate-300 px-3 py-2.5 text-center font-semibold text-slate-700 w-20">{{ $t('report_card.col_max_score') }}</th>
-                <th class="border border-slate-300 px-3 py-2.5 text-center font-semibold text-slate-700 w-24">{{ $t('report_card.col_percentage') }}</th>
-                <th class="border border-slate-300 px-3 py-2.5 text-center font-semibold text-slate-700 w-20">{{ $t('report_card.col_grade') }}</th>
+                <th class="border border-slate-300 px-2 sm:px-3 py-2.5 text-left font-semibold text-slate-700 w-8 sm:w-10 text-center">#</th>
+                <th class="border border-slate-300 px-2 sm:px-3 py-2.5 text-left font-semibold text-slate-700">{{ $t('report_card.col_subject') }}</th>
+                <th class="border border-slate-300 px-2 sm:px-3 py-2.5 text-center font-semibold text-slate-700 w-px whitespace-nowrap">{{ $t('report_card.col_score') }}</th>
+                <th class="border border-slate-300 px-2 sm:px-3 py-2.5 text-center font-semibold text-slate-700 w-px whitespace-nowrap">{{ $t('report_card.col_max_score') }}</th>
+                <th class="border border-slate-300 px-2 sm:px-3 py-2.5 text-center font-semibold text-slate-700 w-px whitespace-nowrap">{{ $t('report_card.col_grade') }}</th>
               </tr>
             </thead>
             <tbody>
               <tr v-for="(row, idx) in subjectRows" :key="row.subjectId" class="even:bg-slate-50 print:even:bg-slate-50">
-                <td class="border border-slate-300 px-3 py-2 text-center text-slate-500">{{ idx + 1 }}</td>
-                <td class="border border-slate-300 px-3 py-2 font-medium text-slate-800">{{ row.subjectName }}</td>
-                <td class="border border-slate-300 px-3 py-2 text-center tabular-nums">{{ f.number(row.totalScore, 2) }}</td>
-                <td class="border border-slate-300 px-3 py-2 text-center tabular-nums">{{ f.number(row.totalMaxScore, 2) }}</td>
-                <td class="border border-slate-300 px-3 py-2 text-center tabular-nums font-semibold" :class="percentColor(row.percentage)">
-                  {{ f.percent(row.percentage, 1) }}
-                </td>
-                <td class="border border-slate-300 px-3 py-2 text-center font-bold" :class="letterGradeColor(row.letterGrade)">
-                  {{ row.letterGrade }}
+                <td class="border border-slate-300 px-2 sm:px-3 py-2 text-center text-slate-500">{{ idx + 1 }}</td>
+                <td class="border border-slate-300 px-2 sm:px-3 py-2 font-medium text-slate-800">{{ row.subjectName }}</td>
+                <td class="border border-slate-300 px-2 sm:px-3 py-2 text-center tabular-nums">{{ f.number(row.score10, 1) }}</td>
+                <td class="border border-slate-300 px-2 sm:px-3 py-2 text-center tabular-nums text-slate-500">{{ SCALE }}</td>
+                <td class="border border-slate-300 px-2 sm:px-3 py-2 text-center tabular-nums font-bold" :class="gradeColor(row.grade)">
+                  {{ row.grade }}
                 </td>
               </tr>
               <tr v-if="!subjectRows.length">
-                <td colspan="6" class="border border-slate-300 px-3 py-6 text-center text-slate-400">
+                <td colspan="5" class="border border-slate-300 px-2 sm:px-3 py-6 text-center text-slate-400">
                   {{ $t('report_card.no_grades') }}
                 </td>
               </tr>
@@ -133,20 +123,15 @@
             <!-- Summary footer -->
             <tfoot v-if="subjectRows.length">
               <tr class="bg-teal-50 print:bg-slate-100 font-semibold">
-                <td colspan="2" class="border border-slate-300 px-3 py-2.5 text-right text-slate-700 uppercase tracking-wide text-xs">
+                <td colspan="2" class="border border-slate-300 px-2 sm:px-3 py-2.5 text-right text-slate-700 uppercase tracking-wide text-xs">
                   {{ $t('report_card.overall_average') }}
                 </td>
-                <td class="border border-slate-300 px-3 py-2.5 text-center tabular-nums text-slate-800">
-                  {{ f.number(overallTotalScore, 2) }}
+                <td class="border border-slate-300 px-2 sm:px-3 py-2.5 text-center tabular-nums text-slate-800">
+                  {{ f.number(overallScore10, 1) }}
                 </td>
-                <td class="border border-slate-300 px-3 py-2.5 text-center tabular-nums text-slate-800">
-                  {{ f.number(overallTotalMaxScore, 2) }}
-                </td>
-                <td class="border border-slate-300 px-3 py-2.5 text-center tabular-nums font-bold text-lg" :class="percentColor(overallPercentage)">
-                  {{ f.percent(overallPercentage, 1) }}
-                </td>
-                <td class="border border-slate-300 px-3 py-2.5 text-center font-bold text-lg" :class="letterGradeColor(overallLetterGrade)">
-                  {{ overallLetterGrade }}
+                <td class="border border-slate-300 px-2 sm:px-3 py-2.5 text-center tabular-nums text-slate-500">{{ SCALE }}</td>
+                <td class="border border-slate-300 px-2 sm:px-3 py-2.5 text-center tabular-nums font-bold text-lg" :class="gradeColor(overallGrade)">
+                  {{ overallGrade }}
                 </td>
               </tr>
             </tfoot>
@@ -156,11 +141,11 @@
         <!-- Grading Scale -->
         <section class="mb-10 text-xs text-slate-500">
           <p class="font-semibold text-slate-600 mb-1">{{ $t('report_card.grading_scale') }}:</p>
-          <p>A = 90-100% &nbsp;&middot;&nbsp; B = 80-89% &nbsp;&middot;&nbsp; C = 70-79% &nbsp;&middot;&nbsp; D = 60-69% &nbsp;&middot;&nbsp; F = &lt;60%</p>
+          <p>{{ $t('report_card.scale_note') }}</p>
         </section>
 
         <!-- Signatures -->
-        <section class="grid grid-cols-3 gap-8 mt-12 pt-2">
+        <section class="grid grid-cols-3 gap-3 sm:gap-8 print:gap-8 mt-12 pt-2">
           <div class="text-center">
             <div class="border-b border-slate-400 mb-2 h-16" />
             <p class="text-sm font-semibold text-slate-700">{{ $t('report_card.class_teacher') }}</p>
@@ -257,21 +242,19 @@ const studentClassName = computed(() => {
   return (locale.value === 'lo' ? cls.classNameLo : cls.classNameEn) || cls.classNameEn;
 });
 
-function getLetterGrade(pct: number): string {
-  if (pct >= 90) return 'A';
-  if (pct >= 80) return 'B';
-  if (pct >= 70) return 'C';
-  if (pct >= 60) return 'D';
-  return 'F';
-}
+// Lao schools mark out of 10 (utils/gradeScale): a subject's marks are averaged on that
+// scale, and the grade is that score rounded to a whole number from 1 to 10.
+const SCALE = GRADE_MAX;
+const toScale = (score: number, max: number) => (max > 0 ? (score / max) * SCALE : 0);
+const gradeOf = (score10: number) => Math.min(GRADE_MAX, Math.max(GRADE_MIN, Math.round(score10)));
 
 interface SubjectSummary {
   subjectId: number;
   subjectName: string;
   totalScore: number;
   totalMaxScore: number;
-  percentage: number;
-  letterGrade: string;
+  score10: number;
+  grade: number;
 }
 
 const subjectRows = computed<SubjectSummary[]>(() => {
@@ -299,36 +282,26 @@ const subjectRows = computed<SubjectSummary[]>(() => {
   }
 
   return Array.from(map.entries()).map(([subjectId, data]) => {
-    const pct = data.maxScore > 0 ? (data.score / data.maxScore) * 100 : 0;
+    const score10 = toScale(data.score, data.maxScore);
     return {
       subjectId,
       subjectName: data.name,
       totalScore: data.score,
       totalMaxScore: data.maxScore,
-      percentage: pct,
-      letterGrade: getLetterGrade(pct),
+      score10,
+      grade: gradeOf(score10),
     };
   });
 });
 
 const overallTotalScore = computed(() => subjectRows.value.reduce((sum, r) => sum + r.totalScore, 0));
 const overallTotalMaxScore = computed(() => subjectRows.value.reduce((sum, r) => sum + r.totalMaxScore, 0));
-const overallPercentage = computed(() =>
-  overallTotalMaxScore.value > 0 ? (overallTotalScore.value / overallTotalMaxScore.value) * 100 : 0
-);
-const overallLetterGrade = computed(() => getLetterGrade(overallPercentage.value));
+const overallScore10 = computed(() => toScale(overallTotalScore.value, overallTotalMaxScore.value));
+const overallGrade = computed(() => gradeOf(overallScore10.value));
 
-const percentColor = (pct: number) => {
-  if (pct >= 80) return 'text-emerald-700 print:text-slate-800';
-  if (pct >= 60) return 'text-amber-700 print:text-slate-700';
-  return 'text-red-600 print:text-slate-900';
-};
-
-const letterGradeColor = (grade: string) => {
-  if (grade === 'A') return 'text-emerald-700 print:text-slate-800';
-  if (grade === 'B') return 'text-teal-700 print:text-slate-700';
-  if (grade === 'C') return 'text-amber-700 print:text-slate-700';
-  if (grade === 'D') return 'text-orange-600 print:text-slate-700';
+const gradeColor = (grade: number) => {
+  if (grade >= 8) return 'text-emerald-700 print:text-slate-800';
+  if (grade >= 5) return 'text-amber-700 print:text-slate-700';
   return 'text-red-600 print:text-slate-900';
 };
 
@@ -339,9 +312,8 @@ async function loadGrades() {
     // Parent fetching child grades
     const res = await parentRepository.getChildGrades(props.studentId);
     const allChildGrades = res.data ?? [];
-    grades.value = allChildGrades.filter(
-      (g: any) => g.termId === selectedTermId.value || g.classSubject?.termId === selectedTermId.value
-    );
+    // The parent API puts the term on g.term (only published grades come back).
+    grades.value = allChildGrades.filter((g) => g.term?.termId === selectedTermId.value);
   } else {
     // Admin or Teacher
     const res = await academicsRepository.getGrades({

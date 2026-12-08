@@ -13,7 +13,7 @@
       :title="L('8 digits after +856 20', 'ຕົວເລກ 8 ຕົວ ຕໍ່ຈາກ +856 20')"
       placeholder="XXXX XXXX"
       :aria-label="ariaLabel"
-      class="flex-1 min-w-0 min-h-9 px-3 py-1.5 text-sm bg-transparent text-ink outline-none placeholder:text-ink-subtle tnum rounded-r"
+      class="flex-1 min-w-0 min-h-9 px-3 py-1.5 text-sm bg-transparent text-ink outline-none placeholder:text-ink-placeholder tnum rounded-r"
       @input="onInput"
     >
   </div>

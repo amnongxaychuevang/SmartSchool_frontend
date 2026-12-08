@@ -1,104 +1,95 @@
 <template>
-  <div class="flex flex-col gap-6">
-    <PageHeader :title="$t('assignments.title')" :subtitle="$t('assignments.parent_subtitle')">
-      <AppSelect v-if="parentStore.children.length > 1" v-model="selectedChildId" class="input-field w-auto" :aria-label="$t('parentPortal.select_child')" @change="loadChild">
-        <option v-for="child in parentStore.children" :key="child.studentId" :value="child.studentId">{{ personName(child) }}</option>
-      </AppSelect>
-    </PageHeader>
+  <div class="flex flex-col gap-4">
+    <!-- Filters: search first, then which child -->
+    <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+      <SearchInput v-model="search" class="w-full sm:w-80" :placeholder="$t('parent_assignments.search_ph')" :aria-label="$t('parent_assignments.search_ph')" />
+      <ChildSelect v-model="selectedChildId" @change="loadChild" />
+    </div>
 
     <p v-if="loadError" role="alert" class="panel border-danger-line bg-danger-soft text-danger px-4 py-3 text-sm">{{ loadError }}</p>
     <LoadingSpinner v-if="loading" />
 
     <template v-else-if="selectedChildId">
-      <div v-if="!assignments.length" class="panel">
-        <EmptyState icon="document" :title="$t('assignments.empty')" />
+      <div v-if="!filtered.length" class="panel">
+        <EmptyState :icon="search ? 'search' : 'document'" :title="search ? $t('common.empty') : $t('assignments.empty')" />
       </div>
-      <template v-for="group in groups" :key="group.id">
-        <section v-if="group.items.length" class="panel overflow-hidden">
-          <h2 class="px-5 py-4 text-sm font-semibold border-b border-line">{{ group.label }}</h2>
-          <ul class="divide-y divide-line">
-            <li v-for="a in group.items" :key="a.assignmentId" class="px-5 py-4 flex flex-col gap-3">
-              <div class="flex flex-wrap items-start justify-between gap-3">
-                <div class="min-w-0 flex-1">
-                  <div class="flex items-center gap-2">
-                    <p class="font-semibold text-base">{{ a.title }}</p>
-                    <!-- Status Badge -->
-                    <span
-                      class="badge text-xs px-2 py-0.5"
-                      :class="{
-                        'badge-success': a.mySubmission?.status === 'graded',
-                        'badge-info': a.mySubmission?.status === 'submitted',
-                        'badge-warning': a.mySubmission?.status === 'late',
-                        'badge-neutral': !a.mySubmission
-                      }"
-                    >
-                      {{ a.mySubmission ? $t(`assignments.${a.mySubmission.status}`) : $t('assignments.not_submitted') }}
-                    </span>
+
+      <!-- Computers: a table, coming due first -->
+      <section v-else-if="!isApp" class="panel overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="data-table w-full min-w-max">
+            <thead>
+              <tr>
+                <th class="w-10 text-center">#</th>
+                <th>{{ $t('assignments.col_title') }}</th>
+                <th>{{ $t('assignments.col_subject') }}</th>
+                <th>{{ $t('assignments.col_by') }}</th>
+                <th>{{ $t('assignments.col_due') }}</th>
+                <th>{{ $t('parent_assignments.col_status') }}</th>
+                <th>{{ $t('assignments.score') }}</th>
+                <th class="text-right">{{ $t('assignments.col_actions') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="(a, i) in sorted" :key="a.assignmentId">
+                <td class="text-center tnum text-ink-subtle text-xs">{{ i + 1 }}</td>
+                <td class="max-w-xs">
+                  <p class="text-sm font-semibold whitespace-normal">{{ a.title }}</p>
+                  <p v-if="a.description" class="text-xs text-ink-muted whitespace-normal line-clamp-2" :title="a.description">{{ a.description }}</p>
+                </td>
+                <td class="whitespace-nowrap text-sm">{{ a.subject ? pick(a.subject.subjectNameLo, a.subject.subjectNameEn) : $t('assignments.no_subject') }}</td>
+                <td class="whitespace-nowrap text-sm text-ink-muted">{{ a.creator ? pick(a.creator.fullNameLo, a.creator.fullNameEn) : '—' }}</td>
+                <td class="whitespace-nowrap">
+                  <p class="text-sm tnum">{{ fmt.date(a.dueDate) }}</p>
+                  <p class="text-xs" :class="dueTone(a)">{{ dueLabel(a.dueDate) }}</p>
+                </td>
+                <td class="whitespace-nowrap"><span :class="statusBadge(a)">{{ statusText(a) }}</span></td>
+                <td class="whitespace-nowrap text-sm tnum">
+                  <template v-if="a.mySubmission?.status === 'graded'"><span class="font-bold text-success">{{ a.mySubmission.score }}/{{ a.mySubmission.maxScore || 100 }}</span></template>
+                  <span v-else class="text-ink-subtle">—</span>
+                </td>
+                <td class="text-right whitespace-nowrap">
+                  <div class="inline-flex items-center gap-2">
+                    <a v-if="a.mySubmission" :href="mediaUrl(a.mySubmission.fileUrl) || undefined" target="_blank" rel="noopener" class="text-xs font-medium text-primary hover:underline">{{ $t('assignments.view_file') }}</a>
+                    <button type="button" class="btn-secondary text-xs px-3 min-h-8" :disabled="uploadingId === a.assignmentId" @click="triggerUpload(a)">
+                      <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" /></svg>
+                      {{ uploadingId === a.assignmentId ? $t('common.loading') : (a.mySubmission ? $t('assignments.resubmit') : $t('assignments.submit_homework')) }}
+                    </button>
                   </div>
-                  <p class="text-xs text-ink-muted mt-0.5">
-                    {{ a.subject ? pick(a.subject.subjectNameLo, a.subject.subjectNameEn) : $t('assignments.no_subject') }}
-                    <template v-if="a.creator"> · {{ pick(a.creator.fullNameLo, a.creator.fullNameEn) }}</template>
-                  </p>
-                  <p v-if="a.description" class="text-sm text-ink-muted mt-2 whitespace-pre-line">{{ a.description }}</p>
-                </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
 
-                <div class="text-right shrink-0">
-                  <p class="text-sm font-semibold tnum">{{ fmt.date(a.dueDate) }}</p>
-                  <p class="text-xs" :class="group.id === 'upcoming' && daysLeft(a.dueDate) <= 1 ? 'text-danger font-semibold' : 'text-ink-muted'">{{ dueLabel(a.dueDate) }}</p>
-                </div>
-              </div>
-
-              <!-- Submission details & actions card -->
-              <div class="p-3 rounded-lg bg-surface-subtle border border-line flex flex-wrap items-center justify-between gap-3">
-                <!-- If already submitted -->
-                <div v-if="a.mySubmission" class="flex flex-col gap-1 text-xs">
-                  <div class="flex items-center gap-2">
-                    <span class="text-ink-muted">
-                      {{ $t('assignments.submitted_on', { date: fmt.dateTime(a.mySubmission.submittedAt) }) }}
-                    </span>
-                    <a
-                      :href="mediaUrl(a.mySubmission.fileUrl) ?? undefined"
-                      target="_blank"
-                      class="inline-flex items-center gap-1 font-semibold text-primary hover:underline"
-                    >
-                      <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" /></svg>
-                      {{ a.mySubmission.fileName || $t('assignments.view_file') }}
-                    </a>
-                  </div>
-                  <!-- Grade & Feedback if graded -->
-                  <div v-if="a.mySubmission.status === 'graded'" class="flex items-center gap-2 mt-1">
-                    <span class="font-bold text-success text-sm">
-                      {{ $t('assignments.score') }}: {{ a.mySubmission.score }}/{{ a.mySubmission.maxScore || 100 }}
-                    </span>
-                    <span v-if="a.mySubmission.feedback" class="text-ink-muted italic">
-                      — "{{ a.mySubmission.feedback }}"
-                    </span>
-                  </div>
-                </div>
-
-                <!-- If not submitted yet -->
-                <div v-else class="text-xs text-ink-muted">
-                  {{ $t('assignments.missing') }} — {{ $t('assignments.upload_file') }}
-                </div>
-
-                <!-- Action Button -->
-                <div>
-                  <button
-                    type="button"
-                    class="btn-secondary text-xs px-3 py-1.5 inline-flex items-center gap-1.5"
-                    :disabled="uploadingId === a.assignmentId"
-                    @click="triggerUpload(a)"
-                  >
-                    <svg v-if="uploadingId !== a.assignmentId" xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" /></svg>
-                    <span v-if="uploadingId === a.assignmentId">{{ $t('common.loading') }}</span>
-                    <span v-else>{{ a.mySubmission ? $t('assignments.resubmit') : $t('assignments.submit_homework') }}</span>
-                  </button>
-                </div>
-              </div>
-            </li>
-          </ul>
-        </section>
-      </template>
+      <!-- Phones/tablets: cards, coming due first -->
+      <ul v-else class="flex flex-col gap-2.5">
+        <li v-for="a in sorted" :key="a.assignmentId" class="panel p-4 flex flex-col gap-3">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <p class="text-sm font-semibold text-ink">{{ a.title }}</p>
+              <p class="text-xs text-ink-muted mt-0.5">
+                {{ a.subject ? pick(a.subject.subjectNameLo, a.subject.subjectNameEn) : $t('assignments.no_subject') }}<template v-if="a.creator"> · {{ pick(a.creator.fullNameLo, a.creator.fullNameEn) }}</template>
+              </p>
+            </div>
+            <span class="shrink-0" :class="statusBadge(a)">{{ statusText(a) }}</span>
+          </div>
+          <p v-if="a.description" class="text-sm text-ink-muted whitespace-pre-line">{{ a.description }}</p>
+          <div class="flex items-center justify-between gap-3 text-xs">
+            <span class="tnum"><span class="font-semibold text-ink">{{ fmt.date(a.dueDate) }}</span> · <span :class="dueTone(a)">{{ dueLabel(a.dueDate) }}</span></span>
+            <span v-if="a.mySubmission?.status === 'graded'" class="font-bold text-success tnum">{{ a.mySubmission.score }}/{{ a.mySubmission.maxScore || 100 }}</span>
+          </div>
+          <p v-if="a.mySubmission?.feedback" class="text-xs text-ink-muted italic">“{{ a.mySubmission.feedback }}”</p>
+          <div class="flex items-center gap-2">
+            <a v-if="a.mySubmission" :href="mediaUrl(a.mySubmission.fileUrl) || undefined" target="_blank" rel="noopener" class="btn-secondary flex-1 text-xs">{{ a.mySubmission.fileName || $t('assignments.view_file') }}</a>
+            <button type="button" class="btn-primary flex-1 text-xs" :disabled="uploadingId === a.assignmentId" @click="triggerUpload(a)">
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" /></svg>
+              {{ uploadingId === a.assignmentId ? $t('common.loading') : (a.mySubmission ? $t('assignments.resubmit') : $t('assignments.submit_homework')) }}
+            </button>
+          </div>
+        </li>
+      </ul>
     </template>
 
     <!-- Hidden file input for homework upload -->
@@ -114,7 +105,8 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
-import PageHeader from '../../components/PageHeader.vue';
+import ChildSelect from '../../components/ChildSelect.vue';
+import { useAppMode } from '../../composables/useAppMode';
 import LoadingSpinner from '../../components/LoadingSpinner.vue';
 import { useParentStore } from '../../application/stores/parent';
 import { parentRepository, type ChildAssignment } from '../../infrastructure/api/ParentRepository';
@@ -138,7 +130,6 @@ const fileInputRef = ref<HTMLInputElement | null>(null);
 const targetAssignment = ref<ChildAssignment | null>(null);
 const uploadingId = ref<number | null>(null);
 
-const personName = (p: { fullNameEn: string; fullNameLo: string }) => (locale.value === 'lo' ? p.fullNameLo : p.fullNameEn) || p.fullNameEn;
 const pick = (lo?: string | null, en?: string | null) => (locale.value === 'lo' ? lo || en : en || lo) || '';
 
 const daysLeft = (due: string) => {
@@ -151,10 +142,31 @@ const dueLabel = (due: string) => {
   if (n === 0) return t('assignments.due_today');
   return t('assignments.due_in', { count: n });
 };
-const groups = computed(() => [
-  { id: 'upcoming', label: t('assignments.tab_upcoming'), items: assignments.value.filter((a) => daysLeft(a.dueDate) >= 0) },
-  { id: 'past', label: t('assignments.tab_past'), items: assignments.value.filter((a) => daysLeft(a.dueDate) < 0) },
-]);
+const isApp = useAppMode();
+const search = ref('');
+
+// Search over title, subject and teacher (the whole list is loaded, so this is local).
+const filtered = computed(() => {
+  const q = search.value.trim().toLowerCase();
+  if (!q) return assignments.value;
+  return assignments.value.filter((a) => [a.title, a.description, a.subject?.subjectNameLo, a.subject?.subjectNameEn, a.creator?.fullNameLo, a.creator?.fullNameEn]
+    .filter(Boolean).join(' ').toLowerCase().includes(q));
+});
+// Coming due first (soonest at the top), then past ones (latest first).
+const sorted = computed(() => {
+  const upcoming = filtered.value.filter((a) => daysLeft(a.dueDate) >= 0).sort((x, y) => x.dueDate.localeCompare(y.dueDate));
+  const past = filtered.value.filter((a) => daysLeft(a.dueDate) < 0).sort((x, y) => y.dueDate.localeCompare(x.dueDate));
+  return [...upcoming, ...past];
+});
+
+const dueTone = (a: ChildAssignment) => {
+  const n = daysLeft(a.dueDate);
+  if (n < 0) return a.mySubmission ? 'text-ink-subtle' : 'text-danger';
+  return n <= 1 && !a.mySubmission ? 'text-danger font-semibold' : 'text-ink-muted';
+};
+const statusText = (a: ChildAssignment) => (a.mySubmission ? t(`assignments.${a.mySubmission.status}`) : t('assignments.not_submitted'));
+const STATUS_BADGE: Record<string, string> = { graded: 'badge-success', submitted: 'badge-info', late: 'badge-warning' };
+const statusBadge = (a: ChildAssignment) => (a.mySubmission ? STATUS_BADGE[a.mySubmission.status] : undefined) ?? 'badge-neutral';
 
 async function loadChild() {
   if (!selectedChildId.value) return;
@@ -181,7 +193,7 @@ async function handleFileChange(event: Event) {
 
   // Validate size (max 10MB)
   if (file.size > 10 * 1024 * 1024) {
-    dialog.error('File size must be 10 MB or smaller');
+    dialog.error(t('parent_assignments.file_too_big'));
     return;
   }
 

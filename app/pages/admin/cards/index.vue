@@ -112,7 +112,7 @@
             </AppSelect>
           </div>
           <FormField :label="$t('cards_admin.expires')" for="c-exp">
-            <input id="c-exp" v-model="modal.form.expiredDate" type="date" class="input-field">
+            <DateInput id="c-exp" v-model="modal.form.expiredDate" clearable />
           </FormField>
         </div>
         <FormField :label="$t('cards_admin.notes')" for="c-notes">
